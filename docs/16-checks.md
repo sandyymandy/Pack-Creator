@@ -23,6 +23,8 @@ The **Problems** panel names each check by a short code. These are the ones for 
 | `unused-male-rig` | A model still carries the old male skeleton (`steve`) although every scene is split | **Update the pack** takes it out |
 | `sound-event-number` | A sound event in a clip has something after the sound's name that is not a number (`name, volume, pitch`) | Fix the event, or make a second sound its own event |
 
+A clip of **no length** in a character's file is on purpose, not a mistake: it is how a girl says her scene has none of that clip (a character who goes straight into the action has an empty `intro`, which stands in for her skeleton's). The length checks above (`layout-clip-length`, `clip-differs-between-roles`) and `clip-without-motion` leave such a clip out.
+
 ## Quick checks of your own
 
 - A scene plays but stops halfway for the male: look for `male-missing-clip`.

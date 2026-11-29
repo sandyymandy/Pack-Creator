@@ -250,16 +250,21 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
                     found.push(file_level_fixed(Severity::Warning, "animation-without-skeleton-id", "This animation file does not say which skeleton it was made for, so the game matches it by its bone fingerprint and cannot report a mismatch by name. Write the id in the Skeleton ids dialog.", &file.rel, "stamp-skeleton-id", "Write the skeleton id"));
                 }
 
-                if !info.still_clips.is_empty() {
+                /* A clip of no length is on purpose: a character's file says "I have none of this" (a slime with no intro) by holding an empty clip of the name, which stands
+                   in for the skeleton's. It is not a role standing at rest, and it has no length to compare with the layout's or with the other roles'. */
+                let empty: BTreeSet<&String> = info.clips.iter().filter(|c| c.1 <= 0.0).map(|c| &c.0).collect();
+                let still: Vec<&String> = info.still_clips.iter().filter(|name| !empty.contains(name)).collect();
+
+                if !still.is_empty() {
                     found.push(file_level(
                         Severity::Warning,
                         "clip-without-motion",
-                        format!("These clips have no keys on any bone, so the {role} stands at rest while they play: {}. Exporting a scene from the editor does this for a role nobody animated there, replacing the clips the file had. Animate the role in the editor and export again, or put the earlier file back.", info.still_clips.iter().take(4).cloned().collect::<Vec<_>>().join(", ")),
+                        format!("These clips have no keys on any bone, so the {role} stands at rest while they play: {}. Exporting a scene from the editor does this for a role nobody animated there, replacing the clips the file had. Animate the role in the editor and export again, or put the earlier file back.", still.iter().take(4).map(|n| n.as_str()).collect::<Vec<_>>().join(", ")),
                         &file.rel,
                     ));
                 }
 
-                for (name, seconds, mode) in &info.clips {
+                for (name, seconds, mode) in info.clips.iter().filter(|c| c.1 > 0.0) {
                     clip_by_role.entry(role).or_default().entry(name.clone()).or_insert((*seconds, *mode, file.rel.clone()));
 
                     if file.kind == "skeletons" {
@@ -336,6 +341,7 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
         if let Some(clips) = layout.get("clips").and_then(|c| c.as_object()) {
             let text = std::fs::read_to_string(root.join(layout_rel)).unwrap_or_default();
             let ast = crate::json_ast::parse(&text).ok();
+            let mut reported: std::collections::BTreeSet<(String, i64)> = std::collections::BTreeSet::new();
 
             for (name, entry) in clips {
                 let ticks = entry.get("length").and_then(|l| l.as_f64()).unwrap_or(0.0);
@@ -344,6 +350,12 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
                     if let Some((seconds, _, _)) = role_clips.get(name) {
                         if ((*seconds as f64 * 20.0) - ticks).abs() > 1.0 {
                             let wanted = (*seconds as f64 * 20.0).round() as i64;
+
+                            /* Two roles with the same length for the clip are one problem, not two. */
+                            if !reported.insert((name.clone(), wanted)) {
+                                continue;
+                            }
+
                             let message = format!("The layout says the clip {name} is {ticks} ticks, but the role {role} has it at {:.0} ticks.", *seconds as f64 * 20.0);
                             /* Where the length is written in the layout, so it can be set to the clip's own. */
                             let at = ast.as_ref().and_then(|a| a.get("clips")).and_then(|c| c.value.get(name)).and_then(|e| e.value.get("length")).map(|l| (l.value.start, l.value.end));
