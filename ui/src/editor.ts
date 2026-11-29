@@ -7,7 +7,7 @@ import 'monaco-editor/esm/vs/editor/editor.all.js';
 import 'monaco-editor/esm/vs/language/json/monaco.contribution';
 import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
-import type { Diagnostic } from './types';
+import type { Diagnostic, QuickFix } from './types';
 
 (self as unknown as { MonacoEnvironment: unknown }).MonacoEnvironment = {
   getWorker: (_id: string, label: string) => (label === 'json' ? new jsonWorker() : new editorWorker())
@@ -74,7 +74,7 @@ export function uriOf(rel: string): monaco.Uri {
 }
 
 function languageOf(rel: string): string {
-  return rel.endsWith('.json') || rel.endsWith('.mcmeta') ? 'json' : 'plaintext';
+  return rel.endsWith('.json') || rel.endsWith('.mcmeta') || rel.endsWith('.strutscene') ? 'json' : 'plaintext';
 }
 
 /** The model of a file, made when it is first opened. */
@@ -88,12 +88,6 @@ export function dropModel(rel: string): void {
   monaco.editor.getModel(uriOf(rel))?.dispose();
 }
 
-export function renameModel(from: string): void {
-  /* A renamed file is closed and opened again under its new name, so its old model is dropped. */
-  dropModel(from);
-  forgetSchema(from);
-}
-
 /* ---------- Problems and their repairs ---------- */
 
 const fixes = new Map<string, { title: string; replacement: string }>();
@@ -101,6 +95,9 @@ const fixes = new Map<string, { title: string; replacement: string }>();
 const keyOf = (uri: string, line: number, column: number, code: string): string => `${uri}|${line}:${column}|${code}`;
 
 const severityOf = { error: monaco.MarkerSeverity.Error, warning: monaco.MarkerSeverity.Warning, info: monaco.MarkerSeverity.Info };
+
+/** The certain repairs of each open file with where they go, for "fix all" in the lightbulb. */
+const certainFixes = new Map<string, { range: [number, number, number, number]; fix: QuickFix }[]>();
 
 /** Shows a file's problems as squiggles. */
 export function showProblems(rel: string, problems: Diagnostic[]): void {
@@ -111,6 +108,8 @@ export function showProblems(rel: string, problems: Diagnostic[]): void {
   const uri = model.uri.toString();
 
   for (const key of [...fixes.keys()]) if (key.startsWith(uri + '|')) fixes.delete(key);
+
+  certainFixes.set(uri, problems.filter(p => p.fix?.safe).map(p => ({ range: [p.line, p.column, p.end_line, p.end_column] as [number, number, number, number], fix: p.fix! })));
 
   monaco.editor.setModelMarkers(model, OWNER, problems.map(p => {
     if (p.fix) fixes.set(keyOf(uri, p.line, p.column, p.code), p.fix);
@@ -128,6 +127,20 @@ export function showProblems(rel: string, problems: Diagnostic[]): void {
   }));
 }
 
+/** The certain repairs of a file, one for each place (two problems on the same text would be two edits of the same range). */
+function certainOf(model: monaco.editor.ITextModel) {
+  return (certainFixes.get(model.uri.toString()) ?? []).filter((one, at, all) => all.findIndex(other => other.range[0] === one.range[0] && other.range[1] === one.range[1]) === at);
+}
+
+/* Ignoring a problem is done by the workspace (it keeps the rules and checks again); the lightbulb only asks. */
+let ignoreHandler: ((rel: string, code: string, message: string, how: 'one' | 'file' | 'kind') => void) | null = null;
+
+export function onIgnore(handler: typeof ignoreHandler): void {
+  ignoreHandler = handler;
+}
+
+monaco.editor.registerCommand('pc.ignore', (_accessor, rel: string, code: string, message: string, how: 'one' | 'file' | 'kind') => ignoreHandler?.(rel, code, message, how));
+
 monaco.languages.registerCodeActionProvider('json', {
   provideCodeActions(model, _range, context) {
     const actions: monaco.languages.CodeAction[] = [];
@@ -135,6 +148,15 @@ monaco.languages.registerCodeActionProvider('json', {
     for (const marker of context.markers) {
       const code = typeof marker.code === 'string' ? marker.code : marker.code?.value ?? '';
       const fix = fixes.get(keyOf(model.uri.toString(), marker.startLineNumber, marker.startColumn, code));
+
+      /* Any problem of the pack's checks can be set aside from here too (Alt+Enter): just this one, its kind in this file, or its kind in the project. */
+      if (marker.source === 'pack' && code) {
+        const rel = model.uri.path.replace(/^\//, '');
+
+        for (const [how, title] of [['one', 'Ignore this problem'], ['file', `Ignore "${code}" in this file`], ['kind', `Ignore "${code}" in this project`]] as const) {
+          actions.push({ title, kind: 'quickfix', diagnostics: [marker], command: { id: 'pc.ignore', title, arguments: [rel, code, marker.message, how] } });
+        }
+      }
 
       if (!fix) continue;
 
@@ -153,12 +175,23 @@ monaco.languages.registerCodeActionProvider('json', {
       });
     }
 
+    /* Like "fix all problems of this kind in the file": every certain repair at once, when there is more than one. */
+    const every = certainOf(model);
+
+    if (every.length > 1) {
+      actions.push({
+        title: `Fix all certain problems in this file (${every.length})`,
+        kind: 'source.fixAll',
+        edit: { edits: every.map(one => ({ resource: model.uri, versionId: model.getVersionId(), textEdit: { range: new monaco.Range(...one.range), text: one.fix.replacement } })) }
+      });
+    }
+
     return { actions, dispose() {} };
   }
 });
 
 export function create(host: HTMLElement): monaco.editor.IStandaloneCodeEditor {
-  return monaco.editor.create(host, {
+  const editor = monaco.editor.create(host, {
     theme: 'ph-dark',
     automaticLayout: true,
     fontFamily: "'Cascadia Code', Consolas, monospace",
@@ -175,4 +208,35 @@ export function create(host: HTMLElement): monaco.editor.IStandaloneCodeEditor {
     smoothScrolling: true,
     padding: { top: 8 }
   });
+
+  /* Alt+Enter shows what can be done about the problem under the cursor, as in IntelliJ IDEA (Ctrl+. does the same, as in Visual Studio Code). */
+  editor.addAction({
+    id: 'pc.quick-fix',
+    label: 'Show fixes for the problem here',
+    keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.Enter],
+    contextMenuGroupId: '1_modification',
+    contextMenuOrder: 0.5,
+    run: ed => { ed.trigger('keyboard', 'editor.action.quickFix', {}); }
+  });
+
+  /* Ctrl+Alt+Enter makes every certain repair of the file at once. */
+  editor.addAction({
+    id: 'pc.fix-all',
+    label: 'Fix all certain problems in this file',
+    keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Alt | monaco.KeyCode.Enter],
+    contextMenuGroupId: '1_modification',
+    contextMenuOrder: 0.6,
+    run: ed => {
+      const model = ed.getModel();
+      const every = model ? certainOf(model) : [];
+
+      if (every.length === 0) return;
+
+      ed.pushUndoStop();
+      ed.executeEdits('pc-fix-all', every.map(one => ({ range: new monaco.Range(...one.range), text: one.fix.replacement })));
+      ed.pushUndoStop();
+    }
+  });
+
+  return editor;
 }

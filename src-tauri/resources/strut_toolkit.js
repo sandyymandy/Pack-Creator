@@ -6703,7 +6703,7 @@ createToken('GTE0PRE', '^\\s*>=\\s*0\.0\.0-0\\s*$')
 /***/ ((module) => {
 
 "use strict";
-module.exports = /*#__PURE__*/JSON.parse('{"name":"strut_toolkit","version":"4.6.1","private":true,"description":"Strut Toolkit","main":"index.js","scripts":{"prebuild":"npm run test","build":"npm run build:only","build:only":"webpack && npm run update_manifest","update_manifest":"node scripts/updateManifest.mjs","start":"webpack --watch --mode=development","lint":"eslint .","lint:fix":"eslint --fix .","tsc":"tsc --noEmit","pretest":"npm run lint && npm run tsc","test":"npm run test:only","test:only":"jest"},"author":"Eliot Lash, Tslat, Gecko, McHorse","license":"MIT","blockbenchConfig":{"title":"Strut Toolkit","author":"sandyymandy; based on work by Eliot Lash, Tslat, Gecko, McHorse","icon":"icon.png","description":"Blockbench tools for Strut: export and import .strutmodel and .strutanim, meshes and armatures, controller-based animation with easings, Molang and event markers, and the Strut Physics tab.","has_changelog":true,"min_version":"5.1.0","variant":"both","website":"https://github.com/sandyymandy/Strut-Claude","repository":"https://github.com/sandyymandy/Strut-Claude/tree/master/plugin/strut_toolkit","bug_tracker":"https://github.com/sandyymandy/Strut-Claude/issues"},"sideEffects":["./index.js"],"devDependencies":{"@types/jest":"^29.5.4","@types/lodash":"^4.14.197","@typescript-eslint/eslint-plugin":"^6.5.0","@typescript-eslint/parser":"^6.5.0","blockbench-types":"^5.1.0","css-loader":"^6.7.1","eol":"0.9.1","eslint":"^7.7.0","indent-string":"^5.0.0","jest":"^29.6.4","to-string-loader":"^1.2.0","ts-jest":"^29.1.1","ts-loader":"^9.4.4","tsx":"^4.23.15","typescript":"^5.9.3","webpack":"^5.88.2","webpack-cli":"^5.1.4"},"dependencies":{"lodash":"^4.17.21","semver":"7.3.2"}}');
+module.exports = /*#__PURE__*/JSON.parse('{"name":"strut_toolkit","version":"1.3.0","private":true,"description":"Strut Toolkit","main":"index.js","scripts":{"prebuild":"npm run test","build":"npm run build:only","build:only":"webpack && npm run update_manifest","update_manifest":"node scripts/updateManifest.mjs","start":"webpack --watch --mode=development","lint":"eslint .","lint:fix":"eslint --fix .","tsc":"tsc --noEmit","pretest":"npm run lint && npm run tsc","test":"npm run test:only","test:only":"jest"},"author":"Eliot Lash, Tslat, Gecko, McHorse","license":"MIT","blockbenchConfig":{"title":"Strut Toolkit","author":"sandyymandy; based on work by Eliot Lash, Tslat, Gecko, McHorse","icon":"icon.png","description":"Blockbench tools for Strut: export and import .strutmodel and .strutanim, meshes and armatures, controller-based animation with easings, Molang and event markers, and the Strut Physics tab.","has_changelog":true,"min_version":"5.1.0","variant":"both","website":"https://github.com/sandyymandy/Strut-BlockBench-Plugin","repository":"https://github.com/sandyymandy/Strut-BlockBench-Plugin","bug_tracker":"https://github.com/sandyymandy/Strut-BlockBench-Plugin/issues"},"sideEffects":["./index.js"],"devDependencies":{"@types/jest":"^29.5.4","@types/lodash":"^4.14.197","@typescript-eslint/eslint-plugin":"^6.5.0","@typescript-eslint/parser":"^6.5.0","blockbench-types":"^5.1.0","css-loader":"^6.7.1","eol":"0.9.1","eslint":"^7.7.0","indent-string":"^5.0.0","jest":"^29.6.4","to-string-loader":"^1.2.0","ts-jest":"^29.1.1","ts-loader":"^9.4.4","tsx":"^4.23.15","typescript":"^5.9.3","webpack":"^5.88.2","webpack-cli":"^5.1.4"},"dependencies":{"lodash":"^4.17.21","semver":"7.3.2"}}');
 
 /***/ }),
 
@@ -6760,8 +6760,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var lodash_uniq__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! lodash/uniq */ "./node_modules/lodash/uniq.js");
 /* harmony import */ var lodash_uniq__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(lodash_uniq__WEBPACK_IMPORTED_MODULE_0__);
 /* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./utils */ "./ts/utils.ts");
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
-/* harmony import */ var _easing__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./easing */ "./ts/easing.ts");
+/* harmony import */ var _easing__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./easing */ "./ts/easing.ts");
 
 
 
@@ -6784,7 +6783,7 @@ const displayAnimationFrameCallback = ( /*...args*/) => {
     // console.log('displayAnimationFrameCallback:', args, 'keyframe:', keyframe); // keyframe is null here
 };
 function renderFrameCallback() {
-    if (Format.id !== _constants__WEBPACK_IMPORTED_MODULE_2__.STRUT_MODEL_ID)
+    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_1__.isGeckoLibModel)())
         return;
     Timeline.keyframes.forEach((kf) => {
         if (kf.interpolation != "linear" && kf.easing != undefined) {
@@ -6826,7 +6825,7 @@ function updateKeyframeEasingArg(obj) {
         return;
     // console.log('updateKeyframeEasingArg value:', $(obj).val(), 'obj:', obj); 
     Timeline.selected.forEach((kf) => {
-        const value = (0,_easing__WEBPACK_IMPORTED_MODULE_3__.parseEasingArg)(kf, $(obj).val().trim());
+        const value = (0,_easing__WEBPACK_IMPORTED_MODULE_2__.parseEasingArg)(kf, $(obj).val().trim());
         kf.easingArgs = [value];
         // obj.value = value;
     });
@@ -6884,9 +6883,9 @@ const updateKeyframeSelectionCallback = ( /*...args*/) => {
         return acc;
     }, new Map());
     const isFirstInChannel = (kf) => keyframesByChannel.get(kf.animator)[kf.channel].indexOf(kf) < 1;
-    if (Timeline.selected.length && Format.id === _constants__WEBPACK_IMPORTED_MODULE_2__.STRUT_MODEL_ID) {
+    if (Timeline.selected.length && (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isGeckoLibModel)()) {
         if (Timeline.selected.every(kf => kf.animator instanceof BoneAnimator && !isFirstInChannel(kf))) {
-            const displayedEasing = getMultiSelectValue('easing', _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_DEFAULT, 'null');
+            const displayedEasing = getMultiSelectValue('easing', _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_DEFAULT, 'null');
             const convertEasingTypeToId = (easing, easingType, inputEasingOrType) => {
                 const easingTypeToTypeId = type => {
                     let finalEasingType = "In";
@@ -6978,26 +6977,26 @@ const updateKeyframeSelectionCallback = ( /*...args*/) => {
                 document.getElementById("panel_keyframe").querySelector('div.tool.widget.bar_select div.bb-select').innerHTML = "Strut";
             const getEasingArgLabel = (kf) => {
                 switch (kf.easing) {
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInBack:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeOutBack:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInOutBack:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInBack:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeOutBack:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInOutBack:
                         return 'Overshoot';
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInElastic:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeOutElastic:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInOutElastic:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInBounce:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeOutBounce:
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.easeInOutBounce:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInElastic:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeOutElastic:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInOutElastic:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInBounce:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeOutBounce:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.easeInOutBounce:
                         return 'Bounciness';
-                    case _easing__WEBPACK_IMPORTED_MODULE_3__.EASING_OPTIONS.step:
+                    case _easing__WEBPACK_IMPORTED_MODULE_2__.EASING_OPTIONS.step:
                         return 'Steps';
                     default:
                         return 'N/A';
                 }
             };
             const easingArgLabel = getMultiSelectValue(getEasingArgLabel, null, null);
-            if (Timeline.selected.every((kf) => (0,_easing__WEBPACK_IMPORTED_MODULE_3__.isArgsEasing)(kf.easing)) && easingArgLabel !== null) {
-                const argDefault = getMultiSelectValue(_easing__WEBPACK_IMPORTED_MODULE_3__.getEasingArgDefault, null, null);
+            if (Timeline.selected.every((kf) => (0,_easing__WEBPACK_IMPORTED_MODULE_2__.isArgsEasing)(kf.easing)) && easingArgLabel !== null) {
+                const argDefault = getMultiSelectValue(_easing__WEBPACK_IMPORTED_MODULE_2__.getEasingArgDefault, null, null);
                 const [displayedValue] = getMultiSelectValue('easingArgs', [argDefault], [argDefault]);
                 let scaleBar = document.createElement('div');
                 keyframe.appendChild(scaleBar);
@@ -7355,8 +7354,8 @@ function buildWearerProfile(setId, groups) {
     return JSON.stringify(profile, null, 2) + '\n';
 }
 /**
- * The model name of a slot's file for a set: {@code mymod:girl} and {@code head} make {@code girl_head}, the file {@code strut/models/armour/girl_head.strutmodel} the
- * set lists as {@code mymod:armour/girl_head}
+ * The model name of a slot's file for a set: {@code mymod:creature} and {@code head} make {@code creature_head}, the file {@code strut/models/armour/creature_head.strutmodel} the
+ * set lists as {@code mymod:armour/creature_head}
  */
 function slotModelName(setId, slot) {
     const path = setId.includes(':') ? setId.substring(setId.indexOf(':') + 1) : setId;
@@ -7423,7 +7422,7 @@ function createArmourProperties() {
             condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_2__.STRUT_MODEL_ID] },
             exposed: false,
             values: [],
-        }), property => { property.description = 'The armour set this model wears, mymod:girl (a file assets/<ns>/strut/armour/sets/<path>.json)'; }),
+        }), property => { property.description = 'The armour set this model wears, mymod:creature (a file assets/<ns>/strut/armour/sets/<path>.json)'; }),
     ];
 }
 /** What the marks on the project's groups say */
@@ -7445,7 +7444,7 @@ function withArmourSet(then) {
         then(known);
         return;
     }
-    Blockbench.textPrompt('Armour set this model wears (mymod:girl)', 'mymod:girl', (text) => {
+    Blockbench.textPrompt('Armour set this model wears (mymod:creature)', 'mymod:creature', (text) => {
         Project[_armourProfile__WEBPACK_IMPORTED_MODULE_0__.PROPERTY_ARMOUR_SET] = text.trim();
         Project.saved = false;
         then(text.trim());
@@ -7490,7 +7489,7 @@ function exportSelectedSlot() {
         form: {
             info: { type: 'info', text: `Exports the ${names.length} selected bone${names.length === 1 ? '' : 's'} (${listed}) and what is on them. To export other bones, cancel, select them in the outliner and export again.` },
             slot: { label: 'Slot', type: 'select', options: SLOT_CHOICES, value: 'head', description: 'The equipment slot this piece is worn in' },
-            set: { label: 'Armour set', type: 'text', value: known !== '' ? known : 'mymod:girl', description: 'The armour set this model belongs to, namespace:name (a file assets/<namespace>/strut/armour/sets/<name>.json)' },
+            set: { label: 'Armour set', type: 'text', value: known !== '' ? known : 'mymod:creature', description: 'The armour set this model belongs to, namespace:name (a file assets/<namespace>/strut/armour/sets/<name>.json)' },
         },
         onConfirm(form) {
             var _a;
@@ -7527,7 +7526,7 @@ function createArmourMenuItems() {
             icon: 'shield',
             description: `Export the groups marked as ${slot} armour as that slot's model, named from the armour set (no selection needed: the marks say which bones)`,
             category: 'file',
-            condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isGeckoLibModel)() && (0,_armourProfile__WEBPACK_IMPORTED_MODULE_0__.slotsWithArmour)(markedGroups()).includes(slot),
+            condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isStrutModelProject)() && (0,_armourProfile__WEBPACK_IMPORTED_MODULE_0__.slotsWithArmour)(markedGroups()).includes(slot),
             click: () => exportMarkedSlot(slot),
         }),
         menuCategory: 'file.export',
@@ -7538,7 +7537,7 @@ function createArmourMenuItems() {
             icon: 'checkroom',
             description: 'Write the wearer profile of this model: its armour set and the groups each slot hides, from the marks on the groups',
             category: 'file',
-            condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isGeckoLibModel)(),
+            condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isStrutModelProject)(),
             click: exportWearerProfile,
         }),
         menuCategory: 'file.export',
@@ -7582,7 +7581,9 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   fingerprintText: () => (/* binding */ fingerprintText)
 /* harmony export */ });
 /* harmony import */ var _writer__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./writer */ "./ts/binary/writer.ts");
-/* harmony import */ var _reader__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./reader */ "./ts/binary/reader.ts");
+/* harmony import */ var _reader__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./reader */ "./ts/binary/reader.ts");
+/* harmony import */ var _skeletonId__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./skeletonId */ "./ts/binary/skeletonId.ts");
+
 
 
 /**
@@ -7605,6 +7606,8 @@ const ANIMATION_VERSION = 100;
 const ANIMATION_MIN_VERSION = 100;
 const ANIMATION_HEADER_BYTES = 32;
 const ANIMATION_RESERVED_V100 = 12;
+/** The reserved bytes after the skeleton id's two */
+const ANIMATION_RESERVED_AFTER_ID = ANIMATION_RESERVED_V100 - 2;
 /**
  * The smallest a keyframe can be: a time (4), an interpolation (1), flags (2), and three components that are each a 2-byte expression index
  * rather than a 4-byte float (6). Matches {@code StrutBinaryFormats.MIN_KEY_BYTES}; it was 19, which rejected a valid file ending in an
@@ -7679,12 +7682,17 @@ function encodeAnimation(animation) {
     const header = new _writer__WEBPACK_IMPORTED_MODULE_0__.BinaryWriter(ANIMATION_HEADER_BYTES);
     header.fixedString(ANIMATION_MAGIC)
         .u16(ANIMATION_VERSION)
-        .u16(animation.flags)
+        .u16(animation.skeletonId ? animation.flags | _skeletonId__WEBPACK_IMPORTED_MODULE_1__.ANIMATION_FLAG_SKELETON_ID : animation.flags & ~_skeletonId__WEBPACK_IMPORTED_MODULE_1__.ANIMATION_FLAG_SKELETON_ID)
         .u16(strings.length)
         .u32(stringTable.byteLength)
         .u16(animation.clips.length)
-        .i32(animation.skeletonFingerprint)
-        .zeros(ANIMATION_RESERVED_V100);
+        .i32(animation.skeletonFingerprint);
+    if (animation.skeletonId) {
+        header.u16(indexOf(strings, animation.skeletonId, 'skeleton id')).zeros(ANIMATION_RESERVED_AFTER_ID);
+    }
+    else {
+        header.zeros(ANIMATION_RESERVED_V100);
+    }
     if (header.byteLength !== ANIMATION_HEADER_BYTES)
         throw new Error(`wrote a ${header.byteLength}-byte animation header, expected ${ANIMATION_HEADER_BYTES}`);
     return new _writer__WEBPACK_IMPORTED_MODULE_0__.BinaryWriter().append(header).append(stringTable).append(clips).toBytes();
@@ -7761,7 +7769,7 @@ function indexOf(strings, value, what) {
 // Decode
 // ===============================================================
 function decodeAnimation(bytes, source) {
-    return parseAnimation(new _reader__WEBPACK_IMPORTED_MODULE_1__.BinaryReader(bytes, source));
+    return parseAnimation(new _reader__WEBPACK_IMPORTED_MODULE_2__.BinaryReader(bytes, source));
 }
 function parseAnimation(reader) {
     const magic = reader.fixedString(4, 'magic number');
@@ -7780,7 +7788,9 @@ function parseAnimation(reader) {
     const stringTableSize = reader.u32('string table size');
     const clipCount = reader.u16('clip count');
     const fingerprint = reader.i32('skeleton fingerprint');
-    reader.skip(ANIMATION_RESERVED_V100, 'reserved header bytes');
+    // with the flag, the first two of the reserved bytes are the string-table index of the skeleton id; without it they are not read (an older file wrote zeros)
+    const idIndex = (flags & _skeletonId__WEBPACK_IMPORTED_MODULE_1__.ANIMATION_FLAG_SKELETON_ID) !== 0 ? reader.u16('skeleton id index') : -1;
+    reader.skip(idIndex >= 0 ? ANIMATION_RESERVED_AFTER_ID : ANIMATION_RESERVED_V100, 'reserved header bytes');
     if (reader.position() !== ANIMATION_HEADER_BYTES)
         throw reader.fail(`read a ${reader.position()}-byte header for version ${version}; every`
             + ` version's header is exactly ${ANIMATION_HEADER_BYTES} bytes`);
@@ -7794,7 +7804,9 @@ function parseAnimation(reader) {
     for (let i = 0; i < clipCount; i++) {
         clips.push(readClip(reader, strings, i));
     }
-    return { version, flags, skeletonFingerprint: fingerprint, strings, clips };
+    if (idIndex >= 0 && idIndex >= strings.length)
+        throw reader.fail(`names its skeleton id as string ${idIndex}, but has only ${strings.length} strings`);
+    return Object.assign(Object.assign({ version, flags, skeletonFingerprint: fingerprint }, (idIndex >= 0 ? { skeletonId: strings[idIndex] } : {})), { strings, clips });
 }
 function readStringTable(reader, count) {
     reader.plausibleCount(count, 2, 'strings');
@@ -8820,6 +8832,59 @@ class BinaryReader {
 
 /***/ }),
 
+/***/ "./ts/binary/skeletonId.ts":
+/*!*********************************!*\
+  !*** ./ts/binary/skeletonId.ts ***!
+  \*********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ANIMATION_FLAG_SKELETON_ID: () => (/* binding */ ANIMATION_FLAG_SKELETON_ID),
+/* harmony export */   SKELETON_SECTION: () => (/* binding */ SKELETON_SECTION),
+/* harmony export */   decodeSkeletonId: () => (/* binding */ decodeSkeletonId),
+/* harmony export */   encodeSkeletonId: () => (/* binding */ encodeSkeletonId),
+/* harmony export */   isValidSkeletonId: () => (/* binding */ isValidSkeletonId)
+/* harmony export */ });
+/**
+ * The skeleton id: a string naming the rig a model is built on (a scene checks that whoever fills a role is on the rig the role was made for), stored in a model and
+ * in the animation files made for it. Mirrors {@code StrutBinaryFormats.SKELETON_SECTION}, {@code skeletonIdOfSection} and
+ * {@code ANIMATION_FLAG_SKELETON_ID} on the Java side
+ */
+/** The model extension section that carries the id */
+const SKELETON_SECTION = 'strut:skeleton';
+/** Animation header flag bit 0: the string-table index of the id is in the first two reserved header bytes (offset 20) */
+const ANIMATION_FLAG_SKELETON_ID = 1;
+const SKELETON_ID_PATTERN = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+/** Whether {@code id} is a skeleton id: a namespace, a colon and a path, such as {@code mymod:creature_a} */
+function isValidSkeletonId(id) {
+    return SKELETON_ID_PATTERN.test(id);
+}
+/** The payload of the {@link SKELETON_SECTION}: the id as a little endian {@code u16} length and that many UTF-8 bytes */
+function encodeSkeletonId(id) {
+    const text = new TextEncoder().encode(id);
+    if (text.length > 0xFFFF)
+        throw new Error(`a skeleton id of ${text.length} bytes does not fit the format`);
+    const bytes = new Uint8Array(2 + text.length);
+    bytes[0] = text.length & 0xFF;
+    bytes[1] = text.length >>> 8;
+    bytes.set(text, 2);
+    return bytes;
+}
+/** The id in a {@link SKELETON_SECTION} payload, or null for an empty or cut-short one (read as no id, as the game does) */
+function decodeSkeletonId(payload) {
+    if (payload.length < 2)
+        return null;
+    const length = payload[0] | (payload[1] << 8);
+    if (length === 0 || payload.length < 2 + length)
+        return null;
+    return new TextDecoder().decode(payload.subarray(2, 2 + length));
+}
+
+
+/***/ }),
+
 /***/ "./ts/binary/skinWeights.ts":
 /*!**********************************!*\
   !*** ./ts/binary/skinWeights.ts ***!
@@ -9299,6 +9364,7 @@ function createProjectSettingsDialog(Project, form) {
         width: 500,
         form,
         onConfirm: function (formResult) {
+            var _a;
             let save;
             const box_uv = formResult['uv_mode'] == 'box_uv';
             const texture_width = Math.clamp(formResult['texture_size'][0], 1, Infinity);
@@ -9381,7 +9447,7 @@ function createProjectSettingsDialog(Project, form) {
                 default:
                     break;
             }
-            Format.display_mode = modelType === _constants__WEBPACK_IMPORTED_MODULE_0__.GeckoModelType.ITEM || Boolean(settings[_constants__WEBPACK_IMPORTED_MODULE_0__.SETTING_ALWAYS_SHOW_DISPLAY].value);
+            Format.display_mode = modelType === _constants__WEBPACK_IMPORTED_MODULE_0__.GeckoModelType.ITEM || Boolean((_a = settings[_constants__WEBPACK_IMPORTED_MODULE_0__.SETTING_ALWAYS_SHOW_DISPLAY]) === null || _a === void 0 ? void 0 : _a.value);
             dialog.hide();
         },
         onFormChange(formResult) {
@@ -9487,11 +9553,14 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   PROPERTY_MODEL_TYPE: () => (/* binding */ PROPERTY_MODEL_TYPE),
 /* harmony export */   PROPERTY_MODID: () => (/* binding */ PROPERTY_MODID),
 /* harmony export */   PROPERTY_PHYSICS: () => (/* binding */ PROPERTY_PHYSICS),
+/* harmony export */   PROPERTY_SKELETON_ID: () => (/* binding */ PROPERTY_SKELETON_ID),
+/* harmony export */   PROPERTY_STAGE: () => (/* binding */ PROPERTY_STAGE),
 /* harmony export */   SETTING_ALWAYS_SHOW_DISPLAY: () => (/* binding */ SETTING_ALWAYS_SHOW_DISPLAY),
 /* harmony export */   SETTING_AUTO_PARTICLE_TEXTURE: () => (/* binding */ SETTING_AUTO_PARTICLE_TEXTURE),
 /* harmony export */   SETTING_DEFAULT_MODID: () => (/* binding */ SETTING_DEFAULT_MODID),
 /* harmony export */   SETTING_REMEMBER_EXPORT_LOCATIONS: () => (/* binding */ SETTING_REMEMBER_EXPORT_LOCATIONS),
-/* harmony export */   STRUT_MODEL_ID: () => (/* binding */ STRUT_MODEL_ID)
+/* harmony export */   STRUT_MODEL_ID: () => (/* binding */ STRUT_MODEL_ID),
+/* harmony export */   STRUT_WORKSPACE_ID: () => (/* binding */ STRUT_WORKSPACE_ID)
 /* harmony export */ });
 /**
  * Strut plugin model format ID. Used to identify model types generated from this plugin
@@ -9503,6 +9572,11 @@ __webpack_require__.r(__webpack_exports__);
  * it might look like; only the legacy id resolves to both, never the reverse
  */
 const STRUT_MODEL_ID = "strut_model";
+/**
+ * The workspace project type: no model of its own, only the actors a scene is animated with (see {@code stage/workspaceFormat.ts}). It is a Strut project for every
+ * animation tool (the easing set, the keyframe overrides, the binary animation export) but not for the model ones (export a model, armour, physics)
+ */
+const STRUT_WORKSPACE_ID = "strut_workspace";
 /**
  * The format id this plugin used before the Strut rebrand (fork phase 5 stage 3)
  * <p>
@@ -9527,6 +9601,10 @@ const PROPERTY_MODEL_TYPE = 'strut_model_type';
 const PROPERTY_FILEPATH_CACHE = 'strut_filepath_cache';
 /** The model's physics text (JSON), written into the model file as its strut_physics:physics section */
 const PROPERTY_PHYSICS = 'strut_physics';
+/** The model's skeleton id (such as mymod:creature_a): the rig it is built on, written into the model and into the animation files made for it */
+/** The workspace's own data (the scene, the actors' skeletons and roles, the animations' tags) as JSON: what Blockbench has nowhere else to keep */
+const PROPERTY_STAGE = 'strut_stage';
+const PROPERTY_SKELETON_ID = 'strut_skeleton_id';
 /**
  * The wire keys {@link PROPERTY_MODID}, {@link PROPERTY_MODEL_TYPE} and
  * {@link PROPERTY_FILEPATH_CACHE} replaced. A project saved under {@link LEGACY_MODEL_ID} still
@@ -9911,44 +9989,47 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   monkeypatchAnimatorLoadFile: () => (/* binding */ monkeypatchAnimatorLoadFile),
 /* harmony export */   removeEventListeners: () => (/* binding */ removeEventListeners)
 /* harmony export */ });
+/* harmony import */ var _stage_stageUi__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./stage/stageUi */ "./ts/stage/stageUi.ts");
 /* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./utils */ "./ts/utils.ts");
-/* harmony import */ var _keyframe__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./keyframe */ "./ts/keyframe.ts");
+/* harmony import */ var _keyframe__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./keyframe */ "./ts/keyframe.ts");
 /* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
 /* harmony import */ var _legacyMigration__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./legacyMigration */ "./ts/legacyMigration.ts");
-/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
+/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
+
 
 
 
 
 
 function addEventListeners() {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addCodecCallback)(Codecs.project, 'parse', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onProjectParse));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addCodecCallback)(Codecs.bedrock, 'compile', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onBedrockCompile));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('select_mode', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onModeSelect));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('select_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onProjectSelect));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('update_project_settings', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onSettingsChanged));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('save_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onProjectSave));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addCodecCallback)(Codecs.project, 'parse', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onProjectParse));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addCodecCallback)(Codecs.bedrock, 'compile', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onBedrockCompile));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('select_mode', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onModeSelect));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('select_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onProjectSelect));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('update_project_settings', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onSettingsChanged));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addEventListener)('save_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onProjectSave));
     (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addMonkeypatch)(Animator, null, "buildFile", monkeypatchAnimatorBuildFile);
     (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addMonkeypatch)(Animator, null, "loadFile", monkeypatchAnimatorLoadFile);
     (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addMonkeypatch)(Blockbench, null, "export", monkeypatchBlockbenchExport);
     (0,_utils__WEBPACK_IMPORTED_MODULE_0__.addMonkeypatch)(BarItems, 'project_window', "click", monkeypatchProjectWindowClick);
 }
 function removeEventListeners() {
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeCodecCallback)(Codecs.project, 'parse', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onProjectParse));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeCodecCallback)(Codecs.bedrock, 'compile', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onBedrockCompile));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('select_mode', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onModeSelect));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('select_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onProjectSelect));
-    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('update_project_settings', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfGeckoLib)(onSettingsChanged));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeCodecCallback)(Codecs.project, 'parse', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onProjectParse));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeCodecCallback)(Codecs.bedrock, 'compile', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onBedrockCompile));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('select_mode', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onModeSelect));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('select_project', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onProjectSelect));
+    (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeEventListener)('update_project_settings', (0,_utils__WEBPACK_IMPORTED_MODULE_0__.onlyIfStrutModel)(onSettingsChanged));
     (0,_utils__WEBPACK_IMPORTED_MODULE_0__.removeMonkeypatches)();
 }
 /**
  * When an existing GeckoLib project is being read from file
  */
 function onProjectParse(e) {
+    var _a;
     (0,_legacyMigration__WEBPACK_IMPORTED_MODULE_1__.migrateLegacyProjectFields)(e.model);
     onSettingsChanged();
     // Because the project hasn't had its model properties applied at this stage
-    Format.display_mode = (e.model[_constants__WEBPACK_IMPORTED_MODULE_2__.PROPERTY_MODEL_TYPE] && e.model[_constants__WEBPACK_IMPORTED_MODULE_2__.PROPERTY_MODEL_TYPE] === _constants__WEBPACK_IMPORTED_MODULE_2__.GeckoModelType.ITEM) || Boolean(settings[_constants__WEBPACK_IMPORTED_MODULE_2__.SETTING_ALWAYS_SHOW_DISPLAY].value);
+    Format.display_mode = (e.model[_constants__WEBPACK_IMPORTED_MODULE_2__.PROPERTY_MODEL_TYPE] && e.model[_constants__WEBPACK_IMPORTED_MODULE_2__.PROPERTY_MODEL_TYPE] === _constants__WEBPACK_IMPORTED_MODULE_2__.GeckoModelType.ITEM) || Boolean((_a = settings[_constants__WEBPACK_IMPORTED_MODULE_2__.SETTING_ALWAYS_SHOW_DISPLAY]) === null || _a === void 0 ? void 0 : _a.value);
 }
 /**
  * When the Blockbench project is being saved
@@ -10029,8 +10110,12 @@ function onBedrockCompile(e) {
  * The project <b><u>may not</u></b> be a GeckoLib project, so check it as necessary
  */
 function monkeypatchProjectWindowClick() {
-    if ((0,_utils__WEBPACK_IMPORTED_MODULE_0__.isGeckoLibModel)()) {
-        (0,_codec__WEBPACK_IMPORTED_MODULE_3__.openProjectSettingsDialog)();
+    if ((0,_utils__WEBPACK_IMPORTED_MODULE_0__.isStrutWorkspace)()) {
+        // a workspace has no model to set up: the scene it is for is all it asks
+        (0,_stage_stageUi__WEBPACK_IMPORTED_MODULE_3__.workspaceSettingsDialog)();
+    }
+    else if ((0,_utils__WEBPACK_IMPORTED_MODULE_0__.isGeckoLibModel)()) {
+        (0,_codec__WEBPACK_IMPORTED_MODULE_4__.openProjectSettingsDialog)();
     }
     else {
         _utils__WEBPACK_IMPORTED_MODULE_0__.Monkeypatches.get(BarItems).click();
@@ -10207,7 +10292,7 @@ function monkeypatchAnimatorLoadFile(file, exportingAnims) {
                     const group = Group.all.find(group => group.name.toLowerCase() == lowercase_bone_name);
                     const uuid = group ? group.uuid : guid();
                     let ga; // eslint-disable-line @typescript-eslint/no-unused-vars
-                    const boneAnimator = new _keyframe__WEBPACK_IMPORTED_MODULE_4__.GeckolibBoneAnimator(uuid, animation, boneName);
+                    const boneAnimator = new _keyframe__WEBPACK_IMPORTED_MODULE_5__.GeckolibBoneAnimator(uuid, animation, boneName);
                     animation.animators[uuid] = boneAnimator;
                     //Channels
                     for (const channel in bone) {
@@ -10394,6 +10479,7 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+
 // `Keyframe` is the runtime global the plugin patches (see types/blockbench-types.d.ts) -
 // blockbench-types 5.1 only ambient-declares the underscore-prefixed `_Keyframe` type/class,
 // not the `Keyframe` value Blockbench itself exposes via `Object.assign(window, {Keyframe, ...})`
@@ -10419,10 +10505,10 @@ function loadKeyframeOverrides() {
     (0,_utils__WEBPACK_IMPORTED_MODULE_2__.addMonkeypatch)(BarItems.reverse_keyframes, null, "click", onReverseKeyframes);
     keyframeProperties = [
         new Property(Keyframe, "string", "easing", {
-            condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID] },
+            condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID, _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_WORKSPACE_ID] },
         }),
         new Property(Keyframe, "array", "easingArgs", {
-            condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID] },
+            condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID, _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_WORKSPACE_ID] },
         }),
     ];
 }
@@ -10453,7 +10539,7 @@ function lerp(start, stop, amt) {
 // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
 function keyframeGetLerp(other, axis, amount, allow_expression) {
     const easing = other.easing || _easing__WEBPACK_IMPORTED_MODULE_4__.EASING_DEFAULT;
-    if (Format.id !== _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID) {
+    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_2__.isGeckoLibModel)()) {
         return _utils__WEBPACK_IMPORTED_MODULE_2__.Monkeypatches.get(Keyframe).getLerp.apply(this, arguments);
     }
     let easingFunc = _easing__WEBPACK_IMPORTED_MODULE_4__.easingFunctions[easing];
@@ -10494,7 +10580,7 @@ function keyframeGetLerp(other, axis, amount, allow_expression) {
  * shape regardless of whether an easing is actually set
  */
 function keyframeCompileBedrock() {
-    if (Format.id !== _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID || !this.transform) {
+    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_2__.isGeckoLibModel)() || !this.transform) {
         return _utils__WEBPACK_IMPORTED_MODULE_2__.Monkeypatches.get(Keyframe).compileBedrockKeyframe.apply(this, arguments);
     }
     const { easing, easingArgs } = this;
@@ -10524,7 +10610,7 @@ function keyframeCompileBedrock() {
 function keyframeGetUndoCopy() {
     const { easing, easingArgs } = this;
     const result = _utils__WEBPACK_IMPORTED_MODULE_2__.Monkeypatches.get(Keyframe).getUndoCopy.apply(this, arguments);
-    if (Format.id === _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID) {
+    if ((0,_utils__WEBPACK_IMPORTED_MODULE_2__.isGeckoLibModel)()) {
         Object.assign(result, { easing });
         if ((0,_easing__WEBPACK_IMPORTED_MODULE_4__.isArgsEasing)(easing))
             result.easingArgs = easingArgs;
@@ -10535,7 +10621,7 @@ function keyframeGetUndoCopy() {
 function keyframeExtend(dataIn) {
     const data = Object.assign({}, dataIn);
     //   console.log('keyframeExtend 1 arguments:', arguments);
-    if (Format.id === _constants__WEBPACK_IMPORTED_MODULE_3__.STRUT_MODEL_ID) {
+    if ((0,_utils__WEBPACK_IMPORTED_MODULE_2__.isGeckoLibModel)()) {
         if (typeof data.values === 'object') {
             if (data.values.easing !== undefined) {
                 Merge.string(this, data.values, 'easing');
@@ -10797,7 +10883,7 @@ function resolveCloth(entry, flesh) {
     const p = {
         stiffness: flesh ? 0.95 : 0.9, bend: flesh ? 0 : 0.15, damping: flesh ? 3 : 0.6, inertia: flesh ? 0.9 : 0.6, gravity: flesh ? 2 : 9.8, radius: 0.02,
         pinHeight: flesh ? 0 : 0.1, anchor: flesh ? 12 : 0, weight: 1, collidesWith: flesh ? ['other', 'players', 'mobs', 'world'] : ['body', 'world'], friction: 0.3,
-        iterations: flesh ? 4 : 6, maxParticles: 600, volume: flesh ? 0.6 : 0, softCenter: null, softRadius: 0, carry: [], mesh: -1, bone: String((_a = entry.bone) !== null && _a !== void 0 ? _a : ''),
+        iterations: flesh ? 4 : 6, maxParticles: 2000, volume: flesh ? 0.6 : 0, softCenter: null, softRadius: 0, carry: [], mesh: -1, bone: String((_a = entry.bone) !== null && _a !== void 0 ? _a : ''),
     };
     Object.assign(p, (_b = presets[entry.preset]) !== null && _b !== void 0 ? _b : {});
     if (typeof entry.mesh === 'number')
@@ -10871,7 +10957,7 @@ class Topology {
         this.adjOther = [];
         this.adjRest = [];
         this.restVolume = 0;
-        /** The connected pieces of the mesh (two breasts merged into one mesh are two): each one's particles, triangles and rest volume; volume is kept piece by piece */
+        /** The connected pieces of the mesh (two pouches merged into one mesh are two): each one's particles, triangles and rest volume; volume is kept piece by piece */
         this.pieceParticles = [];
         this.pieceTriangles = [];
         this.pieceVolume = [];
@@ -11280,7 +11366,7 @@ function inverseTranspose(m) {
 }
 /**
  * The rigid motion that best takes the points {@code from} to the points {@code to}: their two centres and the rotation (the polar factor of their spread,
- * found by averaging the matrix with its inverse transpose until it settles). What a carried mesh (a nipple on a breast) moves by, as one piece
+ * found by averaging the matrix with its inverse transpose until it settles). What a carried mesh (a tip on a pouch) moves by, as one piece
  */
 function rigidFit(from, to) {
     const m = from.length;
@@ -11544,11 +11630,18 @@ function setSpringLimits(doc, bone, limits) {
 }
 /** Where the part holding {@code bone} is written: a spring bone's entry or its chain's */
 function partEntry(doc, bone) {
-    var _a;
+    var _a, _b, _c;
     if ((_a = doc.bones) === null || _a === void 0 ? void 0 : _a[bone])
         return { group: 'bones', name: bone };
     const chain = (0,_edit__WEBPACK_IMPORTED_MODULE_1__.chainNameOf)(doc, bone);
-    return chain !== null ? { group: 'chains', name: chain } : null;
+    if (chain !== null)
+        return { group: 'chains', name: chain };
+    if ((_b = doc.cloth) === null || _b === void 0 ? void 0 : _b[bone])
+        return { group: 'cloth', name: bone };
+    const flesh = (0,_edit__WEBPACK_IMPORTED_MODULE_1__.fleshEntryName)(doc, bone);
+    if (flesh === null)
+        return null;
+    return { group: ((_c = doc.flesh) === null || _c === void 0 ? void 0 : _c[flesh]) ? 'flesh' : 'soft', name: flesh };
 }
 function boneFilterOf(doc, bone) {
     const at = partEntry(doc, bone);
@@ -11603,7 +11696,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   CHAIN_PRESETS: () => (/* binding */ CHAIN_PRESETS),
 /* harmony export */   CLOTH_PRESETS: () => (/* binding */ CLOTH_PRESETS),
-/* harmony export */   FLESH_PRESETS: () => (/* binding */ FLESH_PRESETS),
+/* harmony export */   FLESH_PRESETS: () => (/* reexport safe */ _flesh__WEBPACK_IMPORTED_MODULE_0__.FLESH_PRESETS),
 /* harmony export */   PHYSICS_SECTION: () => (/* binding */ PHYSICS_SECTION),
 /* harmony export */   SPRING_PRESETS: () => (/* binding */ SPRING_PRESETS),
 /* harmony export */   checkPhysics: () => (/* binding */ checkPhysics),
@@ -11611,18 +11704,20 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   encodePhysicsSection: () => (/* binding */ encodePhysicsSection),
 /* harmony export */   starterPhysics: () => (/* binding */ starterPhysics)
 /* harmony export */ });
+/* harmony import */ var _flesh__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./flesh */ "./ts/physics/flesh.ts");
 /**
  * The physics description a model carries: JSON text, the same text the game's {@code PhysicsConfig} reads from the {@code strut_physics:physics} extension
  * section of a {@code .strutmodel} or from a sidecar file. This file checks it (mirroring the Java parser's keys, so a typo is found in the editor and not in
  * the game log) and turns it into the section payload. No Blockbench globals
  */
+
 /** The extension section the game looks for */
 const PHYSICS_SECTION = 'strut_physics:physics';
 const SPRING_PRESETS = ['jiggle-soft', 'jiggle-firm', 'hair', 'tail', 'ear', 'soft-bone'];
 const CHAIN_PRESETS = ['hair', 'tail', 'ear'];
 const CLOTH_PRESETS = ['cloth', 'cloth-silk', 'cloth-stiff'];
-const FLESH_PRESETS = ['flesh-soft', 'flesh-firm', 'jelly'];
-const TOP_KEYS = ['defaults', 'bones', 'version', 'chains', 'cloth', 'flesh', 'colliders', 'autoColliders', 'ragdoll'];
+
+const TOP_KEYS = ['defaults', 'bones', 'version', 'chains', 'cloth', 'flesh', 'soft', 'colliders', 'autoColliders', 'ragdoll'];
 const BONE_KEYS = ['preset', 'frequency', 'damping', 'inertia', 'gravity', 'rotate', 'translate', 'tip', 'length', 'limit', 'maxTranslate', 'translateScale',
     'weight', 'collidesWith', 'radius', 'squish', 'collideBones', 'ignoreBones'];
 const CHAIN_KEYS = ['bones', 'preset', 'frequency', 'damping', 'inertia', 'gravity', 'radius', 'maxAngle', 'tipLength', 'weight', 'friction', 'collidesWith', 'collideBones', 'ignoreBones'];
@@ -11662,7 +11757,10 @@ function checkPhysics(text, boneNames) {
     const bones = isObject(document.bones) ? document.bones : {};
     const chains = isObject(document.chains) ? document.chains : {};
     const cloth = isObject(document.cloth) ? document.cloth : {};
-    const flesh = isObject(document.flesh) ? document.flesh : {};
+    // "soft" is the old name of the flesh section, and still read by the game, with a warning
+    const flesh = Object.assign(Object.assign({}, (isObject(document.soft) ? document.soft : {})), (isObject(document.flesh) ? document.flesh : {}));
+    if (isObject(document.soft))
+        warnings.push('the "soft" section is now called "flesh"; it is read as flesh');
     const colliders = Array.isArray(document.colliders) ? document.colliders : [];
     if (document.bones !== undefined && !isObject(document.bones))
         warnings.push('"bones" must be an object of bone name to settings');
@@ -11715,7 +11813,6 @@ function checkPhysics(text, boneNames) {
     }
     const soft = [
         ...Object.entries(cloth).map(([name, value]) => [name, value, 'cloth', CLOTH_PRESETS]),
-        ...Object.entries(flesh).map(([name, value]) => [name, value, 'flesh', FLESH_PRESETS]),
     ];
     for (const [name, value, kind, presets] of soft) {
         const where = `${kind} "${name}"`;
@@ -11733,6 +11830,19 @@ function checkPhysics(text, boneNames) {
         }
         if (value.preset !== undefined && !presets.includes(value.preset))
             warnings.push(`${where}: unknown ${kind} preset "${value.preset}" (known: ${presets.join(', ')})`);
+    }
+    for (const [name, value] of Object.entries(flesh)) {
+        const where = `flesh "${name}"`;
+        if (!isObject(value)) {
+            warnings.push(`${where} must be an object`);
+            continue;
+        }
+        const own = Array.isArray(value.bones) ? value.bones.map(String) : typeof value.bone === 'string' ? [value.bone] : [];
+        if (own.length === 0 || own.length > 2)
+            warnings.push(`${where}: needs "bones", one bone or a left and right pair`);
+        own.forEach(b => known(b, where));
+        // the same reading the game does: unknown keys and presets, and the keys of the old per-vertex flesh, are named
+        (0,_flesh__WEBPACK_IMPORTED_MODULE_0__.resolveFlesh)(value, warnings, where);
     }
     colliders.forEach((c, i) => {
         const where = `collider #${i}`;
@@ -11784,6 +11894,255 @@ function starterPhysics(boneNames) {
 
 /***/ }),
 
+/***/ "./ts/physics/cubeMesh.ts":
+/*!********************************!*\
+  !*** ./ts/physics/cubeMesh.ts ***!
+  \********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CELL: () => (/* binding */ CELL),
+/* harmony export */   MOST: () => (/* binding */ MOST),
+/* harmony export */   cubeGrid: () => (/* binding */ cubeGrid),
+/* harmony export */   cubeRest: () => (/* binding */ cubeRest)
+/* harmony export */ });
+/** About how wide one quad of a cut face is, in model units */
+const CELL = 1.25;
+/** The most quads along one edge of a face */
+const MOST = 6;
+function sub3(a, b) {
+    return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function cuts(a, b) {
+    const length = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    return Math.max(1, Math.min(MOST, Math.round(length / CELL)));
+}
+/**
+ * The cube between from and to (model units, relative to its origin), each face cut into a grid. A flat cube (a plane: the game keeps both of its faces, one for
+ * each side) is one grid here, drawn from both sides; null for a cube with no extent at all
+ */
+function cubeGrid(from, to) {
+    const flatAxes = [0, 1, 2].filter(a => from[a] === to[a]).length;
+    if (flatAxes > 1)
+        return null;
+    const [x0, y0, z0] = from;
+    const [x1, y1, z1] = to;
+    const faces = [
+        [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
+        [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
+        [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
+        [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+        [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]],
+        [[x0, y0, z1], [x0, y0, z0], [x1, y0, z0], [x1, y0, z1]],
+    ];
+    const local = [];
+    const out = [];
+    const sides = [];
+    const st = [];
+    const corners = faces.map(() => null);
+    let haveFlat = false;
+    for (let side = 0; side < faces.length; side++) {
+        const c = faces[side];
+        if (flatAxes === 1) {
+            const area = Math.hypot(...cross(sub3(c[2], c[0]), sub3(c[3], c[1])));
+            // the edges of a plane have no area, and its two faces lie on each other
+            if (area < 1e-9 || haveFlat)
+                continue;
+            haveFlat = true;
+        }
+        corners[side] = c;
+        const across = cuts(c[0], c[1]);
+        const down = cuts(c[0], c[3]);
+        const base = local.length;
+        const at = (i, j) => base + j * (across + 1) + i;
+        for (let j = 0; j <= down; j++) {
+            for (let i = 0; i <= across; i++) {
+                const s = i / across;
+                const t = j / down;
+                const w = [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t];
+                local.push([0, 1, 2].map(a => w[0] * c[0][a] + w[1] * c[1][a] + w[2] * c[2][a] + w[3] * c[3][a]));
+                st.push([s, t]);
+            }
+        }
+        for (let j = 0; j < down; j++) {
+            for (let i = 0; i < across; i++) {
+                out.push([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+                sides.push(side);
+            }
+        }
+    }
+    return { local, faces: out, sides, st, corners };
+}
+/** The grid's vertices in the bone's space, blocks: turned by the cube's rotation (degrees, about its origin, Z then Y then X) and moved to its origin */
+function cubeRest(local, origin, rotation, unit = 16) {
+    const [rx, ry, rz] = rotation.map(d => d * Math.PI / 180);
+    const [sx, cx] = [Math.sin(rx), Math.cos(rx)];
+    const [sy, cy] = [Math.sin(ry), Math.cos(ry)];
+    const [sz, cz] = [Math.sin(rz), Math.cos(rz)];
+    return local.map(([x, y, z]) => {
+        // the matrix of three.js's 'ZYX' Euler: Rz * Ry * Rx
+        const px = cz * cy * x + (cz * sy * sx - sz * cx) * y + (cz * sy * cx + sz * sx) * z;
+        const py = sz * cy * x + (sz * sy * sx + cz * cx) * y + (sz * sy * cx - cz * sx) * z;
+        const pz = -sy * x + cy * sx * y + cy * cx * z;
+        return [(px + origin[0]) / unit, (py + origin[1]) / unit, (pz + origin[2]) / unit];
+    });
+}
+
+
+/***/ }),
+
+/***/ "./ts/physics/display.ts":
+/*!*******************************!*\
+  !*** ./ts/physics/display.ts ***!
+  \*******************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   cubeDisplay: () => (/* binding */ cubeDisplay),
+/* harmony export */   groupsByPlace: () => (/* binding */ groupsByPlace),
+/* harmony export */   matchFace: () => (/* binding */ matchFace),
+/* harmony export */   smoothNormals: () => (/* binding */ smoothNormals)
+/* harmony export */ });
+/**
+ * The face of the scene's cube (four vertices each, {@code positions} three numbers a vertex) that lies on the four corners, and for each corner the vertex of that
+ * face it is: the face with the least total distance to them
+ */
+function matchFace(corners, positions) {
+    const faces = Math.floor(positions.length / 12);
+    let best = { face: 0, verts: [0, 1, 2, 3], cost: Infinity };
+    for (let face = 0; face < faces; face++) {
+        const verts = [];
+        let cost = 0;
+        for (const corner of corners) {
+            let nearest = face * 4;
+            let distance = Infinity;
+            for (let k = 0; k < 4; k++) {
+                const v = face * 4 + k;
+                const d = (positions[v * 3] - corner[0]) ** 2 + (positions[v * 3 + 1] - corner[1]) ** 2 + (positions[v * 3 + 2] - corner[2]) ** 2;
+                if (d < distance) {
+                    distance = d;
+                    nearest = v;
+                }
+            }
+            verts.push(nearest);
+            cost += distance;
+        }
+        if (cost < best.cost)
+            best = { face, verts, cost };
+    }
+    return { face: best.face, verts: best.verts };
+}
+/**
+ * The texture coordinates, triangles and material groups of a cube's grid. {@code positions} and {@code uvs} are the scene's own geometry of the cube, in its
+ * own space (relative to the cube's origin); {@code shown(face)} says whether that face of the cube has a texture (a face without one is not drawn)
+ */
+function cubeDisplay(grid, positions, uvs, shown) {
+    const uv = new Float32Array(grid.local.length * 2);
+    const index = [];
+    const groups = [];
+    const faceOfSide = [];
+    const vertsOfSide = [];
+    grid.corners.forEach((corners, side) => {
+        if (!corners)
+            return;
+        const match = matchFace(corners, positions);
+        faceOfSide[side] = match.face;
+        vertsOfSide[side] = match.verts;
+    });
+    // each vertex belongs to one face: the one whose quads use it
+    const sideOfVertex = new Array(grid.local.length).fill(-1);
+    grid.faces.forEach((quad, q) => quad.forEach(v => { sideOfVertex[v] = grid.sides[q]; }));
+    grid.local.forEach((_, i) => {
+        const side = sideOfVertex[i];
+        const verts = vertsOfSide[side];
+        if (side < 0 || !verts)
+            return;
+        const [s, t] = grid.st[i];
+        const w = [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t];
+        for (let a = 0; a < 2; a++) {
+            let value = 0;
+            for (let k = 0; k < 4; k++)
+                value += w[k] * uvs[verts[k] * 2 + a];
+            uv[i * 2 + a] = value;
+        }
+    });
+    let current = -1;
+    grid.faces.forEach((quad, q) => {
+        const side = grid.sides[q];
+        const face = faceOfSide[side];
+        if (face === undefined || !shown(face))
+            return;
+        if (side !== current) {
+            groups.push({ start: index.length, count: 0, face });
+            current = side;
+        }
+        index.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+        groups[groups.length - 1].count += 6;
+    });
+    return { uv, index, groups };
+}
+/**
+ * Normals for the triangles, smoothed over the vertices that are one point of the surface ({@code groupOf}: the same number for vertices that coincide, as they
+ * do where a texture seam repeats a vertex): the area-weighted mean of the faces around each point
+ */
+function smoothNormals(positions, index, groupOf) {
+    var _a;
+    const out = new Float32Array(positions.length);
+    const sums = new Map();
+    for (let i = 0; i + 2 < index.length; i += 3) {
+        const a = index[i];
+        const b = index[i + 1];
+        const c = index[i + 2];
+        const ux = positions[b * 3] - positions[a * 3];
+        const uy = positions[b * 3 + 1] - positions[a * 3 + 1];
+        const uz = positions[b * 3 + 2] - positions[a * 3 + 2];
+        const vx = positions[c * 3] - positions[a * 3];
+        const vy = positions[c * 3 + 1] - positions[a * 3 + 1];
+        const vz = positions[c * 3 + 2] - positions[a * 3 + 2];
+        const n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+        for (const vertex of [a, b, c]) {
+            const key = groupOf[vertex];
+            const sum = (_a = sums.get(key)) !== null && _a !== void 0 ? _a : [0, 0, 0];
+            sum[0] += n[0];
+            sum[1] += n[1];
+            sum[2] += n[2];
+            sums.set(key, sum);
+        }
+    }
+    for (let v = 0; v < positions.length / 3; v++) {
+        const sum = sums.get(groupOf[v]);
+        if (!sum)
+            continue;
+        const length = Math.hypot(sum[0], sum[1], sum[2]) || 1;
+        out[v * 3] = sum[0] / length;
+        out[v * 3 + 1] = sum[1] / length;
+        out[v * 3 + 2] = sum[2] / length;
+    }
+    return out;
+}
+/** The same number for the vertices at the same place: what {@link smoothNormals} groups by */
+function groupsByPlace(points) {
+    const seen = new Map();
+    return points.map(p => {
+        const key = `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`;
+        const id = seen.get(key);
+        if (id !== undefined)
+            return id;
+        seen.set(key, seen.size);
+        return seen.size - 1;
+    });
+}
+
+
+/***/ }),
+
 /***/ "./ts/physics/edit.ts":
 /*!****************************!*\
   !*** ./ts/physics/edit.ts ***!
@@ -11794,6 +12153,9 @@ function starterPhysics(boneNames) {
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   CHAIN_DEFAULTS: () => (/* binding */ CHAIN_DEFAULTS),
+/* harmony export */   FLESH_EXTRA: () => (/* binding */ FLESH_EXTRA),
+/* harmony export */   FLESH_LOOKS: () => (/* binding */ FLESH_LOOKS),
+/* harmony export */   FLESH_PRESET_NAMES: () => (/* binding */ FLESH_PRESET_NAMES),
 /* harmony export */   LOOKS: () => (/* binding */ LOOKS),
 /* harmony export */   MAX_HERTZ: () => (/* binding */ MAX_HERTZ),
 /* harmony export */   MIN_HERTZ: () => (/* binding */ MIN_HERTZ),
@@ -11802,11 +12164,15 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   SPRING_DEFAULTS: () => (/* binding */ SPRING_DEFAULTS),
 /* harmony export */   addCollider: () => (/* binding */ addCollider),
 /* harmony export */   autoCollidersOf: () => (/* binding */ autoCollidersOf),
+/* harmony export */   axisName: () => (/* binding */ axisName),
 /* harmony export */   bounceFromDamping: () => (/* binding */ bounceFromDamping),
 /* harmony export */   chainControls: () => (/* binding */ chainControls),
 /* harmony export */   chainFrom: () => (/* binding */ chainFrom),
 /* harmony export */   chainNameOf: () => (/* binding */ chainNameOf),
 /* harmony export */   dampingFromBounce: () => (/* binding */ dampingFromBounce),
+/* harmony export */   fleshControls: () => (/* binding */ fleshControls),
+/* harmony export */   fleshEntryName: () => (/* binding */ fleshEntryName),
+/* harmony export */   fleshLook: () => (/* binding */ fleshLook),
 /* harmony export */   hertzFromStiffness: () => (/* binding */ hertzFromStiffness),
 /* harmony export */   kindOf: () => (/* binding */ kindOf),
 /* harmony export */   readDoc: () => (/* binding */ readDoc),
@@ -11814,6 +12180,8 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   removePart: () => (/* binding */ removePart),
 /* harmony export */   setAutoColliders: () => (/* binding */ setAutoColliders),
 /* harmony export */   setChain: () => (/* binding */ setChain),
+/* harmony export */   setFlesh: () => (/* binding */ setFlesh),
+/* harmony export */   setFleshBones: () => (/* binding */ setFleshBones),
 /* harmony export */   setSoft: () => (/* binding */ setSoft),
 /* harmony export */   setSpring: () => (/* binding */ setSpring),
 /* harmony export */   softControls: () => (/* binding */ softControls),
@@ -11826,11 +12194,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */ });
 /* harmony import */ var _config__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./config */ "./ts/physics/config.ts");
 /* harmony import */ var _cloth__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./cloth */ "./ts/physics/cloth.ts");
+/* harmony import */ var _flesh__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./flesh */ "./ts/physics/flesh.ts");
 /**
  * Editing a model's physics through plain controls instead of typing JSON: turns the document into friendly numbers (a stiffness and a bounciness from 0 to 1
  * instead of hertz and a damping ratio) and back, and adds, changes and removes springs, chains and colliders in it. The document stays the same JSON the game
  * reads; anything this does not know about is kept. No Blockbench globals
  */
+
 
 
 const MIN_HERTZ = 0.6;
@@ -11877,7 +12247,7 @@ function kindOf(doc, bone) {
         return 'chain';
     if (doc.cloth && doc.cloth[bone])
         return 'cloth';
-    return doc.flesh && doc.flesh[bone] ? 'flesh' : 'none';
+    return fleshEntryName(doc, bone) !== null ? 'flesh' : 'none';
 }
 function chainNameOf(doc, bone) {
     var _a;
@@ -11963,7 +12333,18 @@ function removePart(doc, bone) {
         next.chains = Object.assign({}, next.chains);
         delete next.chains[chain];
     }
-    for (const section of ['cloth', 'flesh']) {
+    const flesh = fleshEntryName(doc, bone);
+    if (flesh !== null) {
+        for (const section of ['flesh', 'soft']) {
+            if (next[section] && next[section][flesh]) {
+                next[section] = Object.assign({}, next[section]);
+                delete next[section][flesh];
+                if (Object.keys(next[section]).length === 0)
+                    delete next[section];
+            }
+        }
+    }
+    for (const section of ['cloth']) {
         if (next[section] && next[section][bone]) {
             next[section] = Object.assign({}, next[section]);
             delete next[section][bone];
@@ -12027,17 +12408,17 @@ function removeColliders(doc, bone) {
 }
 /** A one-line description of what the document holds, for the panel header */
 function summarise(doc) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const bones = Object.keys((_a = doc.bones) !== null && _a !== void 0 ? _a : {}).length;
     const chains = Object.keys((_b = doc.chains) !== null && _b !== void 0 ? _b : {}).length;
     const colliders = ((_c = doc.colliders) !== null && _c !== void 0 ? _c : []).length;
-    const soft = Object.keys((_d = doc.cloth) !== null && _d !== void 0 ? _d : {}).length + Object.keys((_e = doc.flesh) !== null && _e !== void 0 ? _e : {}).length;
+    const soft = Object.keys((_d = doc.cloth) !== null && _d !== void 0 ? _d : {}).length + Object.keys((_e = doc.flesh) !== null && _e !== void 0 ? _e : {}).length + Object.keys((_f = doc.soft) !== null && _f !== void 0 ? _f : {}).length;
     return `${bones} spring bone${bones === 1 ? '' : 's'}, ${chains} chain${chains === 1 ? '' : 's'}, ${soft > 0 ? `${soft} cloth or flesh, ` : ''}${colliders} collider${colliders === 1 ? '' : 's'}`;
 }
 function softControls(doc, bone, kind) {
     var _a, _b, _c;
-    const entry = ((_b = (_a = (kind === 'cloth' ? doc.cloth : doc.flesh)) === null || _a === void 0 ? void 0 : _a[bone]) !== null && _b !== void 0 ? _b : { bone });
-    const p = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.resolveCloth)(entry, kind === 'flesh');
+    const entry = ((_b = (_a = doc[kind]) === null || _a === void 0 ? void 0 : _a[bone]) !== null && _b !== void 0 ? _b : { bone });
+    const p = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.resolveCloth)(entry, false);
     return {
         stiffness: p.stiffness, bend: p.bend, damping: p.damping, inertia: p.inertia, gravity: p.gravity, radius: p.radius, pinHeight: p.pinHeight, anchor: p.anchor,
         weight: p.weight, friction: p.friction, volume: p.volume, softCenter: (_c = p.softCenter) !== null && _c !== void 0 ? _c : [0, 0, 0], softRadius: p.softRadius, iterations: p.iterations,
@@ -12045,14 +12426,11 @@ function softControls(doc, bone, kind) {
         collideOthers: p.collidesWith.includes('other') || p.collidesWith.includes('players'), carry: [...p.carry],
     };
 }
-/** Ready-made looks for cloth and flesh, one click each; they set the controls, which then stay editable */
+/** Ready-made looks for cloth, one click each; they set the controls, which then stay editable */
 const SOFT_LOOKS = {
     cloth: { label: 'Cloth', kind: 'cloth', preset: 'cloth' },
     'cloth-silk': { label: 'Silk', kind: 'cloth', preset: 'cloth-silk' },
     'cloth-stiff': { label: 'Stiff cloth', kind: 'cloth', preset: 'cloth-stiff' },
-    'flesh-soft': { label: 'Soft flesh', kind: 'flesh', preset: 'flesh-soft' },
-    'flesh-firm': { label: 'Firm flesh', kind: 'flesh', preset: 'flesh-firm' },
-    jelly: { label: 'Jelly', kind: 'flesh', preset: 'jelly' },
 };
 /** The controls a look means for a bone: the kind's defaults with the preset's numbers over them */
 function softLook(look, bone) {
@@ -12060,11 +12438,11 @@ function softLook(look, bone) {
     return softControls({ [l.kind]: { [bone]: { bone, preset: l.preset } } }, bone, l.kind);
 }
 /** The preset values, for tests and the panel's hints */
-const SOFT_PRESETS = { cloth: _cloth__WEBPACK_IMPORTED_MODULE_1__.CLOTH_PRESET_VALUES, flesh: _cloth__WEBPACK_IMPORTED_MODULE_1__.FLESH_PRESET_VALUES };
-/** Makes {@code bone} cloth or flesh with these controls (keys the entry already had that the controls do not cover, such as {@code mesh}, are kept) */
+const SOFT_PRESETS = { cloth: _cloth__WEBPACK_IMPORTED_MODULE_1__.CLOTH_PRESET_VALUES };
+/** Makes {@code bone} cloth with these controls (keys the entry already had that the controls do not cover, such as {@code mesh}, are kept) */
 function setSoft(doc, bone, kind, c) {
     var _a, _b;
-    const other = kind === 'cloth' ? 'flesh' : 'cloth';
+    const other = 'flesh';
     const next = Object.assign(Object.assign({}, doc), { [kind]: Object.assign({}, ((_a = doc[kind]) !== null && _a !== void 0 ? _a : {})) });
     const old = ((_b = next[kind][bone]) !== null && _b !== void 0 ? _b : {});
     const layers = [];
@@ -12077,10 +12455,7 @@ function setSoft(doc, bone, kind, c) {
     const rest = Object.assign({}, old);
     delete rest.preset;
     const entry = Object.assign(Object.assign({}, rest), { bone, stiffness: round(c.stiffness), bend: round(c.bend), damping: round(c.damping, 2), inertia: round(c.inertia), gravity: round(c.gravity, 2), radius: round(c.radius), anchor: round(c.anchor, 2), weight: round(c.weight), friction: round(c.friction), iterations: Math.round(c.iterations), collidesWith: layers });
-    if (kind === 'cloth')
-        entry.pinHeight = round(c.pinHeight);
-    else
-        entry.volume = round(c.volume);
+    entry.pinHeight = round(c.pinHeight);
     if (c.softRadius > 0) {
         entry.softRadius = round(c.softRadius);
         entry.softCenter = c.softCenter.map(v => round(v));
@@ -12101,6 +12476,2210 @@ function setSoft(doc, bone, kind, c) {
             delete next[other];
     }
     return next;
+}
+/** The numbers of a flesh the panel has beyond the main ones, by the key they are written under (flat), and the group and name they may also be found under */
+const FLESH_EXTRA = [
+    { key: 'reach' }, { key: 'lumpShare', group: 'lump', inner: 'share' }, { key: 'sideStiffness', group: 'lump', inner: 'side' }, { key: 'stiffen', group: 'lump', inner: 'stiffen' },
+    { key: 'anchorFrom', group: 'anchor', inner: 'from' }, { key: 'anchorHold', group: 'anchor', inner: 'hold' }, { key: 'anchorFull', group: 'anchor', inner: 'full' },
+    { key: 'shapeSoftness' }, { key: 'shape', group: 'node', inner: 'shape' }, { key: 'link', group: 'node', inner: 'link' }, { key: 'gravity', group: 'node', inner: 'gravity' },
+    { key: 'squeezeIn', group: 'squeeze', inner: 'in' }, { key: 'squeezeOut', group: 'squeeze', inner: 'out' }, { key: 'squeezeStiffness', group: 'squeeze', inner: 'k' },
+    { key: 'rim', group: 'squeeze', inner: 'rim' }, { key: 'rise', group: 'step', inner: 'rise' }, { key: 'sway', group: 'step', inner: 'sway' }, { key: 'turn' },
+    { key: 'dressedStiffness', group: 'dressed', inner: 'stiff' }, { key: 'dressedLimit', group: 'dressed', inner: 'limit' }, { key: 'dressedCouple', group: 'dressed', inner: 'couple' },
+];
+/** An axis as the file writes it: "+z", "-y", or "auto" when it is not one of the six */
+function axisName(v) {
+    if (!v)
+        return 'auto';
+    for (let a = 0; a < 3; a++) {
+        if (Math.abs(Math.abs(v[a]) - 1) < 1e-6 && v.every((x, i) => i === a || Math.abs(x) < 1e-6))
+            return `${v[a] < 0 ? '-' : '+'}${'xyz'[a]}`;
+    }
+    return 'auto';
+}
+/** The name of the flesh entry that has {@code bone} as its bone (or one of its pair), or null; an entry named for the bone comes first */
+function fleshEntryName(doc, bone) {
+    var _a, _b;
+    const all = Object.assign(Object.assign({}, ((_a = doc.soft) !== null && _a !== void 0 ? _a : {})), ((_b = doc.flesh) !== null && _b !== void 0 ? _b : {}));
+    if (all[bone] && typeof all[bone] === 'object')
+        return bone;
+    for (const [name, entry] of Object.entries(all)) {
+        const e = entry;
+        if (e && (e.bone === bone || (Array.isArray(e.bones) && e.bones.map(String).includes(bone))))
+            return name;
+    }
+    return null;
+}
+const FLESH_LOOKS = {
+    pouch: 'Pouch', seat: 'Seat', belly: 'Belly', thigh: 'Thigh', jelly: 'Jelly', 'flesh-soft': 'Soft flesh', 'flesh-firm': 'Firm flesh',
+};
+function fleshControls(doc, bone) {
+    var _a, _b;
+    const name = fleshEntryName(doc, bone);
+    const entry = (name ? Object.assign(Object.assign({}, ((_a = doc.soft) !== null && _a !== void 0 ? _a : {})), ((_b = doc.flesh) !== null && _b !== void 0 ? _b : {}))[name] : { bone });
+    // read without the meat's own scaling of the damping, so the sliders show what the file says
+    return fleshControlsOf((0,_flesh__WEBPACK_IMPORTED_MODULE_2__.resolveFlesh)(Object.assign({ bone }, entry), [], 'flesh', false), typeof entry.preset === 'string' ? entry.preset : 'pouch');
+}
+/** The controls for a resolved flesh */
+function fleshControlsOf(p, preset) {
+    var _a, _b;
+    return {
+        preset, softness: p.softness, limit: p.limit, firmness: p.firmness, meat: p.meat, bulge: p.bulge, volume: p.volume,
+        weight: p.weight, lumpDamping: p.lumpDamping, nodeDamping: p.nodeDamping, inertia: p.inertia, rigid: p.rigid, softCenter: (_a = p.softCenter) !== null && _a !== void 0 ? _a : [0, 0, 0],
+        softRadius: p.softRadius, carry: [...p.carry], collideBody: p.collidesWith.includes('body'), collideWorld: p.collidesWith.includes('world'),
+        collideOthers: p.collidesWith.includes('other') || p.collidesWith.includes('players'),
+        bones: [...p.bones], nestedSoft: p.nestedSoft, pivotMode: p.pivot ? 'custom' : p.bonePivot ? 'bone' : 'auto', pivot: (_b = p.pivot) !== null && _b !== void 0 ? _b : [0, 0, 0], tip: axisName(p.tip), up: axisName(p.up),
+        presses: [...p.presses], reach: p.reach, lumpShare: p.lumpShare, sideStiffness: p.sideStiffness, stiffen: p.stiffen, anchorFrom: p.anchorFrom, anchorHold: p.anchorHold,
+        anchorFull: p.anchorFull, shapeSoftness: p.shapeSoftness, shape: p.shape, link: p.link, gravity: p.gravity, squeezeIn: p.squeezeIn, squeezeOut: p.squeezeOut,
+        squeezeStiffness: p.squeezeStiffness, rim: p.rim, rise: p.rise, sway: p.sway, turn: p.turn, dressedStiffness: p.dressedStiffness, dressedLimit: p.dressedLimit,
+        dressedCouple: p.dressedCouple,
+    };
+}
+/** The controls a look means for a bone: the preset's numbers over the defaults */
+function fleshLook(look, bone) {
+    return fleshControls({ flesh: { [bone]: { bone, preset: look } } }, bone);
+}
+/** Makes {@code bone} flesh with these controls (keys the entry already had that the controls do not cover, such as a pair of bones or the tip axis, are kept) */
+function setFlesh(doc, bone, c) {
+    var _a, _b, _c, _d, _e;
+    const name = (_a = fleshEntryName(doc, bone)) !== null && _a !== void 0 ? _a : bone;
+    const next = Object.assign(Object.assign({}, doc), { flesh: Object.assign({}, ((_b = doc.flesh) !== null && _b !== void 0 ? _b : {})) });
+    const old = ((_e = Object.assign(Object.assign({}, ((_c = doc.soft) !== null && _c !== void 0 ? _c : {})), ((_d = doc.flesh) !== null && _d !== void 0 ? _d : {}))[name]) !== null && _e !== void 0 ? _e : {});
+    const layers = [];
+    if (c.collideBody)
+        layers.push('body');
+    if (c.collideWorld)
+        layers.push('world');
+    if (c.collideOthers)
+        layers.push('other', 'players', 'mobs');
+    const rest = Object.assign({}, old);
+    // the keys of the old per-vertex flesh mean nothing now, and these are written as the cage's own
+    for (const key of ['stiffness', 'bend', 'damping', 'gravity', 'radius', 'anchor', 'friction', 'iterations', 'maxParticles', 'pinHeight', 'mesh']) {
+        if (typeof rest[key] !== 'object')
+            delete rest[key];
+    }
+    delete rest.inertia;
+    delete rest.lumpDamping;
+    delete rest.nodeDamping;
+    const entry = Object.assign(Object.assign(Object.assign({}, rest), (old.bones ? {} : { bone })), { preset: c.preset, softness: round(c.softness), limit: round(c.limit, 3), firmness: round(c.firmness), meat: round(c.meat), bulge: round(c.bulge), volume: round(c.volume), weight: round(c.weight), rigid: round(c.rigid), lump: Object.assign(Object.assign({}, (typeof old.lump === 'object' ? old.lump : {})), { damping: round(c.lumpDamping, 3), inertia: round(c.inertia) }), node: Object.assign(Object.assign({}, (typeof old.node === 'object' ? old.node : {})), { damping: round(c.nodeDamping, 3) }), collidesWith: layers });
+    if (c.softRadius > 0) {
+        entry.softRadius = round(c.softRadius);
+        entry.softCenter = c.softCenter.map(v => round(v));
+    }
+    else {
+        delete entry.softRadius;
+        delete entry.softCenter;
+    }
+    if (c.carry.length > 0)
+        entry.carry = [...c.carry];
+    else
+        delete entry.carry;
+    // what the panel has beyond the main numbers is written only when it differs from the look, so the file stays short and a look still means something
+    const base = fleshControlsOf((0,_flesh__WEBPACK_IMPORTED_MODULE_2__.resolveFlesh)({ bone, preset: c.preset }, [], 'flesh', false), c.preset);
+    for (const { key, group, inner } of FLESH_EXTRA) {
+        const grouped = group ? entry[group] : undefined;
+        if (group && inner && grouped && typeof grouped === 'object' && !Array.isArray(grouped)) {
+            entry[group] = Object.assign({}, grouped);
+            delete entry[group][inner];
+            if (Object.keys(entry[group]).length === 0)
+                delete entry[group];
+        }
+        const value = c[key];
+        if (Math.abs(value - base[key]) > 1e-5)
+            entry[key] = round(value, 4);
+        else
+            delete entry[key];
+    }
+    if (c.tip !== 'auto')
+        entry.tip = c.tip;
+    else
+        delete entry.tip;
+    if (c.up !== 'auto')
+        entry.up = c.up;
+    else
+        delete entry.up;
+    if (c.pivotMode === 'custom')
+        entry.pivot = c.pivot.map(v => round(v));
+    else if (c.pivotMode === 'auto')
+        entry.pivot = 'auto';
+    else
+        delete entry.pivot;
+    if (c.nestedSoft)
+        entry.nested = 'soft';
+    else
+        delete entry.nested;
+    if (c.presses.join('|') !== base.presses.join('|'))
+        entry.presses = [...c.presses];
+    else
+        delete entry.presses;
+    next.flesh[name] = entry;
+    // the old name of the section is read as this one: the entry is not kept twice
+    if (next.soft) {
+        next.soft = Object.assign({}, next.soft);
+        delete next.soft[name];
+        if (Object.keys(next.soft).length === 0)
+            delete next.soft;
+    }
+    if (next.cloth) {
+        next.cloth = Object.assign({}, next.cloth);
+        delete next.cloth[bone];
+        if (Object.keys(next.cloth).length === 0)
+            delete next.cloth;
+    }
+    return next;
+}
+/** The presets a flesh may name, for the panel */
+const FLESH_PRESET_NAMES = Object.keys(_flesh__WEBPACK_IMPORTED_MODULE_2__.FLESH_PRESETS);
+/** Names the bones of a flesh: one bone, or two (a pair that presses on each other). The rest of the entry stays */
+function setFleshBones(doc, bone, bones) {
+    var _a;
+    const name = fleshEntryName(doc, bone);
+    if (name === null || bones.length === 0)
+        return doc;
+    const section = ((_a = doc.flesh) === null || _a === void 0 ? void 0 : _a[name]) ? 'flesh' : 'soft';
+    const entry = Object.assign({}, doc[section][name]);
+    if (bones.length > 1) {
+        entry.bones = bones.slice(0, 2);
+        delete entry.bone;
+    }
+    else {
+        entry.bone = bones[0];
+        delete entry.bones;
+    }
+    return Object.assign(Object.assign({}, doc), { [section]: Object.assign(Object.assign({}, doc[section]), { [name]: entry }) });
+}
+
+
+/***/ }),
+
+/***/ "./ts/physics/flesh.ts":
+/*!*****************************!*\
+  !*** ./ts/physics/flesh.ts ***!
+  \*****************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   CENTRE: () => (/* binding */ CENTRE),
+/* harmony export */   FLESH_KEYS: () => (/* binding */ FLESH_KEYS),
+/* harmony export */   FLESH_PRESETS: () => (/* binding */ FLESH_PRESETS),
+/* harmony export */   FleshCage: () => (/* binding */ FleshCage),
+/* harmony export */   FleshGeometry: () => (/* binding */ FleshGeometry),
+/* harmony export */   FleshRegion: () => (/* binding */ FleshRegion),
+/* harmony export */   FleshSkin: () => (/* binding */ FleshSkin),
+/* harmony export */   NODES: () => (/* binding */ NODES),
+/* harmony export */   OLD_FLESH_KEYS: () => (/* binding */ OLD_FLESH_KEYS),
+/* harmony export */   STEP: () => (/* binding */ STEP),
+/* harmony export */   SURFACE: () => (/* binding */ SURFACE),
+/* harmony export */   fleshStep: () => (/* binding */ fleshStep),
+/* harmony export */   oscillate: () => (/* binding */ oscillate),
+/* harmony export */   pairPlane: () => (/* binding */ pairPlane),
+/* harmony export */   pairStep: () => (/* binding */ pairStep),
+/* harmony export */   parseAxis: () => (/* binding */ parseAxis),
+/* harmony export */   resolveFlesh: () => (/* binding */ resolveFlesh)
+/* harmony export */ });
+/* harmony import */ var _solvers__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./solvers */ "./ts/physics/solvers.ts");
+
+const f = Math.fround;
+const STEP = 1 / 60;
+const OMEGA_MAX = 18 * Math.PI;
+const HELD = 0.95;
+const ACCELERATION_CAP = 80;
+const SQUEEZE_MAX = 0.09375;
+/** How far outside a pressing shape a node counts as touching it, blocks */
+const PRESS_SKIN = 0.005;
+/** The presets, as the game reads them: what each changes from the defaults */
+const FLESH_PRESETS = {
+    pouch: {},
+    seat: { anchorFrom: 0.55, reach: 0.8, shapeSoftness: 0.75, firmness: 1.1547, volume: 0.4, rim: 0.3 },
+    belly: { anchorFrom: 0.55, limit: 0.1, firmness: 1.3, volume: 0.3, rigid: 0.5, rim: 0, rise: 0.03 },
+    thigh: { anchorFrom: 0.5, limit: 0.08, firmness: 1.5, volume: 0.2, rigid: 0.3, rim: 0, rise: 0.02 },
+    'flesh-soft': { softness: 1.3, volume: 0.6 },
+    'flesh-firm': { softness: 0.7, firmness: 1.4, limit: 0.1, volume: 0.4 },
+    jelly: { limit: 0.25, firmness: 0.8, lumpDamping: 0.12, nodeDamping: 0.2, volume: 0.8, meat: 0 },
+};
+/** The keys of the old per-vertex flesh that mean nothing to the cage */
+const OLD_FLESH_KEYS = ['stiffness', 'bend', 'damping', 'inertia', 'gravity', 'anchor', 'radius', 'friction', 'iterations', 'maxParticles', 'pinHeight', 'mesh'];
+const GROUPS = {
+    anchor: { from: 'anchorFrom', hold: 'anchorHold', full: 'anchorFull', depth: 'depth' },
+    lump: { damping: 'lumpDamping', inertia: 'inertia', inert: 'inertia', share: 'lumpShare', side: 'sideStiffness', stiffen: 'stiffen' },
+    node: { damping: 'nodeDamping', shape: 'shape', link: 'link', gravity: 'gravity' },
+    squeeze: { in: 'squeezeIn', out: 'squeezeOut', k: 'squeezeStiffness', rim: 'rim' },
+    step: { rise: 'rise', sway: 'sway' },
+    dressed: { stiff: 'dressedStiffness', limit: 'dressedLimit', couple: 'dressedCouple' },
+};
+/** Every key a flesh entry may have, flat or grouped, for the checker */
+const FLESH_KEYS = ['bones', 'bone', 'preset', 'collideBones', 'ignoreBones', 'softness', 'shapeSoftness', 'limit', 'reach', 'tip', 'up', 'anchorFrom', 'anchorHold',
+    'anchorFull', 'depth', 'lumpDamping', 'inertia', 'lumpShare', 'sideStiffness', 'stiffen', 'firmness', 'nodeDamping', 'shape', 'link', 'gravity', 'squeezeIn', 'squeezeOut',
+    'squeezeStiffness', 'rim', 'volume', 'pivot', 'meat', 'bulge', 'rigid', 'rise', 'sway', 'turn', 'dressedStiffness', 'dressedLimit', 'dressedCouple', 'weight',
+    'softCenter', 'softRadius', 'carry', 'nested', 'collidesWith', 'presses', ...Object.keys(GROUPS)];
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+/** {@code "auto"} (null), {@code "+z"}, {@code "-y"} and the like, or {@code [x, y, z]} */
+function parseAxis(value) {
+    if (Array.isArray(value))
+        return [f(Number(value[0])), f(Number(value[1])), f(Number(value[2]))];
+    const text = String(value).trim().toLowerCase();
+    if (text === 'auto')
+        return null;
+    if (text.length !== 2 || (text[0] !== '+' && text[0] !== '-') || 'xyz'.indexOf(text[1]) < 0)
+        throw new Error(`not an axis: ${text} (auto, +x, -x, +y, -y, +z, -z)`);
+    const out = [0, 0, 0];
+    out['xyz'.indexOf(text[1])] = text[0] === '-' ? -1 : 1;
+    return out;
+}
+/** What a flesh entry means, the way the game reads it: defaults, then the preset, then the entry's own keys (grouped ones flattened), then meat. {@code warnings} gets what was wrong */
+function resolveFlesh(entry, warnings = [], where = 'flesh', applyMeat = true) {
+    const bones = Array.isArray(entry.bones) ? entry.bones.map(String) : entry.bone !== undefined ? [String(entry.bone)] : [];
+    const presetName = typeof entry.preset === 'string' ? entry.preset : 'pouch';
+    const merged = {};
+    if (FLESH_PRESETS[presetName])
+        Object.assign(merged, FLESH_PRESETS[presetName]);
+    else
+        warnings.push(`${where}: unknown soft preset "${presetName}" (known: ${Object.keys(FLESH_PRESETS).join(', ')})`);
+    const old = [];
+    for (const [key, value] of Object.entries(entry)) {
+        if (OLD_FLESH_KEYS.includes(key) && !(typeof value === 'object' && value !== null && !Array.isArray(value))) {
+            old.push(key);
+            continue;
+        }
+        const group = GROUPS[key];
+        if (!group || typeof value !== 'object' || value === null || Array.isArray(value)) {
+            merged[key] = value;
+            continue;
+        }
+        for (const [inner, v] of Object.entries(value)) {
+            if (group[inner] === undefined)
+                warnings.push(`${where}: unknown key "${key}.${inner}"`);
+            else
+                merged[group[inner]] = v;
+        }
+    }
+    const p = {
+        bones, softness: 1, shapeSoftness: NaN, limit: 0.15625, reach: 1, tip: null, up: null, anchorFrom: 0.65, anchorHold: 0.75, anchorFull: 0.9, depthFrom: 0.35, depthTo: 0.75,
+        lumpDamping: 0.18, inertia: 1.3, lumpShare: 0.7, sideStiffness: 2, stiffen: 0.8, firmness: 1, nodeDamping: 0.3, shape: 0.12, link: 0.08, gravity: 0.00272,
+        squeezeIn: 0.8, squeezeOut: 5, squeezeStiffness: 2.5, rim: 0.7, volume: 0.6, bulge: 0.6, rigid: 1, rise: 0.05, sway: 0.2, turn: 1,
+        dressedStiffness: 1.5, dressedLimit: 0.8, dressedCouple: 0.25, collidesWith: ['body', 'other', 'players', 'mobs', 'world'],
+        presses: ['steve*', 'arm*', 'lowerArm*', 'forearm*', 'hand*'], weight: 1, softCenter: null, softRadius: 0, carry: [], meat: 0.5, bonePivot: true, pivot: null, nestedSoft: false,
+    };
+    for (const [key, v] of Object.entries(merged)) {
+        try {
+            switch (key) {
+                case 'bones':
+                case 'bone':
+                case 'preset':
+                case 'collideBones':
+                case 'ignoreBones': break;
+                case 'softness':
+                    p.softness = f(Math.max(0.1, Number(v)));
+                    break;
+                case 'shapeSoftness':
+                    p.shapeSoftness = f(Math.max(0.1, Number(v)));
+                    break;
+                case 'limit':
+                    p.limit = f(Math.max(0, Number(v)));
+                    break;
+                case 'reach':
+                    p.reach = f(clamp01(Number(v)));
+                    break;
+                case 'tip':
+                    p.tip = parseAxis(v);
+                    break;
+                case 'up':
+                    p.up = parseAxis(v);
+                    break;
+                case 'anchorFrom':
+                    p.anchorFrom = f(clamp01(Number(v)));
+                    break;
+                case 'anchorHold':
+                    p.anchorHold = f(clamp01(Number(v)));
+                    break;
+                case 'anchorFull':
+                    p.anchorFull = f(clamp01(Number(v)));
+                    break;
+                case 'depth':
+                    p.depthFrom = f(clamp01(Number(v[0])));
+                    p.depthTo = f(clamp01(Number(v[1])));
+                    break;
+                case 'lumpDamping':
+                    p.lumpDamping = f(Math.max(0, Number(v)));
+                    break;
+                case 'inertia':
+                    p.inertia = f(Math.max(0, Number(v)));
+                    break;
+                case 'lumpShare':
+                    p.lumpShare = f(clamp01(Number(v)));
+                    break;
+                case 'sideStiffness':
+                    p.sideStiffness = f(Math.max(0.1, Number(v)));
+                    break;
+                case 'stiffen':
+                    p.stiffen = f(Math.max(0.05, Number(v)));
+                    break;
+                case 'firmness':
+                    p.firmness = f(Math.max(0.05, Number(v)));
+                    break;
+                case 'nodeDamping':
+                    p.nodeDamping = f(Math.max(0, Number(v)));
+                    break;
+                case 'shape':
+                    p.shape = f(clamp01(Number(v)));
+                    break;
+                case 'link':
+                    p.link = f(clamp01(Number(v)));
+                    break;
+                case 'gravity':
+                    p.gravity = f(Number(v));
+                    break;
+                case 'squeezeIn':
+                    p.squeezeIn = f(Math.max(0.01, Number(v)));
+                    break;
+                case 'squeezeOut':
+                    p.squeezeOut = f(Math.max(0.01, Number(v)));
+                    break;
+                case 'squeezeStiffness':
+                    p.squeezeStiffness = f(Math.max(0, Number(v)));
+                    break;
+                case 'rim':
+                    p.rim = f(Math.max(0, Number(v)));
+                    break;
+                case 'volume':
+                    p.volume = f(Math.max(0, Number(v)));
+                    break;
+                case 'pivot':
+                    if (Array.isArray(v)) {
+                        p.pivot = parseAxis(v);
+                    }
+                    else {
+                        const text = String(v).trim().toLowerCase();
+                        if (text !== 'bone' && text !== 'auto')
+                            throw new Error(`not a pivot: ${text} (bone, auto, or [x, y, z])`);
+                        p.bonePivot = text === 'bone';
+                    }
+                    break;
+                case 'meat':
+                    p.meat = f(Math.max(0, Math.min(2, Number(v))));
+                    break;
+                case 'bulge':
+                    p.bulge = f(Math.max(0, Number(v)));
+                    break;
+                case 'rigid':
+                    p.rigid = f(Math.max(0, Number(v)));
+                    break;
+                case 'rise':
+                    p.rise = f(Math.max(0, Number(v)));
+                    break;
+                case 'sway':
+                    p.sway = f(Math.max(0, Number(v)));
+                    break;
+                case 'turn':
+                    p.turn = f(Math.max(0, Number(v)));
+                    break;
+                case 'dressedStiffness':
+                    p.dressedStiffness = f(Math.max(0.1, Number(v)));
+                    break;
+                case 'dressedLimit':
+                    p.dressedLimit = f(clamp01(Number(v)));
+                    break;
+                case 'dressedCouple':
+                    p.dressedCouple = f(clamp01(Number(v)));
+                    break;
+                case 'weight':
+                    p.weight = f(clamp01(Number(v)));
+                    break;
+                case 'softCenter':
+                    p.softCenter = [f(Number(v[0])), f(Number(v[1])), f(Number(v[2]))];
+                    break;
+                case 'softRadius':
+                    p.softRadius = f(Math.max(0, Number(v)));
+                    break;
+                case 'carry':
+                    p.carry = v.map(String);
+                    break;
+                case 'nested': {
+                    const text = String(v).trim().toLowerCase();
+                    if (text !== 'soft' && text !== 'rigid')
+                        throw new Error(`not a choice: ${text} (soft or rigid)`);
+                    p.nestedSoft = text === 'soft';
+                    break;
+                }
+                case 'collidesWith':
+                    p.collidesWith = v.map(String);
+                    break;
+                case 'presses':
+                    p.presses = v.map(String);
+                    break;
+                default: warnings.push(`${where}: unknown key "${key}"`);
+            }
+        }
+        catch (e) {
+            warnings.push(`${where}: "${key}" has a value that cannot be read (${e.message})`);
+        }
+    }
+    if (Number.isNaN(p.shapeSoftness))
+        p.shapeSoftness = p.softness;
+    // meat: heavier, so a swing dies away sooner and sags more (the editor reads the numbers without it, so it does not count twice)
+    if (applyMeat) {
+        p.lumpDamping = f(p.lumpDamping * f(1 + f(0.8 * p.meat)));
+        p.nodeDamping = f(p.nodeDamping * f(1 + f(0.8 * p.meat)));
+        p.gravity = f(p.gravity * f(1 + f(0.5 * p.meat)));
+    }
+    if (old.length > 0)
+        warnings.push(`${where}: ${old.join(', ')} were for the old per-vertex flesh and do nothing now; the cage moves it (see softness, limit, firmness, lump, node)`);
+    return p;
+}
+// ---------------- the cage's shape ----------------
+const SURFACE = 162;
+const NODES = SURFACE + 1;
+const CENTRE = SURFACE;
+const CELLS = 12;
+const LOOKUP_REACH = 0.58;
+const unit = (x, y, z) => {
+    const l = Math.sqrt(x * x + y * y + z * z);
+    return [x / l, y / l, z / l];
+};
+class FleshGeometry {
+    static get() {
+        if (!FleshGeometry.instance)
+            FleshGeometry.instance = new FleshGeometry();
+        return FleshGeometry.instance;
+    }
+    constructor() {
+        this.dir = new Float64Array(SURFACE * 3);
+        this.neighbours = [];
+        const points = [];
+        const t = (1 + Math.sqrt(5)) / 2;
+        const base = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]];
+        for (const p of base)
+            points.push(unit(p[0], p[1], p[2]));
+        let faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2],
+            [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+        for (let level = 0; level < 2; level++) {
+            const middles = new Map();
+            const middle = (p, q) => {
+                const key = Math.min(p, q) * 100000 + Math.max(p, q);
+                const known = middles.get(key);
+                if (known !== undefined)
+                    return known;
+                const a = points[p];
+                const b = points[q];
+                points.push(unit(a[0] + b[0], a[1] + b[1], a[2] + b[2]));
+                middles.set(key, points.length - 1);
+                return points.length - 1;
+            };
+            const split = [];
+            for (const face of faces) {
+                const ab = middle(face[0], face[1]);
+                const bc = middle(face[1], face[2]);
+                const ca = middle(face[2], face[0]);
+                split.push([face[0], ab, ca], [face[1], bc, ab], [face[2], ca, bc], [ab, bc, ca]);
+            }
+            faces = split;
+        }
+        for (let i = 0; i < SURFACE; i++)
+            for (let a = 0; a < 3; a++)
+                this.dir[i * 3 + a] = points[i][a];
+        this.faces = [];
+        for (const face of faces) {
+            const a = points[face[0]];
+            const b = points[face[1]];
+            const c = points[face[2]];
+            const nx = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]);
+            const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+            const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            const outward = nx * (a[0] + b[0] + c[0]) + ny * (a[1] + b[1] + c[1]) + nz * (a[2] + b[2] + c[2]) > 0;
+            this.faces.push(face[0], outward ? face[1] : face[2], outward ? face[2] : face[1]);
+        }
+        const seen = new Set();
+        const a = [];
+        const b = [];
+        const around = [];
+        for (let i = 0; i < SURFACE; i++)
+            around.push([]);
+        for (const face of faces) {
+            for (let e = 0; e < 3; e++) {
+                const p = face[e];
+                const q = face[(e + 1) % 3];
+                const key = Math.min(p, q) * 100000 + Math.max(p, q);
+                if (seen.has(key))
+                    continue;
+                seen.add(key);
+                a.push(p);
+                b.push(q);
+                around[p].push(q);
+                around[q].push(p);
+            }
+        }
+        for (let i = 0; i < SURFACE; i++) {
+            a.push(CENTRE);
+            b.push(i);
+        }
+        this.linkA = a;
+        this.linkB = b;
+        this.neighbours = around;
+        this.cells = [];
+        const reach = Math.cos(LOOKUP_REACH);
+        for (let face = 0; face < 6; face++) {
+            for (let u = 0; u < CELLS; u++) {
+                for (let v = 0; v < CELLS; v++) {
+                    const middle = cellDirection(face, (u + 0.5) / CELLS * 2 - 1, (v + 0.5) / CELLS * 2 - 1);
+                    const near = [];
+                    for (let i = 0; i < SURFACE; i++) {
+                        if (middle[0] * this.dir[i * 3] + middle[1] * this.dir[i * 3 + 1] + middle[2] * this.dir[i * 3 + 2] >= reach)
+                            near.push(i);
+                    }
+                    this.cells[(face * CELLS + u) * CELLS + v] = near;
+                }
+            }
+        }
+    }
+    /** The surface nodes near the direction (x, y, z), which need not be unit */
+    near(x, y, z) {
+        const ax = Math.abs(x);
+        const ay = Math.abs(y);
+        const az = Math.abs(z);
+        let face;
+        let u;
+        let v;
+        if (ax >= ay && ax >= az) {
+            face = x > 0 ? 0 : 1;
+            u = y / ax;
+            v = z / ax;
+        }
+        else if (ay >= az) {
+            face = y > 0 ? 2 : 3;
+            u = x / ay;
+            v = z / ay;
+        }
+        else {
+            face = z > 0 ? 4 : 5;
+            u = x / az;
+            v = y / az;
+        }
+        if (Number.isNaN(u) || Number.isNaN(v))
+            return this.cells[0];
+        const cu = Math.max(0, Math.min(CELLS - 1, Math.trunc((u + 1) * 0.5 * CELLS)));
+        const cv = Math.max(0, Math.min(CELLS - 1, Math.trunc((v + 1) * 0.5 * CELLS)));
+        return this.cells[(face * CELLS + cu) * CELLS + cv];
+    }
+    /** The unit normal at each surface node of a cage whose nodes are at {@code points}: the faces around it, each by its area */
+    normals(points, out) {
+        out.fill(0, 0, SURFACE * 3);
+        for (let fi = 0; fi < this.faces.length; fi += 3) {
+            const a = this.faces[fi] * 3;
+            const b = this.faces[fi + 1] * 3;
+            const c = this.faces[fi + 2] * 3;
+            const ux = points[b] - points[a];
+            const uy = points[b + 1] - points[a + 1];
+            const uz = points[b + 2] - points[a + 2];
+            const vx = points[c] - points[a];
+            const vy = points[c + 1] - points[a + 1];
+            const vz = points[c + 2] - points[a + 2];
+            const nx = uy * vz - uz * vy;
+            const ny = uz * vx - ux * vz;
+            const nz = ux * vy - uy * vx;
+            for (let corner = 0; corner < 3; corner++) {
+                const at = this.faces[fi + corner] * 3;
+                out[at] += nx;
+                out[at + 1] += ny;
+                out[at + 2] += nz;
+            }
+        }
+        for (let i = 0; i < SURFACE; i++) {
+            const length = Math.sqrt(out[i * 3] * out[i * 3] + out[i * 3 + 1] * out[i * 3 + 1] + out[i * 3 + 2] * out[i * 3 + 2]);
+            if (length > 1e-18) {
+                out[i * 3] /= length;
+                out[i * 3 + 1] /= length;
+                out[i * 3 + 2] /= length;
+            }
+        }
+    }
+}
+FleshGeometry.instance = null;
+function cellDirection(face, u, v) {
+    switch (face) {
+        case 0: return unit(1, u, v);
+        case 1: return unit(-1, u, v);
+        case 2: return unit(u, 1, v);
+        case 3: return unit(u, -1, v);
+        case 4: return unit(u, v, 1);
+        default: return unit(u, v, -1);
+    }
+}
+const smoothstep = (from, to, x) => {
+    const t = Math.max(0, Math.min(1, (x - from) / Math.max(1e-9, to - from)));
+    return t * t * (3 - 2 * t);
+};
+// ---------------- the cage fitted to a mesh ----------------
+const KERNEL = Math.cos(0.42);
+const MOST_NODES = 6;
+const FIT = Math.cos(0.3);
+class FleshCage {
+    /**
+     * Fits a cage to {@code points}, the vertices of the region's meshes in its own frame, blocks
+     *
+     * @param toModel The region's frame in the model's space at rest (what says which way is out from the body): the identity when the frame is the model's
+     */
+    constructor(points, p, toModel = v => v, upInModel = [0, 1, 0]) {
+        var _a;
+        this.centre = [0, 0, 0];
+        this.half = [0, 0, 0];
+        this.radius = new Float64Array(SURFACE);
+        this.rest = new Float64Array(NODES * 3);
+        this.restNormals = new Float64Array(SURFACE * 3);
+        this.anchor = new Float64Array(NODES);
+        this.tip = [0, 0, 1];
+        this.up = [0, 1, 0];
+        this.pivot = [0, 0, 0];
+        this.length = 0;
+        this.limit = 0;
+        const geometry = FleshGeometry.get();
+        const n = points.length;
+        for (let a = 0; a < 3; a++) {
+            const axis = points.map(q => q[a]).sort((x, y) => x - y);
+            const lo = axis[Math.min(n - 1, Math.floor(0.03 * (n - 1)))];
+            const hi = axis[Math.min(n - 1, Math.ceil(0.97 * (n - 1)))];
+            this.centre[a] = (lo + hi) * 0.5;
+            this.half[a] = Math.max(1 / 320, (hi - lo) * 0.5);
+        }
+        let reached = new Array(SURFACE).fill(false);
+        for (const q of points) {
+            const qx = (q[0] - this.centre[0]) / this.half[0];
+            const qy = (q[1] - this.centre[1]) / this.half[1];
+            const qz = (q[2] - this.centre[2]) / this.half[2];
+            const l = Math.sqrt(qx * qx + qy * qy + qz * qz);
+            if (l < 1e-9)
+                continue;
+            for (const i of geometry.near(qx, qy, qz)) {
+                if ((qx * geometry.dir[i * 3] + qy * geometry.dir[i * 3 + 1] + qz * geometry.dir[i * 3 + 2]) / l >= FIT) {
+                    this.radius[i] = reached[i] ? Math.max(this.radius[i], l) : l;
+                    reached[i] = true;
+                }
+            }
+        }
+        for (let pass = 0; pass < 8; pass++) {
+            const next = reached.slice();
+            for (let i = 0; i < SURFACE; i++) {
+                if (reached[i])
+                    continue;
+                let sum = 0;
+                let count = 0;
+                for (const j of geometry.neighbours[i]) {
+                    if (reached[j]) {
+                        sum += this.radius[j];
+                        count++;
+                    }
+                }
+                if (count > 0) {
+                    this.radius[i] = sum / count;
+                    next[i] = true;
+                }
+            }
+            reached = next;
+        }
+        for (let i = 0; i < SURFACE; i++)
+            if (!reached[i])
+                this.radius[i] = 1;
+        const smooth = new Float64Array(SURFACE);
+        for (let i = 0; i < SURFACE; i++) {
+            let sum = 0;
+            for (const j of geometry.neighbours[i])
+                sum += this.radius[j];
+            smooth[i] = Math.max(0.25, Math.min(1.8, this.radius[i] * 0.7 + sum / geometry.neighbours[i].length * 0.3));
+        }
+        this.radius.set(smooth);
+        for (let i = 0; i < SURFACE; i++) {
+            for (let a = 0; a < 3; a++)
+                this.rest[i * 3 + a] = this.centre[a] + this.half[a] * geometry.dir[i * 3 + a] * this.radius[i];
+        }
+        for (let a = 0; a < 3; a++)
+            this.rest[CENTRE * 3 + a] = this.centre[a];
+        geometry.normals(this.rest, this.restNormals);
+        this.chooseAxes(p.tip, p.up, toModel, upInModel);
+        let front = -Number.MAX_VALUE;
+        let back = Number.MAX_VALUE;
+        for (let i = 0; i < NODES; i++) {
+            const along = this.along(i);
+            front = Math.max(front, along);
+            back = Math.min(back, along);
+        }
+        this.length = Math.max(1 / 320, front - back);
+        for (let a = 0; a < 3; a++)
+            this.pivot[a] = this.centre[a] + this.tip[a] * back;
+        const from = p.anchorFrom;
+        const full = Math.max(from + f(0.05), p.anchorFull);
+        for (let i = 0; i < NODES; i++) {
+            const depth = (front - this.along(i)) / this.length;
+            let upward = 0;
+            if (i < SURFACE)
+                upward = geometry.dir[i * 3] * this.up[0] + geometry.dir[i * 3 + 1] * this.up[1] + geometry.dir[i * 3 + 2] * this.up[2];
+            const hold = p.anchorHold * smoothstep(from, full, Math.abs(upward)) * smoothstep(p.depthFrom, p.depthTo, depth);
+            this.anchor[i] = Math.max(depth * depth, hold);
+            if (p.softRadius > 0) {
+                const zone = (_a = p.softCenter) !== null && _a !== void 0 ? _a : [f(this.centre[0]), f(this.centre[1]), f(this.centre[2])];
+                const dx = this.rest[i * 3] - zone[0];
+                const dy = this.rest[i * 3 + 1] - zone[1];
+                const dz = this.rest[i * 3 + 2] - zone[2];
+                const t = Math.min(1, Math.sqrt(dx * dx + dy * dy + dz * dz) / p.softRadius);
+                this.anchor[i] = Math.max(this.anchor[i], t * t * (3 - 2 * t));
+            }
+        }
+        const diagonal = Math.sqrt(this.half[0] * this.half[0] + this.half[1] * this.half[1] + this.half[2] * this.half[2]);
+        this.limit = Math.min(diagonal, p.limit) * p.reach;
+        // the swing turns about the bone's own pivot, unless it is far from the flesh
+        if (p.pivot) {
+            this.pivot[0] = p.pivot[0];
+            this.pivot[1] = p.pivot[1];
+            this.pivot[2] = p.pivot[2];
+        }
+    }
+    along(i) {
+        return (this.rest[i * 3] - this.centre[0]) * this.tip[0] + (this.rest[i * 3 + 1] - this.centre[1]) * this.tip[1] + (this.rest[i * 3 + 2] - this.centre[2]) * this.tip[2];
+    }
+    /** The tip is the end of the region farthest out from the middle of the body, unless named; up is the model's up, unless named */
+    chooseAxes(tipAxis, upAxis, toModel, upInModel) {
+        if (tipAxis) {
+            this.tip = setUnit(tipAxis[0], tipAxis[1], tipAxis[2]);
+        }
+        else {
+            const middle = toModel([this.centre[0], this.centre[1], this.centre[2]]);
+            let best = -Number.MAX_VALUE;
+            for (let a = 0; a < 3; a++) {
+                for (let sign = -1; sign <= 1; sign += 2) {
+                    const at = [this.centre[0], this.centre[1], this.centre[2]];
+                    at[a] += sign * this.half[a];
+                    const end = toModel(at);
+                    const out = Math.hypot(end[0], end[2]) - Math.hypot(middle[0], middle[2]);
+                    if (out > best) {
+                        best = out;
+                        this.tip = setUnit(a === 0 ? sign : 0, a === 1 ? sign : 0, a === 2 ? sign : 0);
+                    }
+                }
+            }
+        }
+        this.up = upAxis ? setUnit(upAxis[0], upAxis[1], upAxis[2]) : setUnit(upInModel[0], upInModel[1], upInModel[2]);
+    }
+    /** How each of {@code points} (in the region's frame) follows the cage: the surface nodes about its direction, each by how near, and how much it moves with the centre */
+    bind(points) {
+        const geometry = FleshGeometry.get();
+        const out = { start: [], node: [], weight: [], surface: [], softness: [] };
+        for (let k = 0; k < points.length; k++) {
+            const qx = (points[k][0] - this.centre[0]) / this.half[0];
+            const qy = (points[k][1] - this.centre[1]) / this.half[1];
+            const qz = (points[k][2] - this.centre[2]) / this.half[2];
+            const s = Math.sqrt(qx * qx + qy * qy + qz * qz);
+            out.start[k] = out.node.length;
+            if (s < 1e-9) {
+                out.surface[k] = 0;
+                out.softness[k] = 1 - this.anchor[CENTRE];
+                continue;
+            }
+            let sum = 0;
+            let reach = 0;
+            let soft = 0;
+            const from = out.node.length;
+            for (const i of geometry.near(qx, qy, qz)) {
+                const d = (qx * geometry.dir[i * 3] + qy * geometry.dir[i * 3 + 1] + qz * geometry.dir[i * 3 + 2]) / s;
+                if (d <= KERNEL)
+                    continue;
+                let kernel = (d - KERNEL) / (1 - KERNEL);
+                kernel *= kernel;
+                out.node.push(i);
+                out.weight.push(f(kernel));
+                sum += kernel;
+                reach += kernel * this.radius[i];
+                soft += kernel * (1 - this.anchor[i]);
+            }
+            if (sum <= 0) {
+                let nearest = 0;
+                let best = -2;
+                for (let i = 0; i < SURFACE; i++) {
+                    const d = qx * geometry.dir[i * 3] + qy * geometry.dir[i * 3 + 1] + qz * geometry.dir[i * 3 + 2];
+                    if (d > best) {
+                        best = d;
+                        nearest = i;
+                    }
+                }
+                out.node.push(nearest);
+                out.weight.push(1);
+                sum = 1;
+                reach = this.radius[nearest];
+                soft = 1 - this.anchor[nearest];
+            }
+            while (out.node.length - from > MOST_NODES) {
+                let weakest = from;
+                for (let j = from + 1; j < out.node.length; j++)
+                    if (out.weight[j] < out.weight[weakest])
+                        weakest = j;
+                const node = out.node[weakest];
+                const w = out.weight[weakest];
+                sum -= w;
+                reach -= w * this.radius[node];
+                soft -= w * (1 - this.anchor[node]);
+                out.node.splice(weakest, 1);
+                out.weight.splice(weakest, 1);
+            }
+            for (let j = from; j < out.node.length; j++)
+                out.weight[j] = f(out.weight[j] / sum);
+            const t = Math.min(1, s / Math.max(1e-6, reach / sum));
+            out.surface[k] = f(t);
+            out.softness[k] = f(t * soft / sum + (1 - t) * (1 - this.anchor[CENTRE]));
+        }
+        out.start[points.length] = out.node.length;
+        return out;
+    }
+}
+function setUnit(x, y, z) {
+    const l = Math.sqrt(x * x + y * y + z * z);
+    return l < 1e-9 ? [0, 1, 0] : [x / l, y / l, z / l];
+}
+// ---------------- the exact damped spring ----------------
+/** Steps one axis by {@code dt}: {@code s[0]} the position and {@code s[1]} the velocity, both replaced (the game's Oscillator) */
+function oscillate(s, a, omega, zeta, dt) {
+    const x = s[0];
+    const v = s[1];
+    if (omega < 1e-6) {
+        s[0] = x + v * dt + 0.5 * a * dt * dt;
+        s[1] = v + a * dt;
+        return;
+    }
+    const rest = a / (omega * omega);
+    const y = x - rest;
+    if (zeta < 1 - 1e-6) {
+        const wd = omega * Math.sqrt(1 - zeta * zeta);
+        const decay = Math.exp(-zeta * omega * dt);
+        const cos = Math.cos(wd * dt);
+        const sin = Math.sin(wd * dt);
+        const b = (v + zeta * omega * y) / wd;
+        s[0] = decay * (y * cos + b * sin) + rest;
+        s[1] = decay * ((b * wd - zeta * omega * y) * cos - (y * wd + zeta * omega * b) * sin);
+    }
+    else if (zeta <= 1 + 1e-6) {
+        const decay = Math.exp(-omega * dt);
+        const b = v + omega * y;
+        s[0] = (y + b * dt) * decay + rest;
+        s[1] = (b - omega * (y + b * dt)) * decay;
+    }
+    else {
+        const root = omega * Math.sqrt(zeta * zeta - 1);
+        const r1 = -zeta * omega + root;
+        const r2 = -zeta * omega - root;
+        const c2 = (v - r1 * y) / (r2 - r1);
+        const c1 = y - c2;
+        const e1 = Math.exp(r1 * dt);
+        const e2 = Math.exp(r2 * dt);
+        s[0] = c1 * e1 + c2 * e2 + rest;
+        s[1] = c1 * r1 * e1 + c2 * r2 * e2;
+    }
+}
+// ---------------- the solver ----------------
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const square = (v) => v * v;
+/** Rounds half to even, as Java's Math.rint does */
+function rint(v) {
+    const r = Math.round(v);
+    return Math.abs(v % 1) === 0.5 && r % 2 !== 0 ? r - 1 : r;
+}
+function normalise(v) {
+    const length = Math.sqrt(dot3(v, v));
+    if (length < 1e-9)
+        return false;
+    for (let i = 0; i < 3; i++)
+        v[i] /= length;
+    return true;
+}
+function perpendicular(u, out) {
+    const x = Math.abs(u[0]) < 0.9;
+    out[0] = x ? 1 : 0;
+    out[1] = 0;
+    out[2] = x ? 0 : 1;
+    const along = dot3(out, u);
+    for (let k = 0; k < 3; k++)
+        out[k] -= along * u[k];
+    normalise(out);
+}
+function softClamp(v, reach, out) {
+    const length = Math.sqrt(dot3(v, v));
+    if (length < 1e-12 || reach <= 0) {
+        for (let i = 0; i < 3; i++)
+            out[i] = v[i];
+        return;
+    }
+    const k = reach * Math.tanh(length / reach) / length;
+    for (let i = 0; i < 3; i++)
+        out[i] = v[i] * k;
+}
+function determinant(r) {
+    return r[0] * (r[4] * r[8] - r[5] * r[7]) - r[1] * (r[3] * r[8] - r[5] * r[6]) + r[2] * (r[3] * r[7] - r[4] * r[6]);
+}
+/** The rotation part of a 3 by 3 matrix (row major) into {@code r}, by averaging it with its inverse transpose until it settles; false when it has none */
+function polar(m, r) {
+    let scaleOf = 0;
+    for (const v of m)
+        scaleOf = Math.max(scaleOf, Math.abs(v));
+    if (scaleOf < 1e-12)
+        return false;
+    for (let i = 0; i < 9; i++)
+        r[i] = m[i] / scaleOf;
+    const next = new Array(9).fill(0);
+    for (let iteration = 0; iteration < 12; iteration++) {
+        const det = determinant(r);
+        if (!(det > 1e-12))
+            return false;
+        next[0] = (r[4] * r[8] - r[5] * r[7]) / det;
+        next[1] = (r[5] * r[6] - r[3] * r[8]) / det;
+        next[2] = (r[3] * r[7] - r[4] * r[6]) / det;
+        next[3] = (r[2] * r[7] - r[1] * r[8]) / det;
+        next[4] = (r[0] * r[8] - r[2] * r[6]) / det;
+        next[5] = (r[1] * r[6] - r[0] * r[7]) / det;
+        next[6] = (r[1] * r[5] - r[2] * r[4]) / det;
+        next[7] = (r[2] * r[3] - r[0] * r[5]) / det;
+        next[8] = (r[0] * r[4] - r[1] * r[3]) / det;
+        for (let i = 0; i < 9; i++)
+            r[i] = (r[i] + next[i]) * 0.5;
+    }
+    return true;
+}
+/** One region's state: the nodes, the lump, and what the last steps measured (world blocks) */
+class FleshRegion {
+    constructor(cage) {
+        this.cage = cage;
+        this.x = new Float64Array(NODES * 3);
+        this.target = new Float64Array(NODES * 3);
+        this.targetBefore = new Float64Array(NODES * 3);
+        this.ownBefore = new Float64Array(NODES * 3);
+        this.shift = new Float64Array(NODES * 3);
+        this.acceleration = new Float64Array(NODES * 3);
+        this.lagVelocity = new Float64Array(NODES * 3);
+        this.displacement = new Float64Array(NODES * 3);
+        this.displacementBefore = new Float64Array(NODES * 3);
+        this.contact = new Float64Array(NODES);
+        this.lump = [0, 0, 0];
+        this.lumpVelocity = [0, 0, 0];
+        this.lumpShown = [0, 0, 0];
+        this.lumpShownBefore = [0, 0, 0];
+        this.lumpOmega = 0;
+        this.initialised = false;
+        this.up = [0, 1, 0];
+        this.tipDirection = [0, 0, 1];
+        this.entityX = 0;
+        this.entityY = 0;
+        this.entityZ = 0;
+        this.softness = 1;
+        this.sizeScale = 1;
+        this.dressed = false;
+        this.legSpeed = 0;
+        this.legPosition = 0;
+        this.animatedHeight = 0;
+        this.heading = 0;
+        this.headingRate = 0;
+        this.headingAcceleration = 0;
+        this.headingKnown = false;
+        this.rise = [0, 0, 0];
+        this.riseAcceleration = 0;
+        this.sway = [0, 0, 0];
+        this.swayAcceleration = 0;
+        this.heightMean = 0;
+        this.heightSwing = 0;
+        this.heightKnown = false;
+        this.linksStale = true;
+        this.planePoint = [0, 0, 0];
+        this.planeNormal = [0, 0, 0];
+        this.planeAllow = 0;
+        this.squeeze = 0;
+        this.paired = false;
+        this.inward = [0, 0, 0];
+        this.force = [0, 0, 0];
+        this.inAxis = [0, 0, 0];
+        this.side = [0, 0, 0];
+        this.result = [0, 0, 0];
+        this.velocity = [0, 0, 0];
+        this.linkLength = new Array(FleshGeometry.get().linkA.length).fill(0);
+    }
+    /** Snaps every node to its target with no motion: the next step starts from rest */
+    reset() {
+        this.initialised = false;
+    }
+    limit(p) {
+        return this.cage.limit * (this.dressed ? p.dressedLimit : 1);
+    }
+    /** Measures the body's acceleration at each node from how its target moved, the turn, and the walk */
+    begin(h) {
+        const n = NODES;
+        this.displacementBefore.set(this.displacement);
+        this.lumpShownBefore[0] = this.lumpShown[0];
+        this.lumpShownBefore[1] = this.lumpShown[1];
+        this.lumpShownBefore[2] = this.lumpShown[2];
+        if (!this.initialised) {
+            this.x.set(this.target);
+            this.targetBefore.set(this.target);
+            this.ownBefore.fill(0);
+            this.acceleration.fill(0);
+            this.lagVelocity.fill(0);
+            this.displacement.fill(0);
+            this.displacementBefore.fill(0);
+            this.lump.fill(0);
+            this.lumpVelocity.fill(0);
+            this.lumpShown.fill(0);
+            this.lumpShownBefore.fill(0);
+            this.rise.fill(0);
+            this.sway.fill(0);
+            this.riseAcceleration = 0;
+            this.swayAcceleration = 0;
+            this.headingKnown = false;
+            this.heightKnown = false;
+            this.initialised = true;
+        }
+        const smooth = 1 - Math.pow(0.5, h / 0.04);
+        for (let i = 0; i < n * 3; i++) {
+            const own = this.target[i] - this.targetBefore[i];
+            const a = (own - this.ownBefore[i]) / (h * h);
+            this.shift[i] = own;
+            this.ownBefore[i] = own;
+            this.acceleration[i] += (a - this.acceleration[i]) * smooth;
+            this.targetBefore[i] = this.target[i];
+        }
+        for (let i = 0; i < n; i++) {
+            const ax = this.acceleration[i * 3];
+            const ay = this.acceleration[i * 3 + 1];
+            const az = this.acceleration[i * 3 + 2];
+            const length = Math.sqrt(ax * ax + ay * ay + az * az);
+            if (length > ACCELERATION_CAP) {
+                const k = ACCELERATION_CAP / length;
+                this.acceleration[i * 3] *= k;
+                this.acceleration[i * 3 + 1] *= k;
+                this.acceleration[i * 3 + 2] *= k;
+            }
+        }
+        const heading = Math.atan2(this.tipDirection[0], this.tipDirection[2]);
+        const turnSmooth = 1 - Math.pow(0.5, h / 0.06);
+        if (this.headingKnown) {
+            let change = heading - this.heading;
+            change -= Math.floor((change + Math.PI) / (2 * Math.PI)) * 2 * Math.PI;
+            const before = this.headingRate;
+            this.headingRate += (change / h - this.headingRate) * turnSmooth;
+            this.headingAcceleration += ((this.headingRate - before) / h - this.headingAcceleration) * turnSmooth;
+        }
+        else {
+            this.headingRate = 0;
+            this.headingAcceleration = 0;
+        }
+        this.heading = heading;
+        this.headingKnown = true;
+        const settle = 1 - Math.pow(0.5, h / 0.5);
+        if (!this.heightKnown) {
+            this.heightMean = this.animatedHeight;
+            this.heightSwing = 0;
+            this.heightKnown = true;
+        }
+        this.heightMean += (this.animatedHeight - this.heightMean) * settle;
+        this.heightSwing += (Math.abs(this.animatedHeight - this.heightMean) - this.heightSwing) * settle;
+    }
+    /** The rise and the sway of a walk at the legs' place, faded where the animation bobs the region itself */
+    gait(p, h) {
+        const own = smoothstep(0.0125, 0.03, this.heightSwing);
+        const speed = Math.max(0, Math.min(1, this.legSpeed));
+        const rise = (1 - own) * p.rise * speed * (1 - Math.cos(1.3324 * this.legPosition)) / 2;
+        const sway = (1 - own) * p.sway * speed * Math.sin(0.6662 * this.legPosition);
+        const smooth = 1 - Math.pow(0.5, h / 0.04);
+        this.rise[2] = this.rise[1];
+        this.rise[1] = this.rise[0];
+        this.rise[0] = rise;
+        this.sway[2] = this.sway[1];
+        this.sway[1] = this.sway[0];
+        this.sway[0] = sway;
+        this.riseAcceleration += ((this.rise[0] - 2 * this.rise[1] + this.rise[2]) / (h * h) - this.riseAcceleration) * smooth;
+        this.swayAcceleration += ((this.sway[0] - 2 * this.sway[1] + this.sway[2]) / (h * h) - this.swayAcceleration) * smooth;
+    }
+    reachPast(points) {
+        let most = -Number.MAX_VALUE;
+        for (let i = 0; i < SURFACE; i++) {
+            const along = (points[i * 3] - this.planePoint[0]) * this.planeNormal[0] + (points[i * 3 + 1] - this.planePoint[1]) * this.planeNormal[1]
+                + (points[i * 3 + 2] - this.planePoint[2]) * this.planeNormal[2];
+            most = Math.max(most, along);
+        }
+        return most;
+    }
+    /** The swing of the whole region: three springs, along up, toward the other of a pair (or forward), and to the side */
+    lumpStep(p, h) {
+        const limit = this.limit(p);
+        const tip = Math.min(1, 0.05 / Math.max(0.05, this.softness) * this.sizeScale);
+        const firm = p.firmness * (this.dressed ? Math.sqrt(p.dressedStiffness) : 1);
+        const swing = Math.sqrt(this.lump[0] * this.lump[0] + this.lump[1] * this.lump[1] + this.lump[2] * this.lump[2]);
+        const stiffening = Math.sqrt(1 + square(swing / Math.max(1e-6, p.stiffen * limit)));
+        const omega = Math.min(OMEGA_MAX, Math.sqrt(tip) / STEP * 0.85 * stiffening * firm);
+        const zeta = this.dressed ? Math.max(p.lumpDamping, 0.4) : p.lumpDamping;
+        const c = CENTRE * 3;
+        const force = this.force;
+        const share = p.inertia * p.lumpShare;
+        for (let k = 0; k < 3; k++)
+            force[k] = -share * this.acceleration[c + k];
+        let tx = this.tipDirection[0];
+        let tz = this.tipDirection[2];
+        const flat = Math.sqrt(tx * tx + tz * tz);
+        if (flat > 1e-6) {
+            tx /= flat;
+            tz /= flat;
+            const sideX = tz;
+            const sideZ = -tx;
+            const turn = 30 * Math.tanh(this.headingRate / 5) + 0.3 * this.headingAcceleration;
+            const lateral = -Math.max(-40, Math.min(40, p.turn * turn));
+            force[0] += lateral * sideX + this.swayAcceleration * -sideX;
+            force[2] += lateral * sideZ + this.swayAcceleration * -sideZ;
+            const spin = 5 * Math.tanh(this.headingRate / 5);
+            const rx = this.target[c] - this.entityX;
+            const rz = this.target[c + 2] - this.entityZ;
+            force[0] += p.turn * spin * spin * rx;
+            force[2] += p.turn * spin * spin * rz;
+        }
+        const u = this.up;
+        const inA = this.inAxis;
+        if (this.paired)
+            for (let k = 0; k < 3; k++)
+                inA[k] = this.inward[k];
+        else
+            for (let k = 0; k < 3; k++)
+                inA[k] = this.tipDirection[k];
+        const along = inA[0] * u[0] + inA[1] * u[1] + inA[2] * u[2];
+        for (let k = 0; k < 3; k++)
+            inA[k] -= along * u[k];
+        if (!normalise(inA))
+            perpendicular(u, inA);
+        const side = this.side;
+        side[0] = u[1] * inA[2] - u[2] * inA[1];
+        side[1] = u[2] * inA[0] - u[0] * inA[2];
+        side[2] = u[0] * inA[1] - u[1] * inA[0];
+        const state = [0, 0];
+        const result = this.result;
+        const velocity = this.velocity;
+        result.fill(0);
+        velocity.fill(0);
+        for (let a = 0; a < 3; a++) {
+            const axis = a === 0 ? u : a === 1 ? inA : side;
+            state[0] = dot3(this.lump, axis);
+            state[1] = dot3(this.lumpVelocity, axis);
+            let w = omega;
+            if (a === 1)
+                w = this.paired ? omega * Math.sqrt(state[0] > 0 ? p.squeezeIn : p.squeezeOut) : omega * Math.sqrt(p.sideStiffness);
+            else if (a === 2)
+                w = omega * Math.sqrt(p.sideStiffness);
+            const reach = Math.min(OMEGA_MAX, w);
+            oscillate(state, dot3(force, axis), reach, zeta, h);
+            for (let k = 0; k < 3; k++) {
+                result[k] += state[0] * axis[k];
+                velocity[k] += state[1] * axis[k];
+            }
+        }
+        const length = Math.sqrt(dot3(result, result));
+        if (length > 2 * limit) {
+            const k = 2 * limit / length;
+            for (let i = 0; i < 3; i++) {
+                result[i] *= k;
+                velocity[i] *= k;
+            }
+        }
+        for (let i = 0; i < 3; i++) {
+            this.lump[i] = result[i];
+            this.lumpVelocity[i] = velocity[i];
+        }
+        this.lumpOmega = omega;
+        softClamp(this.lump, 0.8 * limit, this.lumpShown);
+    }
+    /** Each node's own lag behind its target, riding on the lump: a spring along up and one across */
+    nodesStep(p, h) {
+        const limit = this.limit(p);
+        const tip = Math.min(1, 0.05 / Math.max(0.05, this.softness) * this.sizeScale);
+        const firm = p.firmness * (this.dressed ? Math.sqrt(p.dressedStiffness) : 1);
+        const zetaTip = this.dressed ? Math.max(p.nodeDamping, 0.45) : p.nodeDamping;
+        const nodeShare = p.inertia * (1 - p.lumpShare);
+        const sag = p.gravity / (STEP * STEP);
+        const u = this.up;
+        const before = this.lumpShownBefore;
+        const now = this.lumpShown;
+        const state = [0, 0];
+        for (let i = 0; i < NODES; i++) {
+            const w = this.cage.anchor[i];
+            const soft = 1 - w;
+            const at = i * 3;
+            const ex = this.x[at] - (this.target[at] - this.shift[at]) - before[0] * soft;
+            const ey = this.x[at + 1] - (this.target[at + 1] - this.shift[at + 1]) - before[1] * soft;
+            const ez = this.x[at + 2] - (this.target[at + 2] - this.shift[at + 2]) - before[2] * soft;
+            const k = Math.min(1, tip + (1 - tip) * w);
+            const lag = Math.sqrt(ex * ex + ey * ey + ez * ez);
+            const base = Math.sqrt(k) / STEP * (1 + 0.6 * soft) * firm;
+            let stiffening = Math.sqrt(1 + square(lag / Math.max(1e-6, p.stiffen * limit)));
+            const zeta = zetaTip + (1 - zetaTip) * w * w;
+            // in steps of two percent, as the game does
+            stiffening = 1 + rint((stiffening - 1) * 50) / 50;
+            const omegaUp = Math.min(OMEGA_MAX, base * stiffening);
+            const omegaSide = Math.min(OMEGA_MAX, base * stiffening * Math.sqrt(p.sideStiffness));
+            const ax = -nodeShare * soft * this.acceleration[at];
+            const ay = -nodeShare * soft * this.acceleration[at + 1] - sag * soft - this.riseAcceleration * soft;
+            const az = -nodeShare * soft * this.acceleration[at + 2];
+            const vx = this.lagVelocity[at];
+            const vy = this.lagVelocity[at + 1];
+            const vz = this.lagVelocity[at + 2];
+            const eu = ex * u[0] + ey * u[1] + ez * u[2];
+            const vu = vx * u[0] + vy * u[1] + vz * u[2];
+            const au = ax * u[0] + ay * u[1] + az * u[2];
+            state[0] = eu;
+            state[1] = vu;
+            oscillate(state, au, omegaUp, zeta, h);
+            const eu2 = state[0];
+            const vu2 = state[1];
+            for (let c = 0; c < 3; c++) {
+                const e = (c === 0 ? ex : c === 1 ? ey : ez) - eu * u[c];
+                const v = (c === 0 ? vx : c === 1 ? vy : vz) - vu * u[c];
+                const a = (c === 0 ? ax : c === 1 ? ay : az) - au * u[c];
+                state[0] = e;
+                state[1] = v;
+                oscillate(state, a, omegaSide, zeta, h);
+                this.x[at + c] = this.target[at + c] + now[c] * soft + state[0] + eu2 * u[c];
+                this.lagVelocity[at + c] = state[1] + vu2 * u[c];
+            }
+        }
+    }
+    /** The cage pulled toward its own shape, turned and moved as the nodes are now: it may swing and shift as a whole but keeps its form */
+    shapeStep(p) {
+        const pull = p.shape / Math.max(0.1, p.shapeSoftness * this.softness / Math.max(1e-6, p.softness));
+        if (pull <= 0)
+            return;
+        let total = 0;
+        const cx = [0, 0, 0];
+        const ct = [0, 0, 0];
+        for (let i = 0; i < NODES; i++) {
+            const m = 1 - this.cage.anchor[i];
+            if (m < 0.05)
+                continue;
+            total += m;
+            for (let k = 0; k < 3; k++) {
+                cx[k] += m * this.x[i * 3 + k];
+                ct[k] += m * this.target[i * 3 + k];
+            }
+        }
+        if (total < 1e-9)
+            return;
+        for (let k = 0; k < 3; k++) {
+            cx[k] /= total;
+            ct[k] /= total;
+        }
+        const spread = new Array(9).fill(0);
+        for (let i = 0; i < NODES; i++) {
+            const m = 1 - this.cage.anchor[i];
+            if (m < 0.05)
+                continue;
+            for (let a = 0; a < 3; a++) {
+                const q = this.x[i * 3 + a] - cx[a];
+                for (let b = 0; b < 3; b++)
+                    spread[a * 3 + b] += m * q * (this.target[i * 3 + b] - ct[b]);
+            }
+        }
+        const rotation = new Array(9).fill(0);
+        if (!polar(spread, rotation))
+            return;
+        for (let i = 0; i < NODES; i++) {
+            const m = 1 - this.cage.anchor[i];
+            if (m < 0.05)
+                continue;
+            const qx = this.target[i * 3] - ct[0];
+            const qy = this.target[i * 3 + 1] - ct[1];
+            const qz = this.target[i * 3 + 2] - ct[2];
+            const amount = Math.min(1, pull * m);
+            for (let a = 0; a < 3; a++) {
+                const goal = cx[a] + rotation[a * 3] * qx + rotation[a * 3 + 1] * qy + rotation[a * 3 + 2] * qz;
+                this.x[i * 3 + a] += (goal - this.x[i * 3 + a]) * amount;
+            }
+        }
+    }
+    /** One pass over the cage's links: each kept toward the length its two targets are apart, the freer end moving more */
+    linksStep(p) {
+        const geometry = FleshGeometry.get();
+        const stiffness = p.link;
+        if (stiffness <= 0)
+            return;
+        if (this.linksStale) {
+            for (let l = 0; l < geometry.linkA.length; l++) {
+                const a = geometry.linkA[l] * 3;
+                const b = geometry.linkB[l] * 3;
+                const rx = this.target[b] - this.target[a];
+                const ry = this.target[b + 1] - this.target[a + 1];
+                const rz = this.target[b + 2] - this.target[a + 2];
+                this.linkLength[l] = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            }
+            this.linksStale = false;
+        }
+        for (let l = 0; l < geometry.linkA.length; l++) {
+            const a = geometry.linkA[l];
+            const b = geometry.linkB[l];
+            const wa = 1 - this.cage.anchor[a];
+            const wb = 1 - this.cage.anchor[b];
+            if (wa + wb < 1e-6)
+                continue;
+            const dx = this.x[b * 3] - this.x[a * 3];
+            const dy = this.x[b * 3 + 1] - this.x[a * 3 + 1];
+            const dz = this.x[b * 3 + 2] - this.x[a * 3 + 2];
+            const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (length < 1e-9)
+                continue;
+            const error = (length - this.linkLength[l]) * stiffness / length;
+            const sa = wa / (wa + wb);
+            const sb = wb / (wa + wb);
+            this.x[a * 3] += dx * error * sa;
+            this.x[a * 3 + 1] += dy * error * sa;
+            this.x[a * 3 + 2] += dz * error * sa;
+            this.x[b * 3] -= dx * error * sb;
+            this.x[b * 3 + 1] -= dy * error * sb;
+            this.x[b * 3 + 2] -= dz * error * sb;
+        }
+    }
+    /** Each node softly held within the limit (free to half of it, then ever stiffer, never past it), anything not a number put back, and the displacement kept */
+    settle(p) {
+        const limit = this.limit(p);
+        const free = 0.5 * limit;
+        for (let i = 0; i < NODES; i++) {
+            const at = i * 3;
+            let dx = this.x[at] - this.target[at];
+            let dy = this.x[at + 1] - this.target[at + 1];
+            let dz = this.x[at + 2] - this.target[at + 2];
+            const length = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (!Number.isFinite(length)) {
+                for (let c = 0; c < 3; c++) {
+                    this.x[at + c] = this.target[at + c];
+                    this.lagVelocity[at + c] = 0;
+                }
+                dx = 0;
+                dy = 0;
+                dz = 0;
+            }
+            else if (length > free) {
+                const k = (free + (limit - free) * Math.tanh((length - free) / (limit - free))) / length;
+                dx *= k;
+                dy *= k;
+                dz *= k;
+                this.x[at] = this.target[at] + dx;
+                this.x[at + 1] = this.target[at + 1] + dy;
+                this.x[at + 2] = this.target[at + 2] + dz;
+            }
+            this.displacement[at] = dx;
+            this.displacement[at + 1] = dy;
+            this.displacement[at + 2] = dz;
+        }
+        for (let k = 0; k < 3; k++) {
+            if (!Number.isFinite(this.lump[k]) || !Number.isFinite(this.lumpVelocity[k])) {
+                this.lump.fill(0);
+                this.lumpVelocity.fill(0);
+                this.lumpShown.fill(0);
+                break;
+            }
+        }
+    }
+    /** Moves the free nodes that have crossed the plane halfway back toward it each step */
+    keepBehind() {
+        for (let i = 0; i < NODES; i++) {
+            if (this.cage.anchor[i] > HELD)
+                continue;
+            const at = i * 3;
+            const past = (this.x[at] - this.planePoint[0]) * this.planeNormal[0] + (this.x[at + 1] - this.planePoint[1]) * this.planeNormal[1]
+                + (this.x[at + 2] - this.planePoint[2]) * this.planeNormal[2] - this.planeAllow;
+            if (past > 0) {
+                const back = past * 0.5;
+                this.x[at] -= this.planeNormal[0] * back;
+                this.x[at + 1] -= this.planeNormal[1] * back;
+                this.x[at + 2] -= this.planeNormal[2] * back;
+                this.contact[i] += back;
+            }
+        }
+    }
+    /**
+     * What presses into the flesh: a free node inside a shape goes straight toward the middle of the flesh until it is clear (never past most of the way there),
+     * and the volume pressed in swells out along the free nodes that are clear, as much as {@code bulge} says. The shapes are in the world, as the nodes are
+     */
+    press(shapes, bulge) {
+        if (shapes.length === 0)
+            return;
+        const probe = [0, 0, 0];
+        const inside = (x, y, z) => {
+            for (const s of shapes) {
+                probe[0] = x;
+                probe[1] = y;
+                probe[2] = z;
+                if ((0,_solvers__WEBPACK_IMPORTED_MODULE_0__.pushOut)(s, probe, PRESS_SKIN))
+                    return true;
+            }
+            return false;
+        };
+        const c = CENTRE * 3;
+        const pressed = new Uint8Array(SURFACE);
+        let depth = 0;
+        for (let i = 0; i < SURFACE; i++) {
+            if (this.cage.anchor[i] > HELD)
+                continue;
+            const at = i * 3;
+            const x = this.x[at];
+            const y = this.x[at + 1];
+            const z = this.x[at + 2];
+            if (!inside(x, y, z))
+                continue;
+            const dx = this.x[c] - x;
+            const dy = this.x[c + 1] - y;
+            const dz = this.x[c + 2] - z;
+            let t = 0.9;
+            if (!inside(x + dx * t, y + dy * t, z + dz * t)) {
+                let lo = 0;
+                let hi = t;
+                for (let k = 0; k < 8; k++) {
+                    const mid = (lo + hi) / 2;
+                    if (inside(x + dx * mid, y + dy * mid, z + dz * mid))
+                        lo = mid;
+                    else
+                        hi = mid;
+                }
+                t = hi;
+            }
+            this.x[at] += dx * t;
+            this.x[at + 1] += dy * t;
+            this.x[at + 2] += dz * t;
+            const moved = t * Math.sqrt(dx * dx + dy * dy + dz * dz);
+            this.contact[i] += moved;
+            depth += moved;
+            pressed[i] = 1;
+        }
+        if (depth <= 0 || bulge <= 0)
+            return;
+        let free = 0;
+        for (let i = 0; i < SURFACE; i++)
+            if (!pressed[i] && this.cage.anchor[i] <= HELD)
+                free++;
+        if (free === 0)
+            return;
+        const out = Math.min(0.03, bulge * depth * 0.3 / free);
+        for (let i = 0; i < SURFACE; i++) {
+            if (pressed[i] || this.cage.anchor[i] > HELD)
+                continue;
+            const at = i * 3;
+            const dx = this.x[at] - this.x[c];
+            const dy = this.x[at + 1] - this.x[c + 1];
+            const dz = this.x[at + 2] - this.x[c + 2];
+            const length = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+            this.x[at] += dx / length * out;
+            this.x[at + 1] += dy / length * out;
+            this.x[at + 2] += dz / length * out;
+        }
+    }
+    /** A kick: a world velocity in blocks per second, taken by the swing and by every node */
+    kick(v) {
+        for (let a = 0; a < 3; a++)
+            this.lumpVelocity[a] += v[a];
+        for (let i = 0; i < NODES; i++)
+            for (let a = 0; a < 3; a++)
+                this.lagVelocity[i * 3 + a] += v[a] * (1 - this.cage.anchor[i]);
+    }
+    get lumpVelocityOf() { return this.lumpVelocity; }
+    get omega() { return this.lumpOmega; }
+    // the pair reads and writes these
+    pairLump() { return { lump: this.lump, velocity: this.lumpVelocity }; }
+    setInward(n) { this.inward[0] = n[0]; this.inward[1] = n[1]; this.inward[2] = n[2]; }
+}
+/** Where the two of a pair meet: the plane halfway between their middles, and which way is in for each */
+function pairPlane(a, b) {
+    const c = CENTRE * 3;
+    let nx = b.target[c] + b.lumpShown[0] - a.target[c] - a.lumpShown[0];
+    let ny = b.target[c + 1] + b.lumpShown[1] - a.target[c + 1] - a.lumpShown[1];
+    let nz = b.target[c + 2] + b.lumpShown[2] - a.target[c + 2] - a.lumpShown[2];
+    const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (length < 1e-6) {
+        a.paired = false;
+        b.paired = false;
+        return;
+    }
+    nx /= length;
+    ny /= length;
+    nz /= length;
+    for (let k = 0; k < 3; k++) {
+        const middle = (a.target[c + k] + a.lumpShown[k] + b.target[c + k] + b.lumpShown[k]) * 0.5;
+        a.planePoint[k] = middle;
+        b.planePoint[k] = middle;
+    }
+    a.planeNormal[0] = nx;
+    a.planeNormal[1] = ny;
+    a.planeNormal[2] = nz;
+    b.planeNormal[0] = -nx;
+    b.planeNormal[1] = -ny;
+    b.planeNormal[2] = -nz;
+    a.setInward([nx, ny, nz]);
+    b.setInward([-nx, -ny, -nz]);
+    a.planeAllow = Math.max(0, a.reachPast(a.target));
+    b.planeAllow = Math.max(0, b.reachPast(b.target));
+    a.paired = true;
+    b.paired = true;
+}
+/** The two of a pair: kept on their own sides, squeezed apart when pressed together, and moved together when dressed */
+function pairStep(a, b, p, h) {
+    if (!a.paired || !b.paired)
+        return;
+    const A = a.pairLump();
+    const B = b.pairLump();
+    if (a.dressed && b.dressed && p.dressedCouple > 0) {
+        for (let k = 0; k < 3; k++) {
+            const mean = (A.lump[k] + B.lump[k]) * 0.5;
+            const meanVelocity = (A.velocity[k] + B.velocity[k]) * 0.5;
+            A.lump[k] += (mean - A.lump[k]) * p.dressedCouple;
+            B.lump[k] += (mean - B.lump[k]) * p.dressedCouple;
+            A.velocity[k] += (meanVelocity - A.velocity[k]) * p.dressedCouple;
+            B.velocity[k] += (meanVelocity - B.velocity[k]) * p.dressedCouple;
+        }
+    }
+    const n = a.planeNormal;
+    const front = a.reachPast(a.target);
+    const back = b.reachPast(b.target);
+    const gap = Math.max(0, -front - back);
+    const closing = dot3(A.lump, n) - dot3(B.lump, n);
+    const into = closing - gap;
+    a.squeeze = 0;
+    b.squeeze = 0;
+    if (into > 0) {
+        const omega = 0.5 * (a.omega + b.omega) * Math.sqrt(p.squeezeStiffness);
+        const approach = dot3(A.velocity, n) - dot3(B.velocity, n);
+        const push = (omega * omega * into + 2 * 0.6 * omega * approach) * h * 0.5;
+        for (let k = 0; k < 3; k++) {
+            A.velocity[k] -= n[k] * push;
+            B.velocity[k] += n[k] * push;
+        }
+        if (into > SQUEEZE_MAX) {
+            const back2 = (into - SQUEEZE_MAX) * 0.5;
+            for (let k = 0; k < 3; k++) {
+                A.lump[k] -= n[k] * back2;
+                B.lump[k] += n[k] * back2;
+            }
+        }
+        const squeeze = Math.min(1, into / SQUEEZE_MAX);
+        a.squeeze = squeeze;
+        b.squeeze = squeeze;
+    }
+    a.keepBehind();
+    b.keepBehind();
+}
+/**
+ * One step of every region of one flesh, {@link STEP} long (or {@code h}): each region's {@link FleshRegion.target}, up and tip direction must be set. What presses
+ * on it is the caller's: {@code press} is called for each region before it settles, to push the shapes that press it into the cage
+ */
+function fleshStep(regions, p, h = STEP, press) {
+    for (const r of regions) {
+        r.begin(h);
+        r.gait(p, h);
+    }
+    if (regions.length === 2)
+        pairPlane(regions[0], regions[1]);
+    for (const r of regions) {
+        r.lumpStep(p, h);
+        r.nodesStep(p, h);
+        r.shapeStep(p);
+        r.linksStep(p);
+    }
+    if (regions.length === 2)
+        pairStep(regions[0], regions[1], p, h);
+    for (const r of regions) {
+        press === null || press === void 0 ? void 0 : press(r);
+        r.settle(p);
+    }
+}
+// ---------------- the vertices following the cage ----------------
+/** {@code exp(L tanh(ln(1 + volume x) / L))} with {@code L = -ln 0.75}: the same as {@code 1 + volume x} near 1, and never below 0.75 or above 4/3 */
+function stretchOf(x, volume) {
+    const l = -Math.log(0.75);
+    const inner = Math.max(0.05, 1 + volume * x);
+    return Math.exp(l * Math.tanh(Math.log(inner) / l));
+}
+/** The rotation about the unit axis by {@code angle}, row major */
+function rotationAbout(x, y, z, angle) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const k = 1 - c;
+    return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
+}
+/** Every vertex of a region's meshes, following its cage: the cage's blend, the swing turned about the pivot, the stretch that keeps the volume, and the pair's plane */
+class FleshSkin {
+    constructor(cage, binding, rest) {
+        this.cage = cage;
+        this.binding = binding;
+        this.rest = rest;
+        this.smoothed = new Float64Array(NODES * 3);
+    }
+    /** Each vertex's displacement, world, from where the animation puts it */
+    displacements(region, p, frame) {
+        const geometry = FleshGeometry.get();
+        const cage = this.cage;
+        const local = new Float64Array(NODES * 3);
+        for (let i = 0; i < NODES; i++) {
+            const d = frame.toRest([region.displacement[i * 3], region.displacement[i * 3 + 1], region.displacement[i * 3 + 2]]);
+            local[i * 3] = d[0];
+            local[i * 3 + 1] = d[1];
+            local[i * 3 + 2] = d[2];
+        }
+        // each node evened out with its neighbours, so the surface is smooth between them
+        const surface = [0, 0, 0];
+        for (let i = 0; i < SURFACE; i++) {
+            const around = geometry.neighbours[i];
+            let sx = 0;
+            let sy = 0;
+            let sz = 0;
+            for (const j of around) {
+                sx += local[j * 3];
+                sy += local[j * 3 + 1];
+                sz += local[j * 3 + 2];
+            }
+            this.smoothed[i * 3] = local[i * 3] * 0.5 + sx / around.length * 0.5;
+            this.smoothed[i * 3 + 1] = local[i * 3 + 1] * 0.5 + sy / around.length * 0.5;
+            this.smoothed[i * 3 + 2] = local[i * 3 + 2] * 0.5 + sz / around.length * 0.5;
+            surface[0] += local[i * 3];
+            surface[1] += local[i * 3 + 1];
+            surface[2] += local[i * 3 + 2];
+        }
+        const c = CENTRE * 3;
+        for (let k = 0; k < 3; k++)
+            this.smoothed[c + k] = local[c + k] * 0.5 + surface[k] / SURFACE * 0.5;
+        // the lump's swing in the region's frame, and the turn and stretch it makes
+        const m = frame.toRest([region.lumpShown[0], region.lumpShown[1], region.lumpShown[2]]);
+        const t = cage.tip;
+        const ax = t[1] * m[2] - t[2] * m[1];
+        const ay = t[2] * m[0] - t[0] * m[2];
+        const az = t[0] * m[1] - t[1] * m[0];
+        const across = Math.sqrt(ax * ax + ay * ay + az * az);
+        let turn = null;
+        if (p.rigid > 0 && across > 1e-9)
+            turn = rotationAbout(ax / across, ay / across, az / across, p.rigid * across / cage.length);
+        let stretch = null;
+        if (p.volume > 0 && !region.dressed) {
+            const up = cage.up;
+            const out = [t[0], t[1], t[2]];
+            const along = dot3(out, up);
+            for (let k = 0; k < 3; k++)
+                out[k] -= along * up[k];
+            const outLength = Math.sqrt(dot3(out, out));
+            if (outLength > 1e-6) {
+                for (let k = 0; k < 3; k++)
+                    out[k] /= outLength;
+                const down = [-up[0], -up[1], -up[2]];
+                const side = [down[1] * out[2] - down[2] * out[1], down[2] * out[0] - down[0] * out[2], down[0] * out[1] - down[1] * out[0]];
+                const scale = Math.max(1e-6, cage.length);
+                const ld = stretchOf((m[0] * down[0] + m[1] * down[1] + m[2] * down[2]) / scale, p.volume);
+                const lo = stretchOf((m[0] * out[0] + m[1] * out[1] + m[2] * out[2]) / scale, p.volume);
+                const ls = 1 / (ld * lo);
+                stretch = new Array(9).fill(0);
+                for (let a = 0; a < 3; a++) {
+                    for (let b = 0; b < 3; b++)
+                        stretch[a * 3 + b] = (ld - 1) * down[a] * down[b] + (lo - 1) * out[a] * out[b] + (ls - 1) * side[a] * side[b];
+                }
+            }
+        }
+        // the pair's plane in the region's frame
+        let plane = region.paired;
+        let px = 0;
+        let py = 0;
+        let pz = 0;
+        let nx = 0;
+        let ny = 0;
+        let nz = 0;
+        let allow = 0;
+        let edge = 0.025;
+        if (plane) {
+            const point = frame.pointToRest([region.planePoint[0], region.planePoint[1], region.planePoint[2]]);
+            const normal = frame.toRest([region.planeNormal[0], region.planeNormal[1], region.planeNormal[2]]);
+            const scale = Math.sqrt(dot3(normal, normal));
+            if (scale < 1e-9) {
+                plane = false;
+            }
+            else {
+                px = point[0];
+                py = point[1];
+                pz = point[2];
+                nx = normal[0] / scale;
+                ny = normal[1] / scale;
+                nz = normal[2] / scale;
+                allow = region.planeAllow * scale;
+                edge *= scale;
+            }
+        }
+        const out = [];
+        const centre = cage.centre;
+        const pivot = cage.pivot;
+        for (let k = 0; k < this.rest.length; k++) {
+            const [qx, qy, qz] = this.rest[k];
+            let sx = 0;
+            let sy = 0;
+            let sz = 0;
+            for (let j = this.binding.start[k]; j < this.binding.start[k + 1]; j++) {
+                const node = this.binding.node[j] * 3;
+                const w = this.binding.weight[j];
+                sx += this.smoothed[node] * w;
+                sy += this.smoothed[node + 1] * w;
+                sz += this.smoothed[node + 2] * w;
+            }
+            const s = this.binding.surface[k];
+            const soft = this.binding.softness[k];
+            let dx = sx * s + this.smoothed[c] * (1 - s);
+            let dy = sy * s + this.smoothed[c + 1] * (1 - s);
+            let dz = sz * s + this.smoothed[c + 2] * (1 - s);
+            if (turn) {
+                const rx = qx - pivot[0];
+                const ry = qy - pivot[1];
+                const rz = qz - pivot[2];
+                const held = Math.min(1, 2 * soft);
+                dx += (turn[0] * rx + turn[1] * ry + turn[2] * rz - rx) * held - m[0] * soft;
+                dy += (turn[3] * rx + turn[4] * ry + turn[5] * rz - ry) * held - m[1] * soft;
+                dz += (turn[6] * rx + turn[7] * ry + turn[8] * rz - rz) * held - m[2] * soft;
+            }
+            if (stretch) {
+                const rx = qx - centre[0];
+                const ry = qy - centre[1];
+                const rz = qz - centre[2];
+                dx += (stretch[0] * rx + stretch[1] * ry + stretch[2] * rz) * soft;
+                dy += (stretch[3] * rx + stretch[4] * ry + stretch[5] * rz) * soft;
+                dz += (stretch[6] * rx + stretch[7] * ry + stretch[8] * rz) * soft;
+            }
+            if (region.dressed) {
+                const rx = qx - centre[0];
+                const ry = qy - centre[1];
+                const rz = qz - centre[2];
+                const length = Math.sqrt(rx * rx + ry * ry + rz * rz);
+                if (length > 1e-9) {
+                    const outward = (dx * rx + dy * ry + dz * rz) / length;
+                    const room = 0.15 * cage.limit;
+                    if (outward > room) {
+                        const back = (outward - room) / length;
+                        dx -= rx * back;
+                        dy -= ry * back;
+                        dz -= rz * back;
+                    }
+                }
+            }
+            if (plane) {
+                const past = (qx + dx - px) * nx + (qy + dy - py) * ny + (qz + dz - pz) * nz - allow;
+                if (past > 0) {
+                    const kept = past < 2 * edge ? past - past * past / (4 * edge) : edge;
+                    const flattened = past - kept;
+                    dx -= nx * flattened;
+                    dy -= ny * flattened;
+                    dz -= nz * flattened;
+                    let ox = qx + dx - px;
+                    let oy = qy + dy - py;
+                    let oz = qz + dz - pz;
+                    const normal = ox * nx + oy * ny + oz * nz;
+                    ox -= normal * nx;
+                    oy -= normal * ny;
+                    oz -= normal * nz;
+                    const radial = Math.sqrt(ox * ox + oy * oy + oz * oz);
+                    if (radial > 1e-9) {
+                        const rim = p.rim * flattened / radial;
+                        dx += ox * rim;
+                        dy += oy * rim;
+                        dz += oz * rim;
+                    }
+                }
+            }
+            out.push(frame.toWorld([dx * p.weight, dy * p.weight, dz * p.weight]));
+        }
+        return out;
+    }
+}
+
+
+/***/ }),
+
+/***/ "./ts/physics/fleshRig.ts":
+/*!********************************!*\
+  !*** ./ts/physics/fleshRig.ts ***!
+  \********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   FleshRig: () => (/* binding */ FleshRig),
+/* harmony export */   pieces: () => (/* binding */ pieces)
+/* harmony export */ });
+/* harmony import */ var _cloth__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./cloth */ "./ts/physics/cloth.ts");
+/* harmony import */ var _flesh__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./flesh */ "./ts/physics/flesh.ts");
+/* harmony import */ var _math__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./math */ "./ts/physics/math.ts");
+/**
+ * The flesh of one model in the plugin: for each flesh entry, a cage fitted to the mesh on its bone (a pair of bones, or a mesh that holds two parts, make a pair
+ * that press on each other), stepped on the rig's clock, and every vertex of the mesh following it. The twin of the game's {@code FleshInstance}, without what
+ * presses on it and the body (see {@link ./flesh}). No Blockbench globals
+ */
+
+
+
+const transposeApply = (r, v) => [r[0] * v[0] + r[3] * v[1] + r[6] * v[2], r[1] * v[0] + r[4] * v[1] + r[7] * v[2], r[2] * v[0] + r[5] * v[1] + r[8] * v[2]];
+/**
+ * The connected pieces of a mesh (particles that share a triangle are one piece) that are each a good share of it, as the particles of each; null when it has fewer
+ * than two. A piece inside another's bounds (a tip merged into the mesh of the pouch it sits on) is part of it, and a small piece goes with the big one nearest it
+ */
+function pieces(welded) {
+    var _a, _b;
+    const n = welded.rest.length;
+    const parent = Array.from({ length: n }, (_, i) => i);
+    const find = (i) => {
+        while (parent[i] !== i) {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        return i;
+    };
+    for (let t = 0; t + 2 < welded.triangles.length; t += 3) {
+        parent[find(welded.triangles[t + 1])] = find(welded.triangles[t]);
+        parent[find(welded.triangles[t + 2])] = find(welded.triangles[t]);
+    }
+    const size = new Array(n).fill(0);
+    for (let i = 0; i < n; i++)
+        size[find(i)]++;
+    const threshold = Math.max(6, Math.floor(n / 4));
+    const low = new Map();
+    const high = new Map();
+    for (let i = 0; i < n; i++) {
+        const root = find(i);
+        if (size[root] < threshold)
+            continue;
+        const lo = (_a = low.get(root)) !== null && _a !== void 0 ? _a : [Infinity, Infinity, Infinity];
+        const hi = (_b = high.get(root)) !== null && _b !== void 0 ? _b : [-Infinity, -Infinity, -Infinity];
+        for (let a = 0; a < 3; a++) {
+            lo[a] = Math.min(lo[a], welded.rest[i][a]);
+            hi[a] = Math.max(hi[a], welded.rest[i][a]);
+        }
+        low.set(root, lo);
+        high.set(root, hi);
+    }
+    const volume = (r) => {
+        let v = 1;
+        for (let a = 0; a < 3; a++)
+            v *= Math.max(high.get(r)[a] - low.get(r)[a], 0.01);
+        return v;
+    };
+    const roots = [...low.keys()];
+    for (const a of roots) {
+        for (const b of roots) {
+            if (a === b || find(a) !== a || find(b) !== b)
+                continue;
+            const va = volume(a);
+            const vb = volume(b);
+            if (va > vb || (va === vb && a > b))
+                continue;
+            let share = 1;
+            for (let k = 0; k < 3; k++) {
+                const extent = Math.max(high.get(a)[k] - low.get(a)[k], 0.01);
+                const overlap = Math.min(high.get(a)[k], high.get(b)[k]) - Math.max(low.get(a)[k], low.get(b)[k]);
+                share *= Math.max(0, Math.min(1, overlap / extent));
+            }
+            if (share >= 0.25) {
+                parent[a] = b;
+                size[b] += size[a];
+                for (let k = 0; k < 3; k++) {
+                    high.get(b)[k] = Math.max(high.get(b)[k], high.get(a)[k]);
+                    low.get(b)[k] = Math.min(low.get(b)[k], low.get(a)[k]);
+                }
+            }
+        }
+    }
+    const big = roots.filter(r => find(r) === r);
+    if (big.length < 2)
+        return null;
+    const middle = big.map(() => [0, 0, 0]);
+    const count = big.map(() => 0);
+    for (let i = 0; i < n; i++) {
+        const at = big.indexOf(find(i));
+        if (at < 0)
+            continue;
+        for (let a = 0; a < 3; a++)
+            middle[at][a] += welded.rest[i][a];
+        count[at]++;
+    }
+    middle.forEach((m, b) => { for (let a = 0; a < 3; a++)
+        m[a] /= count[b]; });
+    const out = big.map(() => []);
+    const chosen = new Map();
+    for (let i = 0; i < n; i++) {
+        const root = find(i);
+        let at = big.indexOf(root);
+        if (at < 0) {
+            const known = chosen.get(root);
+            if (known === undefined) {
+                let nearest = Infinity;
+                at = 0;
+                big.forEach((_, b) => {
+                    const d = (middle[b][0] - welded.rest[i][0]) ** 2 + (middle[b][1] - welded.rest[i][1]) ** 2 + (middle[b][2] - welded.rest[i][2]) ** 2;
+                    if (d < nearest) {
+                        nearest = d;
+                        at = b;
+                    }
+                });
+                chosen.set(root, at);
+            }
+            else {
+                at = known;
+            }
+        }
+        out[at].push(i);
+    }
+    return out;
+}
+/** Leaves each rigid piece on the one region whose middle is nearest it */
+function keepCarriedOnNearest(regions) {
+    const best = new Map();
+    for (const r of regions) {
+        for (const c of r.carried) {
+            const middle = [0, 0, 0];
+            for (const v of c.input.rest)
+                for (let a = 0; a < 3; a++)
+                    middle[a] += v[a] / c.input.rest.length;
+            const distance = (middle[0] - r.cage.centre[0]) ** 2 + (middle[1] - r.cage.centre[1]) ** 2 + (middle[2] - r.cage.centre[2]) ** 2;
+            const old = best.get(c.input.key);
+            if (!old || distance < old.distance)
+                best.set(c.input.key, { region: r, distance });
+        }
+    }
+    for (const r of regions)
+        r.carried = r.carried.filter(c => { var _a; return ((_a = best.get(c.input.key)) === null || _a === void 0 ? void 0 : _a.region) === r; });
+}
+class FleshRig {
+    constructor(boneNames, parents, doc, meshes) {
+        this.parts = [];
+        /** What the checker says about the entries, for the panel */
+        this.problems = [];
+        const entries = Object.assign(Object.assign({}, (typeof doc.soft === 'object' && doc.soft !== null ? doc.soft : {})), (typeof doc.flesh === 'object' && doc.flesh !== null ? doc.flesh : {}));
+        const under = (bone, root) => {
+            for (let at = bone; at; at = parents.get(at))
+                if (at === root)
+                    return true;
+            return false;
+        };
+        for (const [name, raw] of Object.entries(entries)) {
+            const entry = (raw !== null && raw !== void 0 ? raw : {});
+            const params = (0,_flesh__WEBPACK_IMPORTED_MODULE_0__.resolveFlesh)(Object.assign({ bone: name }, entry), [], `flesh "${name}"`);
+            const where = `flesh "${name}"`;
+            const regions = [];
+            for (const bone of params.bones.slice(0, 2)) {
+                if (!boneNames.has(bone)) {
+                    this.problems.push(`${where}: bone "${bone}" is not in the model`);
+                    continue;
+                }
+                const below = meshes.filter(m => under(m.bone, bone));
+                const own = below.filter(m => m.bone === bone);
+                // when the root has meshes of its own, the meshes on the bones under it ride on it; when it has none, every mesh under it is flesh
+                const soft = own.length > 0 && !params.nestedSoft ? own : below;
+                const ride = own.length > 0 && !params.nestedSoft ? below.filter(m => m.bone !== bone) : [];
+                for (const boneName of params.carry) {
+                    if (!boneNames.has(boneName))
+                        this.problems.push(`${where}: carries bone "${boneName}", which is not in the model`);
+                    else
+                        ride.push(...meshes.filter(m => m.bone === boneName && !under(m.bone, bone)));
+                }
+                if (soft.length === 0) {
+                    this.problems.push(`${where}: bone "${bone}" has no mesh or cube`);
+                    continue;
+                }
+                const welds = soft.map(input => (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.weld)(input.rest, input.faces));
+                // a mesh that holds two parts is a region for each, when it is the only soft mesh
+                const split = soft.length === 1 ? pieces(welds[0]) : null;
+                const owned = split ? split.map(ids => [ids]) : [soft.map((_, i) => welds[i].rest.map((__, k) => k))];
+                owned.forEach(idsPerMember => {
+                    const members = [];
+                    const rest = [];
+                    idsPerMember.forEach((ids, i) => {
+                        const welded = welds[i];
+                        const vertexOfParticle = new Array(welded.rest.length).fill(-1);
+                        const indexOf = new Array(welded.rest.length).fill(-1);
+                        welded.particleOfVertex.forEach((k, v) => { if (vertexOfParticle[k] < 0)
+                            vertexOfParticle[k] = v; });
+                        ids.forEach(id => { indexOf[id] = rest.length; rest.push(welded.rest[id]); });
+                        members.push({ input: soft[i], welded, vertexOfParticle, ids, indexOf });
+                    });
+                    if (rest.length < 6)
+                        return;
+                    const cage = new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshCage(rest, params);
+                    const skin = new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshSkin(cage, cage.bind(rest), rest);
+                    regions.push({
+                        region: new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshRegion(cage), cage, skin, rest, members, carried: ride.map(input => ({ input, fit: (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.fitParticles)(rest, input.rest) })),
+                        anim: [], fit: null, disp: null, pivotSet: false,
+                    });
+                });
+            }
+            // a mesh that rides on the flesh (a top over a pair) is named by each of the pair's bones, so each of them made a region with it: it rides on the one whose
+            // middle is nearest it, and only that one moves it
+            keepCarriedOnNearest(regions);
+            if (regions.length > 0)
+                this.parts.push({ name, bone: params.bones[0], params, regions });
+        }
+    }
+    /** The flesh that has {@code bone} among its bones: its name, bones, the layers it is pressed by and the model's bones that press it */
+    partOf(bone) {
+        const part = this.parts.find(p => p.params.bones.includes(bone));
+        return part ? { name: part.name, bones: part.params.bones, layers: part.params.collidesWith, presses: part.params.presses } : null;
+    }
+    get count() { return this.parts.reduce((s, p) => s + p.regions.length, 0); }
+    reset() {
+        for (const p of this.parts) {
+            for (const r of p.regions) {
+                r.region.reset();
+                r.fit = null;
+                r.disp = null;
+            }
+        }
+    }
+    /** Where the animation puts each region's particles now: read from the meshes' animated vertices */
+    prepare(animated) {
+        for (const p of this.parts) {
+            for (const r of p.regions) {
+                const anim = [];
+                let ok = true;
+                for (const m of r.members) {
+                    const now = animated.get(m.input.key);
+                    if (!now) {
+                        ok = false;
+                        break;
+                    }
+                    for (const id of m.ids)
+                        anim.push(now[m.vertexOfParticle[id]]);
+                }
+                r.anim = ok ? anim : [];
+            }
+        }
+    }
+    /**
+     * One step with the entity at {@code stepPos}: each region's cage carried by where the animation puts its mesh (a rigid fit of the rest to it), and every
+     * region of a flesh stepped together
+     *
+     * @param place A point of the animation as it is placed on the entity at this step
+     * @param origin Where the animation leaves a bone, as placed at this step, for the swing's pivot
+     */
+    step(stepPos, place, origin, controlsSoftness = 1, pressers) {
+        var _a;
+        for (const p of this.parts) {
+            const live = p.regions.filter(r => r.anim.length > 0);
+            if (live.length === 0)
+                continue;
+            for (const r of live) {
+                const anim = r.anim.map(place);
+                const fit = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.rigidFit)(r.rest, anim);
+                const R = fit.rotation;
+                const t = r.region.target;
+                for (let i = 0; i < _flesh__WEBPACK_IMPORTED_MODULE_0__.NODES; i++) {
+                    const q = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(R, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)([r.cage.rest[i * 3], r.cage.rest[i * 3 + 1], r.cage.rest[i * 3 + 2]], fit.centreFrom));
+                    t[i * 3] = q[0] + fit.centreTo[0];
+                    t[i * 3 + 1] = q[1] + fit.centreTo[1];
+                    t[i * 3 + 2] = q[2] + fit.centreTo[2];
+                }
+                const up = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(R, r.cage.up);
+                const tip = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(R, r.cage.tip);
+                const ul = Math.hypot(...up) || 1;
+                const tl = Math.hypot(...tip) || 1;
+                for (let a = 0; a < 3; a++) {
+                    r.region.up[a] = up[a] / ul;
+                    r.region.tipDirection[a] = tip[a] / tl;
+                }
+                r.region.entityX = stepPos[0];
+                r.region.entityY = stepPos[1];
+                r.region.entityZ = stepPos[2];
+                r.region.animatedHeight = t[_flesh__WEBPACK_IMPORTED_MODULE_0__.CENTRE * 3 + 1] - stepPos[1];
+                r.region.softness = p.params.softness * controlsSoftness;
+                r.region.linksStale = true;
+                // the swing turns about the bone's own pivot, found once from where the animation leaves the bone, unless it is far from the flesh
+                if (!r.pivotSet) {
+                    r.pivotSet = true;
+                    const where = (_a = p.params.pivot) !== null && _a !== void 0 ? _a : (p.params.bonePivot ? origin(p.bone) : null);
+                    if (where && !p.params.pivot) {
+                        const rest = transposeApply(R, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)(where, fit.centreTo));
+                        const pivot = [rest[0] + fit.centreFrom[0], rest[1] + fit.centreFrom[1], rest[2] + fit.centreFrom[2]];
+                        const away = Math.hypot(pivot[0] - r.cage.centre[0], pivot[1] - r.cage.centre[1], pivot[2] - r.cage.centre[2]);
+                        if (away <= r.cage.length * 4) {
+                            r.cage.pivot[0] = pivot[0];
+                            r.cage.pivot[1] = pivot[1];
+                            r.cage.pivot[2] = pivot[2];
+                        }
+                    }
+                }
+                r.fit = { centreFrom: fit.centreFrom, centreTo: fit.centreTo, rotation: R };
+                r.disp = null;
+            }
+            const shapes = pressers ? pressers(p.name, p.params) : [];
+            (0,_flesh__WEBPACK_IMPORTED_MODULE_0__.fleshStep)(live.map(r => r.region), p.params, undefined, shapes.length > 0 ? r => r.press(shapes, p.params.bulge) : undefined);
+        }
+    }
+    /** A kick to the flesh of a bone, a world velocity in blocks per second */
+    impulse(bone, v) {
+        for (const p of this.parts) {
+            if (p.bone !== bone && !p.params.bones.includes(bone))
+                continue;
+            for (const r of p.regions)
+                r.region.kick(v);
+        }
+    }
+    frameOf(r) {
+        const f = r.fit;
+        if (!f)
+            return null;
+        return {
+            toRest: v => transposeApply(f.rotation, v),
+            toWorld: v => (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(f.rotation, v),
+            pointToRest: v => (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(transposeApply(f.rotation, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)(v, f.centreTo)), f.centreFrom),
+        };
+    }
+    displacements(p, r) {
+        if (r.disp)
+            return r.disp;
+        const frame = this.frameOf(r);
+        if (!frame || !r.region.initialised)
+            return null;
+        r.disp = r.skin.displacements(r.region, p.params, frame);
+        return r.disp;
+    }
+    /** The keys of the input meshes that are flesh, or ride on it, for hiding the originals while the preview runs */
+    keys() {
+        return this.parts.flatMap(p => p.regions.flatMap(r => [...r.members.map(m => m.input.key), ...r.carried.map(c => c.input.key)]));
+    }
+    /**
+     * Where each vertex of the mesh with this key is now (blocks): the animated vertex moved by what the cage does there, turned from the last step's frame to
+     * the one it is drawn in. Null when the mesh is not flesh or has not been simulated
+     *
+     * @param animated Where the animation puts the mesh's vertices now
+     * @param back Turns a world direction at the last step into one now
+     */
+    vertices(key, animated, back) {
+        for (const p of this.parts) {
+            for (const r of p.regions) {
+                const disp = this.displacements(p, r);
+                if (!disp)
+                    continue;
+                const member = r.members.find(m => m.input.key === key);
+                if (member) {
+                    return animated.map((v, vertex) => {
+                        const particle = member.welded.particleOfVertex[vertex];
+                        const at = member.indexOf[particle];
+                        return at < 0 ? v : (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(v, back(disp[at]));
+                    });
+                }
+                const carried = r.carried.find(c => c.input.key === key);
+                if (carried && carried.fit.length > 0) {
+                    const move = [0, 0, 0];
+                    for (const k of carried.fit)
+                        for (let a = 0; a < 3; a++)
+                            move[a] += disp[k][a] / carried.fit.length;
+                    const shift = back(move);
+                    return animated.map(v => (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(v, shift));
+                }
+            }
+        }
+        return null;
+    }
+    /** A line per flesh for the panel: how many vertices it moves, and how far its swing has gone of its limit */
+    report() {
+        return this.parts.map(p => ({
+            name: p.name,
+            particles: p.regions.reduce((s, r) => s + r.rest.length, 0),
+            swing: Math.max(0, ...p.regions.map(r => Math.hypot(...r.region.lumpShown) / Math.max(1e-9, r.region.limit(p.params)))),
+        }));
+    }
+    /** The turn from the step frame into the frame now: the caller's own {@code qaxisY(entity.yaw - stepYaw)} */
+    static turnOf(entityYaw, stepYaw, v) {
+        return (0,_math__WEBPACK_IMPORTED_MODULE_2__.qrotate)((0,_math__WEBPACK_IMPORTED_MODULE_2__.qaxisY)(entityYaw - stepYaw), v);
+    }
 }
 
 
@@ -12296,7 +14875,9 @@ const qaxisY = (radians) => [0, Math.sin(radians / 2), 0, Math.cos(radians / 2)]
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
 /* harmony export */   MOTIONS: () => (/* binding */ MOTIONS),
+/* harmony export */   MOTION_DEFS: () => (/* binding */ MOTION_DEFS),
 /* harmony export */   colliderLines: () => (/* binding */ colliderLines),
+/* harmony export */   defaultMotionOptions: () => (/* binding */ defaultMotionOptions),
 /* harmony export */   limitArc: () => (/* binding */ limitArc),
 /* harmony export */   limitCone: () => (/* binding */ limitCone),
 /* harmony export */   motionAt: () => (/* binding */ motionAt)
@@ -12304,33 +14885,186 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _math__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./math */ "./ts/physics/math.ts");
 /** The scripted movements the model is put through in the preview, and the line drawings of colliders. Pure maths; no Blockbench globals */
 
-const MOTIONS = [
-    { id: 'idle', label: 'Stand still' },
-    { id: 'walk', label: 'Walk back and forth' },
-    { id: 'run', label: 'Run and stop' },
-    { id: 'turn', label: 'Turn side to side' },
-    { id: 'spin', label: 'Spin' },
-    { id: 'jump', label: 'Jump' },
+/** The directions a move may go in, for the moves that go along a line */
+const AXIS = [{ id: 0, label: 'Forward' }, { id: 1, label: 'Sideways' }, { id: 2, label: 'Up' }];
+const FACING = [{ id: 0, label: 'No' }, { id: 1, label: 'Yes' }];
+const axisOption = (hint = 'Which way it goes: forward and back, sideways, or up and down.') => ({ id: 'axis', label: 'Direction', min: 0, max: 2, step: 1, value: 0, hint, choices: AXIS });
+const facingOption = (hint) => ({ id: 'facing', label: 'Faces the way it goes', min: 0, max: 1, step: 1, value: 0, hint, choices: FACING });
+const MOTION_DEFS = [
+    { id: 'idle', label: 'Stand still', help: 'No move: only an animation, if one is chosen.', options: [] },
+    {
+        id: 'walk', label: 'Walk back and forth', help: 'Walks to one side and back, at a steady pace.', options: [
+            { id: 'distance', label: 'Distance', min: 0.1, max: 4, step: 0.05, value: 1.4, unit: 'blocks', hint: 'How far it goes each way.' },
+            { id: 'pace', label: 'Pace', min: 0.2, max: 5, step: 0.05, value: 1.3, hint: 'How quickly it goes back and forth.' },
+            axisOption(),
+            facingOption('Turns to face where it is walking, and turns round at each end.'),
+        ],
+    },
+    {
+        id: 'run', label: 'Run and stop', help: 'Speeds up, coasts, stops hard, stands, then goes back.', options: [
+            { id: 'distance', label: 'Distance', min: 0.5, max: 8, step: 0.1, value: 3.36, unit: 'blocks', hint: 'How far the run goes.' },
+            { id: 'cycle', label: 'Cycle', min: 1.5, max: 10, step: 0.1, value: 4, unit: 's', hint: 'How long one run, stop and return takes. Shorter is a harder stop.' },
+            axisOption(),
+        ],
+    },
+    {
+        id: 'turn', label: 'Turn side to side', help: 'Turns on the spot to one side and back.', options: [
+            { id: 'angle', label: 'Angle', min: 5, max: 180, step: 1, value: 51.5, unit: '°', hint: 'How far it turns each way.' },
+            { id: 'pace', label: 'Pace', min: 0.3, max: 8, step: 0.1, value: 2.4, hint: 'How quickly it turns back and forth.' },
+        ],
+    },
+    {
+        id: 'spin', label: 'Spin', help: 'Turns round and round.', options: [
+            { id: 'rate', label: 'Spin speed', min: 0.3, max: 14, step: 0.1, value: 3.2, unit: 'rad/s', hint: 'How fast it turns: 6.28 is one turn a second.' },
+            { id: 'direction', label: 'Turns', min: -1, max: 1, step: 2, value: 1, hint: 'Which way round.', choices: [{ id: 1, label: 'One way' }, { id: -1, label: 'The other' }] },
+        ],
+    },
+    {
+        id: 'jump', label: 'Jump', help: 'Jumps up and lands, again and again.', options: [
+            { id: 'height', label: 'Height', min: 0.1, max: 3, step: 0.05, value: 0.9, unit: 'blocks', hint: 'How high it goes.' },
+            { id: 'pace', label: 'Pace', min: 1, max: 12, step: 0.1, value: 5, hint: 'How quickly it jumps again.' },
+            { id: 'drift', label: 'Travels', min: -2, max: 2, step: 0.05, value: 0, unit: 'blocks/s', hint: 'How fast it goes forward while it jumps (a negative number goes back).' },
+        ],
+    },
+    {
+        id: 'hop', label: 'Bounce', help: 'Small quick bounces, like a jog on the spot.', options: [
+            { id: 'height', label: 'Height', min: 0.02, max: 0.6, step: 0.01, value: 0.15, unit: 'blocks', hint: 'How high each bounce goes.' },
+            { id: 'pace', label: 'Pace', min: 2, max: 24, step: 0.5, value: 8, hint: 'How quickly it bounces.' },
+        ],
+    },
+    {
+        id: 'crouch', label: 'Crouch and rise', help: 'Drops down and comes back up.', options: [
+            { id: 'depth', label: 'Depth', min: 0.05, max: 1.2, step: 0.05, value: 0.5, unit: 'blocks', hint: 'How far it drops.' },
+            { id: 'pace', label: 'Pace', min: 0.2, max: 6, step: 0.1, value: 1.2, hint: 'How quickly it goes down and up.' },
+        ],
+    },
+    {
+        id: 'shake', label: 'Shake', help: 'A quick small shake along a line, to see how it holds on.', options: [
+            { id: 'amount', label: 'Amount', min: 0.01, max: 0.4, step: 0.01, value: 0.08, unit: 'blocks', hint: 'How far each shake goes.' },
+            { id: 'pace', label: 'Pace', min: 4, max: 60, step: 1, value: 25, hint: 'How quickly it shakes.' },
+            axisOption(),
+        ],
+    },
+    {
+        id: 'circle', label: 'Walk in a circle', help: 'Walks round a circle.', options: [
+            { id: 'radius', label: 'Radius', min: 0.2, max: 4, step: 0.05, value: 1.2, unit: 'blocks', hint: 'How wide the circle is.' },
+            { id: 'pace', label: 'Pace', min: 0.2, max: 4, step: 0.05, value: 0.8, hint: 'How quickly it goes round.' },
+            facingOption('Turns along the circle, as someone walking it would.'),
+        ],
+    },
+    {
+        id: 'eight', label: 'Figure of eight', help: 'Walks a figure of eight, so it speeds up, slows and turns both ways.', options: [
+            { id: 'size', label: 'Size', min: 0.2, max: 4, step: 0.05, value: 1, unit: 'blocks', hint: 'How wide the eight is.' },
+            { id: 'pace', label: 'Pace', min: 0.2, max: 4, step: 0.05, value: 0.9, hint: 'How quickly it walks it.' },
+            facingOption('Turns along the path, as someone walking it would.'),
+        ],
+    },
+    {
+        id: 'stutter', label: 'Start and stop', help: 'Moves off, stops dead, waits, and moves back: sudden starts and stops.', options: [
+            { id: 'distance', label: 'Distance', min: 0.1, max: 4, step: 0.05, value: 1.2, unit: 'blocks', hint: 'How far it goes each time.' },
+            { id: 'travel', label: 'Time to go', min: 0.1, max: 3, step: 0.05, value: 0.6, unit: 's', hint: 'How long each move takes. Shorter is a harder start and stop.' },
+            { id: 'hold', label: 'Time standing', min: 0, max: 3, step: 0.05, value: 0.5, unit: 's', hint: 'How long it stands between moves.' },
+            axisOption(),
+        ],
+    },
+    {
+        id: 'knock', label: 'Knock', help: 'Is shoved suddenly and settles back, again and again.', options: [
+            { id: 'distance', label: 'Shove', min: 0.05, max: 2, step: 0.05, value: 0.8, unit: 'blocks', hint: 'How far it is shoved.' },
+            { id: 'every', label: 'Every', min: 0.5, max: 6, step: 0.1, value: 1.5, unit: 's', hint: 'How long between shoves.' },
+            { id: 'settle', label: 'Settles in', min: 0.1, max: 3, step: 0.05, value: 0.6, unit: 's', hint: 'How quickly it comes back.' },
+            axisOption(),
+        ],
+    },
+    {
+        id: 'dance', label: 'Dance', help: 'A bounce, a sway and a turn together.', options: [
+            { id: 'bounce', label: 'Bounce', min: 0, max: 0.5, step: 0.01, value: 0.12, unit: 'blocks', hint: 'How high it bounces.' },
+            { id: 'sway', label: 'Sway', min: 0, max: 1.5, step: 0.05, value: 0.4, unit: 'blocks', hint: 'How far it sways side to side.' },
+            { id: 'turn', label: 'Turn', min: 0, max: 90, step: 1, value: 25, unit: '°', hint: 'How far it turns each way.' },
+            { id: 'pace', label: 'Pace', min: 0.5, max: 8, step: 0.1, value: 2.5, hint: 'How quickly it dances.' },
+        ],
+    },
 ];
-/** Where the model is at {@code t} seconds, blocks and radians */
-function motionAt(kind, t) {
+/** The moves as a list for a menu */
+const MOTIONS = MOTION_DEFS.map(d => ({ id: d.id, label: d.label }));
+/** The settings of every move, at their defaults */
+function defaultMotionOptions() {
+    return Object.fromEntries(MOTION_DEFS.map(d => [d.id, Object.fromEntries(d.options.map(o => [o.id, o.value]))]));
+}
+const smooth = (x) => {
+    const c = Math.max(0, Math.min(1, x));
+    return c * c * (3 - 2 * c);
+};
+/** A point on a line along {@code axis} (0 forward, 1 sideways, 2 up), as a position */
+function along(axis, v) {
+    return axis === 1 ? [v, 0, 0] : axis === 2 ? [0, v, 0] : [0, 0, v];
+}
+/** The turn that faces something going in the direction (x, z): 0 is facing forward (+z) */
+const heading = (x, z) => Math.atan2(x, z);
+/** Where the model is at {@code t} seconds, blocks and radians; {@code options} are the move's settings (what is missing is the default) */
+function motionAt(kind, t, options = {}) {
+    const def = MOTION_DEFS.find(d => d.id === kind);
+    const o = (id) => { var _a, _b, _c; return (_c = (_a = options[id]) !== null && _a !== void 0 ? _a : (_b = def === null || def === void 0 ? void 0 : def.options.find(x => x.id === id)) === null || _b === void 0 ? void 0 : _b.value) !== null && _c !== void 0 ? _c : 0; };
     switch (kind) {
-        case 'walk':
-            // back and forth along z with a slow turn at each end: a triangle-ish wave keeps a steady speed between the ends
-            return { pos: [0, 0, 1.4 * Math.sin(t * 1.3)], yaw: 0 };
+        case 'walk': {
+            const a = t * o('pace');
+            const v = o('distance') * Math.sin(a);
+            const axis = o('axis');
+            let yaw = 0;
+            if (o('facing') >= 0.5) {
+                // the way it goes is the sign of its speed, and it turns round smoothly at the ends
+                const h = Math.tanh(6 * Math.cos(a));
+                yaw = axis === 1 ? h * Math.PI / 2 : (1 - h) / 2 * Math.PI;
+            }
+            return { pos: along(axis, v), yaw };
+        }
         case 'run': {
-            // a 4 second cycle: speed up for 1.5 s, coast for 1, stop hard, stand, then back to the start
-            const c = t % 4;
+            // speed up for 3/8 of the cycle, coast for a quarter, stop hard, stand, then back to the start
+            const cycle = o('cycle');
+            const c = (t % cycle) * 4 / cycle;
             const d = c < 1.5 ? 1.6 * c * c : c < 2.5 ? 3.6 + 4.8 * (c - 1.5) : 8.4;
             const back = c > 3 ? (c - 3) * 8.4 : 0;
-            return { pos: [0, 0, (d - back) * 0.4], yaw: 0 };
+            return { pos: along(o('axis'), (d - back) * o('distance') / 8.4), yaw: 0 };
         }
         case 'turn':
-            return { pos: [0, 0, 0], yaw: 0.9 * Math.sin(t * 2.4) };
+            return { pos: [0, 0, 0], yaw: o('angle') * Math.PI / 180 * Math.sin(t * o('pace')) };
         case 'spin':
-            return { pos: [0, 0, 0], yaw: t * 3.2 };
+            return { pos: [0, 0, 0], yaw: t * o('rate') * (o('direction') < 0 ? -1 : 1) };
         case 'jump':
-            return { pos: [0, Math.max(0, 0.9 * Math.sin(t * 5)), 0], yaw: 0 };
+            return { pos: [0, Math.max(0, o('height') * Math.sin(t * o('pace'))), t * o('drift')], yaw: 0 };
+        case 'hop':
+            return { pos: [0, o('height') * Math.abs(Math.sin(t * o('pace') / 2)), 0], yaw: 0 };
+        case 'crouch':
+            return { pos: [0, -o('depth') * (0.5 - 0.5 * Math.cos(t * o('pace'))), 0], yaw: 0 };
+        case 'shake':
+            return { pos: along(o('axis'), o('amount') * Math.sin(t * o('pace'))), yaw: 0 };
+        case 'circle': {
+            const a = t * o('pace');
+            const r = o('radius');
+            // round a circle that starts at the origin; the way it goes is the slope of the path
+            return { pos: [r * Math.sin(a), 0, r * (Math.cos(a) - 1)], yaw: o('facing') >= 0.5 ? heading(Math.cos(a), -Math.sin(a)) : 0 };
+        }
+        case 'eight': {
+            const a = t * o('pace');
+            const s = o('size');
+            return { pos: [s * Math.sin(a), 0, s * Math.sin(2 * a) / 2], yaw: o('facing') >= 0.5 ? heading(Math.cos(a), Math.cos(2 * a)) : 0 };
+        }
+        case 'stutter': {
+            const go = Math.max(0.05, o('travel'));
+            const hold = o('hold');
+            const c = t % (2 * (go + hold));
+            const s = c < go ? smooth(c / go) : c < go + hold ? 1 : c < 2 * go + hold ? 1 - smooth((c - go - hold) / go) : 0;
+            return { pos: along(o('axis'), o('distance') * s), yaw: 0 };
+        }
+        case 'knock': {
+            const c = t % o('every');
+            const rise = 0.08;
+            const s = c < rise ? smooth(c / rise) : Math.exp(-(c - rise) * 3 / Math.max(0.05, o('settle')));
+            return { pos: along(o('axis'), o('distance') * s), yaw: 0 };
+        }
+        case 'dance': {
+            const a = t * o('pace');
+            return { pos: [o('sway') * Math.sin(a / 2), o('bounce') * Math.abs(Math.sin(a)), 0], yaw: o('turn') * Math.PI / 180 * Math.sin(a / 2 + 1) };
+        }
         default:
             return { pos: [0, 0, 0], yaw: 0 };
     }
@@ -12578,9 +15312,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   PhysicsRig: () => (/* binding */ PhysicsRig),
 /* harmony export */   qaxisY: () => (/* reexport safe */ _math__WEBPACK_IMPORTED_MODULE_0__.qaxisY)
 /* harmony export */ });
-/* harmony import */ var _autoColliders__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./autoColliders */ "./ts/physics/autoColliders.ts");
+/* harmony import */ var _autoColliders__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./autoColliders */ "./ts/physics/autoColliders.ts");
 /* harmony import */ var _math__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./math */ "./ts/physics/math.ts");
 /* harmony import */ var _cloth__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./cloth */ "./ts/physics/cloth.ts");
+/* harmony import */ var _fleshRig__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./fleshRig */ "./ts/physics/fleshRig.ts");
 /* harmony import */ var _preview__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./preview */ "./ts/physics/preview.ts");
 /* harmony import */ var _solvers__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./solvers */ "./ts/physics/solvers.ts");
 /**
@@ -12589,6 +15324,7 @@ __webpack_require__.r(__webpack_exports__);
  * (its pivot, its world orientation, its local rotation) as the animation left it, and the rig answers with a new local rotation (and scale) for the bones it
  * drives. The Blockbench tab feeds it three.js matrices; the tests feed it a hand-built skeleton. No Blockbench globals
  */
+
 
 
 
@@ -12727,17 +15463,17 @@ class PhysicsRig {
                 points: [], orientation: [], animatedLocal: [], tipLocal: [], rest: [], parentOrientation: [0, 0, 0, 1], output: null,
             });
         }
-        for (const flesh of [false, true]) {
-            for (const [name, entry] of Object.entries((_g = (flesh ? doc.flesh : doc.cloth)) !== null && _g !== void 0 ? _g : {})) {
+        for (const flesh of [false]) {
+            for (const [name, entry] of Object.entries((_g = doc.cloth) !== null && _g !== void 0 ? _g : {})) {
                 const params = (0,_cloth__WEBPACK_IMPORTED_MODULE_3__.resolveCloth)(Object.assign({ bone: name }, (entry !== null && entry !== void 0 ? entry : {})), flesh);
                 const where = `${flesh ? 'flesh' : 'cloth'} "${name}"`;
                 if (!names.has(params.bone)) {
                     this.problems.push(`${where}: bone "${params.bone}" is not in the model`);
                     continue;
                 }
-                const own = meshes.filter(m => m.bone === params.bone);
+                const own = meshes.filter(m => m.bone === params.bone && !m.cube);
                 if (own.length === 0) {
-                    this.problems.push(`${where}: bone "${params.bone}" has no mesh (cloth and flesh are made from a mesh, not from cubes)`);
+                    this.problems.push(`${where}: bone "${params.bone}" has no mesh (cloth is made from a mesh, not from cubes)`);
                     continue;
                 }
                 own.forEach((input, index) => {
@@ -12761,7 +15497,7 @@ class PhysicsRig {
                             this.problems.push(`${where}: carries bone "${boneName}", which is not in the model`);
                             continue;
                         }
-                        for (const other of meshes.filter(m => m.bone === boneName))
+                        for (const other of meshes.filter(m => m.bone === boneName && !m.cube))
                             carried.push({ input: other, fit: (0,_cloth__WEBPACK_IMPORTED_MODULE_3__.fitParticles)(welded.rest, other.rest) });
                     }
                     this.cloths.push({
@@ -12771,6 +15507,9 @@ class PhysicsRig {
                 });
             }
         }
+        // flesh: a cage fitted to the mesh on each bone, that every vertex follows
+        this.fleshRig = new _fleshRig__WEBPACK_IMPORTED_MODULE_4__.FleshRig(names, this.parents, doc, meshes);
+        this.problems.push(...this.fleshRig.problems);
         for (const c of Array.isArray(doc.colliders) ? doc.colliders : []) {
             if (c && names.has(c.bone) && ['sphere', 'capsule', 'box'].includes(c.shape)) {
                 this.authored.push(Object.assign({ bone: c.bone, shape: c.shape, a: ((_j = (_h = c.center) !== null && _h !== void 0 ? _h : c.from) !== null && _j !== void 0 ? _j : [0, 0, 0]), b: ((_l = (_k = c.size) !== null && _k !== void 0 ? _k : c.to) !== null && _l !== void 0 ? _l : [0, 0, 0]), radius: typeof c.radius === 'number' ? c.radius : 0, layer: typeof c.layer === 'string' ? c.layer : 'body' }, (c.shape === 'box' && Array.isArray(c.rotation) ? { rotation: c.rotation } : {})));
@@ -12781,13 +15520,13 @@ class PhysicsRig {
         const auto = doc.autoColliders;
         const options = typeof auto === 'object' && auto !== null
             ? {
-                maxCubes: typeof auto.maxCubes === 'number' ? auto.maxCubes : _autoColliders__WEBPACK_IMPORTED_MODULE_4__.DEFAULT_AUTO.maxCubes,
+                maxCubes: typeof auto.maxCubes === 'number' ? auto.maxCubes : _autoColliders__WEBPACK_IMPORTED_MODULE_5__.DEFAULT_AUTO.maxCubes,
                 exclude: Array.isArray(auto.exclude) ? auto.exclude.map(String) : [],
-                layer: typeof auto.layer === 'string' ? auto.layer : _autoColliders__WEBPACK_IMPORTED_MODULE_4__.DEFAULT_AUTO.layer,
-                maxShapes: typeof auto.maxShapes === 'number' ? auto.maxShapes : _autoColliders__WEBPACK_IMPORTED_MODULE_4__.DEFAULT_AUTO.maxShapes,
+                layer: typeof auto.layer === 'string' ? auto.layer : _autoColliders__WEBPACK_IMPORTED_MODULE_5__.DEFAULT_AUTO.layer,
+                maxShapes: typeof auto.maxShapes === 'number' ? auto.maxShapes : _autoColliders__WEBPACK_IMPORTED_MODULE_5__.DEFAULT_AUTO.maxShapes,
                 modes: typeof auto.bones === 'object' && auto.bones !== null ? auto.bones : {},
             }
-            : _autoColliders__WEBPACK_IMPORTED_MODULE_4__.DEFAULT_AUTO;
+            : _autoColliders__WEBPACK_IMPORTED_MODULE_5__.DEFAULT_AUTO;
         const forced = typeof auto === 'boolean' ? auto : typeof auto === 'object' && auto !== null && typeof auto.enabled === 'boolean' ? auto.enabled : null;
         // made whenever a part collides with the body, except on bones that have shapes of their own (the game's rule)
         if (forced !== null && forced !== void 0 ? forced : wantsBody)
@@ -12795,7 +15534,7 @@ class PhysicsRig {
     }
     get springCount() { return this.springs.length; }
     get chainCount() { return this.chains.length; }
-    get clothCount() { return this.cloths.length; }
+    get clothCount() { return this.cloths.length + this.fleshRig.count; }
     get colliderCount() { return this.authored.length + this.auto.length; }
     /** The shapes made from the model, for drawing them apart from the authored ones */
     madeColliders() {
@@ -12819,6 +15558,7 @@ class PhysicsRig {
         }
         for (const c of this.cloths)
             c.state.initialised = false;
+        this.fleshRig.reset();
         this.kinematics.reset();
         this.last = null;
         this.history = [];
@@ -12849,6 +15589,7 @@ class PhysicsRig {
                 for (let a = 0; a < 3; a++)
                     chain.state.prev[k][a] -= v[a] * _solvers__WEBPACK_IMPORTED_MODULE_2__.STEP;
         }
+        this.fleshRig.impulse(name, v);
         for (const c of this.cloths) {
             if (c.bone !== name || !c.state.initialised)
                 continue;
@@ -12999,9 +15740,9 @@ class PhysicsRig {
         const f = this.filters.get(part);
         if (!f)
             return true;
-        if (f.ignore.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_4__.matches)(p, bone)))
+        if (f.ignore.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.matches)(p, bone)))
             return false;
-        return f.only.length === 0 || f.only.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_4__.matches)(p, bone));
+        return f.only.length === 0 || f.only.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.matches)(p, bone));
     }
     /** The spring bone or chain that {@code bone} is part of: its name, its bones and the layers it collides with, or null */
     partOf(bone) {
@@ -13011,6 +15752,9 @@ class PhysicsRig {
         const chain = this.chains.find(c => c.bones.includes(bone));
         if (chain)
             return { name: chain.name, bones: chain.bones, layers: chain.settings.collidesWith };
+        const flesh = this.fleshRig.partOf(bone);
+        if (flesh)
+            return flesh;
         const soft = this.cloths.find(c => c.bone === bone);
         return soft ? { name: soft.name.split('#')[0], bones: [soft.bone], layers: soft.params.collidesWith } : null;
     }
@@ -13022,7 +15766,10 @@ class PhysicsRig {
         const part = this.partOf(bone);
         if (!part || !part.layers.includes(spec.layer))
             return false;
-        if (generated && part.bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_4__.isRelated)(spec.bone, b, this.parents)))
+        // a flesh rests against the body of the bones that do not press it
+        if (part.presses && spec.layer === 'body' && !part.presses.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.matches)(p, spec.bone)))
+            return false;
+        if (generated && part.bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.isRelated)(spec.bone, b, this.parents)))
             return false;
         return this.allows(part.name, spec.bone);
     }
@@ -13035,12 +15782,36 @@ class PhysicsRig {
         const look = (spec, generated) => {
             if (!part.layers.includes(spec.layer) || out.includes(spec.bone))
                 return;
-            if (generated && part.bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_4__.isRelated)(spec.bone, b, this.parents)))
+            if (part.presses && spec.layer === 'body' && !part.presses.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.matches)(p, spec.bone)))
+                return;
+            if (generated && part.bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.isRelated)(spec.bone, b, this.parents)))
                 return;
             out.push(spec.bone);
         };
         this.authored.forEach(s => look(s, false));
         this.auto.forEach(s => look(s, true));
+        return out;
+    }
+    /**
+     * The shapes that press into a flesh, in the world: the model's own shapes on the bones its {@code presses} list names (an arm, a hand), shapes of the layers it
+     * is pressed by (other models, players), and the floor and test shapes when blocks press it. Its own bones never do, and its allow and deny lists are kept
+     */
+    pressersFor(name, params) {
+        const out = [];
+        const layers = params.collidesWith;
+        for (const { spec, shape } of this.placed) {
+            if (params.bones.some(b => b === spec.bone || (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.isRelated)(spec.bone, b, this.parents)) || !this.allows(name, spec.bone))
+                continue;
+            const pressing = spec.layer === 'body' ? layers.includes('body') && params.presses.some(p => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.matches)(p, spec.bone)) : layers.includes(spec.layer);
+            if (pressing)
+                out.push(shape);
+        }
+        if (layers.includes('world')) {
+            const floor = this.floorShape();
+            if (floor)
+                out.push(floor);
+            out.push(...this.props);
+        }
         return out;
     }
     shapesFor(part, bones, layers, restPoints, radius) {
@@ -13049,7 +15820,7 @@ class PhysicsRig {
             if (!layers.includes(spec.layer) || !this.allows(part, spec.bone))
                 continue;
             if (shape.generated) {
-                if (bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_4__.isRelated)(spec.bone, b, this.parents)))
+                if (bones.some(b => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_5__.isRelated)(spec.bone, b, this.parents)))
                     continue;
                 const probe = [0, 0, 0];
                 let resting = false;
@@ -13203,6 +15974,7 @@ class PhysicsRig {
     }
     // ---------------- cloth and flesh ----------------
     prepareCloth() {
+        this.fleshRig.prepare(this.clothAnimated);
         for (const c of this.cloths) {
             const now = this.clothAnimated.get(c.input.key);
             c.animNow = now ? c.vertexOfParticle.map(v => now[v]) : [];
@@ -13211,6 +15983,7 @@ class PhysicsRig {
     stepCloth(stepPos, stepYaw, entityDelta) {
         const turn = (0,_math__WEBPACK_IMPORTED_MODULE_0__.qaxisY)(stepYaw - this.entity.yaw);
         const place = (p) => (0,_math__WEBPACK_IMPORTED_MODULE_0__.add)(stepPos, (0,_math__WEBPACK_IMPORTED_MODULE_0__.qrotate)(turn, (0,_math__WEBPACK_IMPORTED_MODULE_0__.sub)(p, this.entity.pos)));
+        this.fleshRig.step(stepPos, place, bone => { var _a, _b; return (_b = (_a = this.frames.get(bone)) === null || _a === void 0 ? void 0 : _a.origin) !== null && _b !== void 0 ? _b : null; }, 1, (name, params) => this.pressersFor(name, params));
         for (const c of this.cloths) {
             if (c.animNow.length === 0)
                 continue;
@@ -13234,6 +16007,13 @@ class PhysicsRig {
      * one, or has not been simulated yet. For a carried mesh: the animated vertices moved by the one rigid motion of the particles around it
      */
     clothVertices(key) {
+        const animated = this.clothAnimated.get(key);
+        if (animated) {
+            const turn = (0,_math__WEBPACK_IMPORTED_MODULE_0__.qaxisY)(this.entity.yaw - this.stepYaw);
+            const flesh = this.fleshRig.vertices(key, animated, d => (this.stepKnown ? (0,_math__WEBPACK_IMPORTED_MODULE_0__.qrotate)(turn, d) : d));
+            if (flesh)
+                return flesh;
+        }
         for (const c of this.cloths) {
             if (!c.state.initialised)
                 continue;
@@ -13250,21 +16030,22 @@ class PhysicsRig {
     }
     /** Which input meshes are simulated or carried (their keys), for hiding the originals while the preview runs */
     clothKeys() {
-        return this.cloths.flatMap(c => [c.input.key, ...c.carried.map(k => k.input.key)]);
+        return [...this.cloths.flatMap(c => [c.input.key, ...c.carried.map(k => k.input.key)]), ...this.fleshRig.keys()];
     }
     /** A line per cloth or flesh for the panel: how many particles, and how far the worst edge has stretched */
     clothReport() {
-        return this.cloths.map(c => {
-            let worst = 0;
-            if (c.state.initialised) {
-                for (let e = 0; e < c.topology.edgeA.length; e++) {
-                    const r = c.topology.edgeRest[e];
-                    if (r > 1e-9)
-                        worst = Math.max(worst, Math.abs(Math.hypot(...((0,_math__WEBPACK_IMPORTED_MODULE_0__.sub)(c.state.x[c.topology.edgeA[e]], c.state.x[c.topology.edgeB[e]]))) - r) / r);
+        const flesh = this.fleshRig.report().map(f => ({ name: f.name, flesh: true, particles: f.particles, worstEdge: f.swing }));
+        return [...flesh, ...this.cloths.map(c => {
+                let worst = 0;
+                if (c.state.initialised) {
+                    for (let e = 0; e < c.topology.edgeA.length; e++) {
+                        const r = c.topology.edgeRest[e];
+                        if (r > 1e-9)
+                            worst = Math.max(worst, Math.abs(Math.hypot(...((0,_math__WEBPACK_IMPORTED_MODULE_0__.sub)(c.state.x[c.topology.edgeA[e]], c.state.x[c.topology.edgeB[e]]))) - r) / r);
+                    }
                 }
-            }
-            return { name: c.name, flesh: c.flesh, particles: c.welded.rest.length, worstEdge: worst };
-        });
+                return { name: c.name, flesh: c.flesh, particles: c.welded.rest.length, worstEdge: worst };
+            })];
     }
     // ---------------- output ----------------
     output() {
@@ -13673,6 +16454,903 @@ function chainStep(st, p, h, anim, rest, entityDelta, colliders) {
 
 /***/ }),
 
+/***/ "./ts/physicsComponents.ts":
+/*!*********************************!*\
+  !*** ./ts/physicsComponents.ts ***!
+  \*********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   WINDOWS: () => (/* binding */ WINDOWS),
+/* harmony export */   windowComponent: () => (/* binding */ windowComponent)
+/* harmony export */ });
+/* harmony import */ var _physicsPanels__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./physicsPanels */ "./ts/physicsPanels.ts");
+/* harmony import */ var _physics_motion__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./physics/motion */ "./ts/physics/motion.ts");
+/* harmony import */ var _physics_edit__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./physics/edit */ "./ts/physics/edit.ts");
+/**
+ * What the windows of the Physics tab are made of: the small components (a section, a slider, a tick box, joined buttons, a list of bones), the values every window
+ * can compute from the state, and the methods that pass what the user does to the session. Each window is one component built from these around its own template.
+ * The state ({@code ui}) is shared, so all of the windows show the same thing
+ */
+
+
+
+const TEMPLATES = { simulate: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.SIMULATE_TEMPLATE, bones: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.BONES_TEMPLATE, properties: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.PROPERTIES_TEMPLATE, shapes: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.SHAPES_TEMPLATE, objects: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.OBJECTS_TEMPLATE, json: _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.JSON_TEMPLATE };
+const COMPONENTS = {
+    /** A collapsible section: a header that folds its body, with a line saying what it is for */
+    'phys-sec': {
+        props: ['title', 'open', 'badge', 'icon', 'desc', 'sub'],
+        template: `<div class="ph-sec" :class="{ sub: sub !== undefined && sub !== false }">
+            <div class="ph-sec-head" @click="$emit('toggle')"><i class="material-icons">{{ open ? 'expand_more' : 'chevron_right' }}</i><i class="material-icons" v-if="icon">{{ icon }}</i>
+              <span class="ph-sec-title">{{ title }}</span><span class="ph-sec-badge" v-if="badge">{{ badge }}</span></div>
+            <div class="ph-sec-desc" v-if="open && desc">{{ desc }}</div>
+            <div class="ph-sec-body" v-if="open"><slot></slot></div></div>`,
+    },
+    /** A number with a slider and a box to type it in; its description under it when the descriptions are on */
+    'phys-slider': {
+        props: ['label', 'hint', 'help', 'min', 'max', 'step', 'value', 'unit', 'base'],
+        computed: {
+            /** Whether it is not at its default */
+            changed() {
+                const base = this.base;
+                return base !== undefined && base !== null && Math.abs(Number(this.value) - Number(base)) > (Number(this.step) || 0.01) / 2;
+            },
+        },
+        methods: {
+            shown(of) {
+                const v = Number(of !== undefined ? of : this.value);
+                const step = Number(this.step) || 0.01;
+                const places = Math.min(4, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));
+                return Number.isFinite(v) ? v.toFixed(places) : '';
+            },
+        },
+        template: `<div class="ph-slider" :title="hint">
+            <div class="ph-slider-top"><label>{{ label }}</label><input type="number" :step="step" :value="shown()" @change="$emit('input', Number($event.target.value))"><span class="ph-unit" v-if="unit">{{ unit }}</span>
+              <button class="ph-reset" :class="{ off: !changed }" :disabled="!changed" @click="$emit('input', base)" :title="changed ? 'Put it back to its default (' + shown(base) + ')' : 'It is at its default'"><i class="material-icons">undo</i></button></div>
+            <input type="range" :min="min" :max="max" :step="step" :value="value" @input="$emit('input', Number($event.target.value))">
+            <div class="ph-help" v-if="help && hint">{{ hint }}</div></div>`,
+    },
+    /** A tick box with its label, and what it does under it */
+    'phys-check': {
+        props: ['label', 'hint', 'help', 'value'],
+        template: `<label class="ph-check" :title="hint"><span class="ph-check-row"><input type="checkbox" :checked="value" @change="$emit('input', $event.target.checked)"><span>{{ label }}</span></span>
+            <div class="ph-help" v-if="help && hint">{{ hint }}</div></label>`,
+    },
+    /** One choice of a few, as joined buttons */
+    'phys-seg': {
+        props: ['options', 'value'],
+        template: `<div class="ph-seg"><button v-for="o in options" :key="o.id" :class="{ on: o.id === value }" :disabled="o.disabled" :title="o.title" @click="$emit('input', o.id)">
+            <i class="material-icons" v-if="o.icon">{{ o.icon }}</i>{{ o.label }}</button></div>`,
+    },
+    /** A list of bones as chips that can be taken off, and the one way bones are chosen everywhere: the button picks them in the view or in the Bones window, where the ones that cannot be picked are greyed out */
+    'phys-bones': {
+        props: ['items', 'active', 'all', 'limit'],
+        computed: {
+            shown() {
+                return this.items.slice(0, this.limit || 12);
+            },
+            more() {
+                return Math.max(0, this.items.length - (this.limit || 12));
+            },
+        },
+        template: `<div class="ph-bones-list">
+            <div class="ph-chips"><span class="ph-all" v-if="all">{{ all }}</span>
+              <template v-else><span class="ph-pick" v-for="b in shown" :key="b">{{ b }}<i class="material-icons" @click.stop="$emit('remove', b)" title="Take it off">close</i></span>
+              <span class="ph-hint" v-if="more">and {{ more }} more</span>
+              <span class="ph-hint" v-if="!items.length"><slot></slot></span></template></div>
+            <div class="ph-tools"><button class="ph-chip" :class="{ on: active }" @click="$emit('pick')" title="Click bones in the view or in the Bones window; the ones that cannot be picked here are greyed out"><i class="material-icons">touch_app</i>{{ active ? 'Done' : 'Pick bones' }}</button>
+              <slot name="tools"></slot></div></div>`,
+    },
+};
+/** One window's component: its template, the shared state, and what it can compute and do */
+function windowComponent(id, ui, session, openPhysicsJson) {
+    return {
+        template: TEMPLATES[id],
+        data() {
+            return { ui };
+        },
+        computed: {
+            kindOptions() {
+                return _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.KIND_OPTIONS.map(o => (Object.assign(Object.assign({}, o), { disabled: (o.id === 'cloth' && !ui.hasMesh && ui.kind !== 'cloth') || (o.id === 'flesh' && !ui.hasShape && ui.kind !== 'flesh'), title: o.id === 'cloth' && !ui.hasMesh && ui.kind !== 'cloth' ? 'This bone has no mesh. Cloth is made from the vertices of a mesh, not from cubes.'
+                        : o.id === 'flesh' && !ui.hasShape && ui.kind !== 'flesh' ? 'This bone has no mesh or cube, and none of the bones under it have, to make flesh from.' : o.title })));
+            },
+            kindHelp() {
+                return _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.KIND_HELP[ui.kind];
+            },
+            /** The ready-made looks of the picked kind */
+            looks() {
+                if (ui.kind === 'flesh')
+                    return ui.fleshLooks;
+                if (ui.kind === 'cloth')
+                    return ui.softLooks.filter((l) => l.kind === 'cloth');
+                return ui.looks.filter((l) => l.kind === ui.kind);
+            },
+            groups() {
+                const all = ui.kind === 'spring' ? _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.SPRING_GROUPS : ui.kind === 'chain' ? _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.CHAIN_GROUPS : ui.kind === 'cloth' ? _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.CLOTH_GROUPS : ui.kind === 'flesh' ? _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.FLESH_GROUPS : [];
+                return all.filter(g => g.when !== 'pair' || ui.flesh.bones.length > 1);
+            },
+            earlyGroups() {
+                return this.groups.filter((g) => !g.late);
+            },
+            lateGroups() {
+                return this.groups.filter((g) => g.late);
+            },
+            /** The controls of the picked part, whatever its kind */
+            model() {
+                return ui.kind === 'flesh' ? ui.flesh : ui.kind === 'cloth' ? ui.soft : ui.controls;
+            },
+            /** The other bone of the picked flesh's pair, or none */
+            partner() {
+                var _a;
+                return (_a = ui.flesh.bones.find((b) => b !== ui.selected)) !== null && _a !== void 0 ? _a : '';
+            },
+            /** The three collision ticks, as a label and what it means */
+            /** The default of every number of the picked part: those of its look, the ones to put a slider back to */
+            defaults() {
+                if (ui.kind === 'flesh')
+                    return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_1__.fleshControls)({ flesh: { x: { bone: 'x', preset: ui.flesh.preset } } }, 'x');
+                if (ui.kind === 'cloth')
+                    return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_1__.softControls)({}, '', 'cloth');
+                return ui.kind === 'chain' ? _physics_edit__WEBPACK_IMPORTED_MODULE_1__.CHAIN_DEFAULTS : _physics_edit__WEBPACK_IMPORTED_MODULE_1__.SPRING_DEFAULTS;
+            },
+            /** The bones it reacts to, as the list shows them: a line when it is all of them */
+            collideAll() {
+                const n = ui.candidates.length;
+                return n > 0 && ui.candidates.every((b) => session.isTicked(b)) ? `Every bone with a shape (${n})` : '';
+            },
+            collideItems() {
+                return ui.candidates.filter((b) => session.isTicked(b));
+            },
+            collideLabels() {
+                if (ui.kind === 'flesh') {
+                    return [
+                        ['Rests on its own body', 'The rest of the model is solid for it, except the bones named in Pressed by.'],
+                        ['Is pressed by the floor and test objects', 'They push the flesh in; what they press out of shows as it swelling elsewhere.'],
+                        ['Is pressed by other models and players', 'Only in the game: not drawn here.'],
+                    ];
+                }
+                return [
+                    ['Bumps into its own body', 'It cannot pass through the shapes of the rest of the model.'],
+                    ['Bumps into the floor and test objects', 'Blocks in the game, and the floor and the test objects here.'],
+                    ['Bumps into other models and players', 'Only in the game: not drawn here.'],
+                ];
+            },
+            pivotHelp() {
+                return ui.flesh.pivotMode === 'bone' ? "The swing turns about the bone's own pivot, where you put the joint."
+                    : ui.flesh.pivotMode === 'auto' ? 'The swing turns about the base of the fitted cage.' : "The swing turns about this point, in the bone's space, in blocks.";
+            },
+            nestedOptions() { return [{ id: 'rigid', label: 'Ride on it' }, { id: 'soft', label: 'Are soft too' }]; },
+            pivotOptions() { return [{ id: 'bone', label: 'The bone' }, { id: 'auto', label: 'Auto' }, { id: 'custom', label: 'A point' }]; },
+            autoOptions() {
+                return [{ id: 'auto', label: 'Auto', title: 'By the rules: a box per cube for a few cubes, one simple shape for many' }, { id: 'exact', label: 'Exact', title: 'A box around every cube' },
+                    { id: 'simple', label: 'Simple', title: 'One capsule or box around the whole bone' }, { id: 'off', label: 'None', title: 'No shape for this bone' }];
+            },
+            axisOptions() { return [{ id: 'x', label: 'X', title: 'Left and right' }, { id: 'y', label: 'Y', title: 'Up and down' }, { id: 'z', label: 'Z', title: 'Forward and back' }]; },
+            shapeOptions() { return [{ id: 'sphere', label: 'Sphere' }, { id: 'capsule', label: 'Capsule' }, { id: 'box', label: 'Box' }]; },
+            camOptions() {
+                return [{ id: 'off', label: 'Free', icon: 'videocam_off', title: 'The camera stays where you put it' }, { id: 'model', label: 'Model', icon: 'person', title: 'Hold the camera on the model' },
+                    { id: 'bone', label: 'Bone', icon: 'adjust', title: 'Hold the camera on the picked bone' }];
+            },
+            motionDef() {
+                var _a;
+                return (_a = _physics_motion__WEBPACK_IMPORTED_MODULE_2__.MOTION_DEFS.find(d => d.id === ui.motion)) !== null && _a !== void 0 ? _a : _physics_motion__WEBPACK_IMPORTED_MODULE_2__.MOTION_DEFS[0];
+            },
+            axes() { return ['auto', '+x', '-x', '+y', '-y', '+z', '-z']; },
+            /** The test object picked, or null */
+            object() {
+                var _a;
+                return (_a = ui.props.find((p) => p.id === ui.selectedProp)) !== null && _a !== void 0 ? _a : null;
+            },
+            /** The bones shown: all whose parents are open, or every match while searching or listing only the bones with physics */
+            visibleTree() {
+                const q = ui.query.trim().toLowerCase();
+                if (q || ui.onlyPhysics)
+                    return ui.tree.filter((n) => (!q || n.name.toLowerCase().includes(q)) && (!ui.onlyPhysics || n.kind !== 'none'));
+                const byName = new Map(ui.tree.map((n) => [n.name, n]));
+                return ui.tree.filter((n) => {
+                    var _a, _b;
+                    for (let p = n.parent; p; p = (_b = (_a = byName.get(p)) === null || _a === void 0 ? void 0 : _a.parent) !== null && _b !== void 0 ? _b : null)
+                        if (!ui.open[p])
+                            return false;
+                    return true;
+                });
+            },
+        },
+        methods: {
+            camMode(mode) { session.setCamMode(mode); },
+            setMotion(id, value) { this.$set(ui.motionOpts[ui.motion], id, value); },
+            resetMotion() { ui.motionOpts = Object.assign(Object.assign({}, ui.motionOpts), { [ui.motion]: (0,_physics_motion__WEBPACK_IMPORTED_MODULE_2__.defaultMotionOptions)()[ui.motion] }); },
+            toggle() { if (ui.running)
+                session.stop();
+            else
+                session.start(); },
+            reset() { session.resetSim(); },
+            poke() { session.poke(); },
+            undo() { session.undo(); },
+            redo() { session.redo(); },
+            groupOpen(g) { var _a; return (_a = ui.groups[`${ui.kind}:${g.id}`]) !== null && _a !== void 0 ? _a : !!g.open; },
+            toggleGroup(g) { this.$set(ui.groups, `${ui.kind}:${g.id}`, !this.groupOpen(g)); },
+            kindIcon(kind) { var _a; return (_a = _physicsPanels__WEBPACK_IMPORTED_MODULE_0__.KIND_ICONS[kind]) !== null && _a !== void 0 ? _a : ''; },
+            // bones
+            pick(name, event) {
+                if (ui.picking)
+                    session.pickRow(name);
+                else
+                    session.pick(name, event);
+            },
+            // the state of a row of the Bones window while bones are picked for a list
+            offRow(name) { return !!ui.picking && !ui.picking.valid.includes(name); },
+            offReason(name) { return ui.picking && !ui.picking.valid.includes(name) ? `${name} ${session.whyNot(ui.picking.kind, name)}` : ''; },
+            listedRow(name) { return !!ui.picking && session.pickedList().includes(name); },
+            togglePicking(kind) {
+                if (ui.picking && ui.picking.kind === kind)
+                    session.stopPicking();
+                else
+                    session.startPicking(kind);
+            },
+            untick(bone) { session.tick(bone, false); },
+            fold(n) { ui.open = Object.assign(Object.assign({}, ui.open), { [n.name]: !ui.open[n.name] }); },
+            expandAll(open) { session.expandAll(open); },
+            pickPhysics() { session.pickPhysics(); },
+            pickNone() { session.pickNone(); },
+            // properties
+            kind(k) { session.setKind(k); },
+            look(id) { session.applyAnyLook(id); },
+            lookOn(id) { return ui.kind === 'flesh' && ui.flesh.preset === id; },
+            setField(key, value) { session.setField(key, value); },
+            centre(axis, value) { session.setCentre(axis, value); },
+            zone() { session.zoneFromMesh(); },
+            carryOn(bone, on) { session.toggleCarry(bone, on); },
+            pairWith(bone) { session.setFleshPartner(bone); },
+            nestedChoice(id) { session.setFleshPatch({ nestedSoft: id === 'soft' }); },
+            pivotChoice(id) { session.setFleshPatch({ pivotMode: id }); },
+            pivotAt(axis, value) {
+                const pivot = [...ui.flesh.pivot];
+                pivot[axis] = value;
+                session.setFleshPatch({ pivot });
+            },
+            axisChoice(which, value) { session.setFleshPatch({ [which]: value }); },
+            pressesChoice(text) { session.setFleshPatch({ presses: text.split(/[\s,]+/).filter(s => s.length > 0) }); },
+            startPicking(kind) { session.startPicking(kind); },
+            stopPicking() { session.stopPicking(); },
+            setCollide(how) { session.setCollide(how); },
+            isTicked(bone) { return session.isTicked(bone); },
+            tick(bone, event) { session.tick(bone, event.target.checked); },
+            limitOn(axis, on) { session.toggleLimit(axis, on); },
+            setLimit(axis, end, value) { session.setLimit(axis, end, value); },
+            redraw() { session.drawOverlay(); },
+            // shapes
+            auto(value) { session.setAuto(value ? null : false); },
+            setMode(m) { session.setMode(m); },
+            shape(s) { session.addShape(s); },
+            selectShape(index) { session.selectShape(index); },
+            shapeKind(k) { session.setShapeKind(k); },
+            val(key, axis, value) { session.setShapeValue(key, axis, value); },
+            fitShape() { session.fitShape(); },
+            duplicateShape() { session.duplicateShape(); },
+            deleteShape() { session.deleteShape(); },
+            // test objects
+            prop(kind) { session.addProp(kind); },
+            propsChanged() { session.syncProps(); session.keepGizmo(); },
+            refreshProps() { session.refreshProps(); },
+            dupProp(id) { session.duplicateProp(id); },
+            dropProp(id) { session.removeProp(id); },
+            clearProps() { session.clearProps(); },
+            selectProp(id) { session.selectProp(ui.selectedProp === id ? null : id); },
+            propName(p) {
+                const label = p.kind === 'sphere' ? 'Ball' : p.kind === 'box' ? 'Block' : p.kind === 'capsule' ? 'Pole' : 'Wall';
+                const same = ui.props.filter((x) => x.kind === p.kind);
+                return same.length > 1 ? `${label} ${same.indexOf(p) + 1}` : label;
+            },
+            propIcon(p) { return p.kind === 'sphere' ? 'circle' : p.kind === 'box' ? 'crop_square' : p.kind === 'capsule' ? 'straighten' : 'view_column'; },
+            // json
+            jsonInput(text) { session.editJson(text); },
+            jsonFocus(on) { session.jsonFocus(on); },
+            jsonFormat() { session.formatJson(); },
+            jsonRevert() { session.revertJson(); },
+            jsonFill() { session.fillJson(); },
+            jsonTab(event) {
+                const area = event.target;
+                const from = area.selectionStart;
+                area.setRangeText('  ', from, area.selectionEnd, 'end');
+                session.editJson(area.value);
+            },
+            openJson() { openPhysicsJson === null || openPhysicsJson === void 0 ? void 0 : openPhysicsJson(); },
+        },
+        components: COMPONENTS,
+    };
+}
+/** The windows, with where each docks until the user moves it */
+const WINDOWS = [
+    { id: 'simulate', panel: 'strut_physics_panel', name: 'Physics', icon: 'play_circle', position: { slot: 'right_bar', height: 330 } },
+    { id: 'bones', panel: 'strut_physics_bones', name: 'Physics: Bones', icon: 'account_tree', position: { slot: 'left_bar', height: 420 } },
+    { id: 'properties', panel: 'strut_physics_properties', name: 'Physics: Properties', icon: 'tune', position: { slot: 'right_bar', height: 620 } },
+    { id: 'shapes', panel: 'strut_physics_shapes', name: 'Physics: Shapes', icon: 'category', position: { slot: 'right_bar', height: 360, folded: true } },
+    { id: 'objects', panel: 'strut_physics_objects', name: 'Physics: Test Objects', icon: 'sports_baseball', position: { slot: 'left_bar', height: 360 } },
+    { id: 'json', panel: 'strut_physics_json', name: 'Physics: JSON', icon: 'code', position: { slot: 'bottom', height: 240 } },
+];
+
+
+/***/ }),
+
+/***/ "./ts/physicsPanels.ts":
+/*!*****************************!*\
+  !*** ./ts/physicsPanels.ts ***!
+  \*****************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   BONES_TEMPLATE: () => (/* binding */ BONES_TEMPLATE),
+/* harmony export */   CHAIN_GROUPS: () => (/* binding */ CHAIN_GROUPS),
+/* harmony export */   CLOTH_GROUPS: () => (/* binding */ CLOTH_GROUPS),
+/* harmony export */   CSS: () => (/* binding */ CSS),
+/* harmony export */   FLESH_GROUPS: () => (/* binding */ FLESH_GROUPS),
+/* harmony export */   JSON_TEMPLATE: () => (/* binding */ JSON_TEMPLATE),
+/* harmony export */   KIND_HELP: () => (/* binding */ KIND_HELP),
+/* harmony export */   KIND_ICONS: () => (/* binding */ KIND_ICONS),
+/* harmony export */   KIND_OPTIONS: () => (/* binding */ KIND_OPTIONS),
+/* harmony export */   OBJECTS_TEMPLATE: () => (/* binding */ OBJECTS_TEMPLATE),
+/* harmony export */   PROPERTIES_TEMPLATE: () => (/* binding */ PROPERTIES_TEMPLATE),
+/* harmony export */   SHAPES_TEMPLATE: () => (/* binding */ SHAPES_TEMPLATE),
+/* harmony export */   SIMULATE_TEMPLATE: () => (/* binding */ SIMULATE_TEMPLATE),
+/* harmony export */   SPRING_GROUPS: () => (/* binding */ SPRING_GROUPS)
+/* harmony export */ });
+const FEEL_SPRING = [
+    { key: 'stiffness', label: 'Stiffness', min: 0, max: 1, step: 0.01, hint: 'How hard it pulls back to where the animation puts it.' },
+    { key: 'bounce', label: 'Bounciness', min: 0, max: 1, step: 0.01, hint: 'How long it keeps wobbling.' },
+    { key: 'weight', label: 'Amount', min: 0, max: 1, step: 0.01, hint: 'How much of the physics shows. 0 is the animation alone.' },
+    { key: 'inertia', label: 'Lag', min: 0, max: 1, step: 0.01, hint: 'How much it trails behind when the model moves or turns.' },
+];
+const SPRING_GROUPS = [
+    { id: 'feel', title: 'Feel', icon: 'tune', desc: 'How stiff, bouncy and laggy it is.', open: true, sliders: FEEL_SPRING },
+    {
+        id: 'detail', title: 'Detail', icon: 'straighten', desc: 'The size of the swinging mass and how gravity acts on it.', sliders: [
+            { key: 'gravity', label: 'Gravity', min: 0, max: 15, step: 0.1, hint: '0 for jiggle, about 10 for hair.' },
+            { key: 'length', label: 'Reach', min: 0.02, max: 1.2, step: 0.01, hint: 'Distance from the pivot to the swinging mass (blocks).' },
+            { key: 'radius', label: 'Thickness', min: 0, max: 0.5, step: 0.01, hint: 'Its size when it bumps into things (blocks).' },
+            { key: 'squish', label: 'Squish', min: 0, max: 1, step: 0.01, hint: 'How much it flattens when pressed.' },
+        ],
+    },
+];
+const CHAIN_GROUPS = [
+    { id: 'feel', title: 'Feel', icon: 'tune', desc: 'How stiff, bouncy and laggy it is.', open: true, sliders: FEEL_SPRING },
+    {
+        id: 'detail', title: 'Detail', icon: 'straighten', desc: 'How far it reaches and how it hangs.', sliders: [
+            { key: 'gravity', label: 'Gravity', min: 0, max: 15, step: 0.1, hint: '0 for jiggle, about 10 for hair.' },
+            { key: 'length', label: 'Reach', min: 0.02, max: 1.2, step: 0.01, hint: 'How far the last bone reaches (blocks).' },
+            { key: 'radius', label: 'Thickness', min: 0, max: 0.5, step: 0.01, hint: 'Its size when it bumps into things (blocks).' },
+            { key: 'friction', label: 'Grip', min: 0, max: 1, step: 0.01, hint: 'How much it grips what it lies on.' },
+        ],
+    },
+];
+const CLOTH_GROUPS = [
+    {
+        id: 'feel', title: 'Feel', icon: 'tune', desc: 'How the cloth stretches, folds and is held.', open: true, sliders: [
+            { key: 'stiffness', label: 'Stretch', min: 0, max: 1, step: 0.01, hint: 'How firmly each edge keeps its length. 1 does not stretch at all.' },
+            { key: 'bend', label: 'Fold', min: 0, max: 1, step: 0.01, hint: 'How much a fold resists: 0 is silk, 1 is card.' },
+            { key: 'anchor', label: 'Pull back', min: 0, max: 30, step: 0.5, hint: 'How firmly it is pulled back to the animated shape, per second. 0 lets cloth hang free.' },
+            { key: 'weight', label: 'Amount', min: 0, max: 1, step: 0.01, hint: 'How much of the physics shows. 0 is the mesh as modelled.' },
+        ],
+    },
+    {
+        id: 'detail', title: 'Detail', icon: 'straighten', desc: 'Where it is sewn on, how it settles and how thick it is.', sliders: [
+            { key: 'pinHeight', label: 'Sewn on at top', min: 0, max: 1, step: 0.01, hint: 'The share of the mesh height, from the top, that is sewn to the bone.' },
+            { key: 'damping', label: 'Settling', min: 0, max: 8, step: 0.1, hint: 'How quickly it stops moving.' },
+            { key: 'inertia', label: 'Lag', min: 0, max: 1, step: 0.01, hint: 'How much it trails behind when the model moves or turns.' },
+            { key: 'gravity', label: 'Gravity', min: 0, max: 15, step: 0.1, hint: '9.8 for cloth.' },
+            { key: 'radius', label: 'Thickness', min: 0, max: 0.2, step: 0.005, hint: 'How thick it is when it bumps into things (blocks).' },
+        ],
+    },
+];
+const FLESH_GROUPS = [
+    {
+        id: 'feel', title: 'Feel', icon: 'tune', desc: 'How soft, firm and heavy it feels.', open: true, sliders: [
+            { key: 'softness', label: 'Softness', min: 0.1, max: 3, step: 0.05, hint: '1 is the look. More is softer and slower, less is firmer.' },
+            { key: 'firmness', label: 'Firmness', min: 0.2, max: 2, step: 0.05, hint: 'How fast it swings and settles: a scale on its frequency.' },
+            { key: 'meat', label: 'Meat', min: 0, max: 2, step: 0.05, hint: 'How heavy and fleshy it feels: damped more, sagging more, a dent fading slowly. 0 is bouncy like a balloon.' },
+            { key: 'weight', label: 'Amount', min: 0, max: 1, step: 0.01, hint: 'How much of the physics shows. 0 is the mesh as modelled.' },
+        ],
+    },
+    {
+        id: 'swing', title: 'Swing', icon: 'swap_horiz', desc: 'How far it moves and how it settles after the body moves.', open: true, sliders: [
+            { key: 'limit', label: 'Reach', min: 0, max: 0.4, step: 0.005, hint: 'The farthest the flesh moves from where the animation puts it, in blocks.' },
+            { key: 'inertia', label: 'Lag', min: 0, max: 3, step: 0.05, hint: 'How much it swings with the body moving and turning.' },
+            { key: 'lumpDamping', label: 'Swing settling', min: 0, max: 1, step: 0.01, hint: 'The swing of the whole: below 1 it wobbles back, 1 does not.' },
+            { key: 'nodeDamping', label: 'Jiggle settling', min: 0, max: 1, step: 0.01, hint: 'The free end lagging behind the rest: below 1 it wobbles.' },
+            { key: 'rigid', label: 'Turns about base', min: 0, max: 2, step: 0.05, hint: 'How much the swing turns about the base, like something hanging, rather than sliding.' },
+            { key: 'turn', label: 'Swings on turns', min: 0, max: 3, step: 0.05, hint: 'How strongly turning swings it.' },
+        ],
+    },
+    {
+        id: 'volume', title: 'Volume', icon: 'bubble_chart', desc: 'How it keeps its volume when stretched or pressed.', sliders: [
+            { key: 'volume', label: 'Keeps volume', min: 0, max: 1.5, step: 0.05, hint: 'Pulled down and out it lengthens and narrows, the volume kept.' },
+            { key: 'bulge', label: 'Swells out', min: 0, max: 2, step: 0.05, hint: 'How much of the volume pressed in swells out elsewhere.' },
+        ],
+    },
+    {
+        id: 'walk', title: 'Walking', icon: 'directions_walk', late: true, desc: 'What a walk does to it.', sliders: [
+            { key: 'rise', label: 'Bounce', min: 0, max: 0.3, step: 0.005, hint: 'How much a step bounces it, in blocks.' },
+            { key: 'sway', label: 'Side to side', min: 0, max: 1, step: 0.01, hint: 'How much a walk sways it from side to side, in blocks.' },
+        ],
+    },
+    {
+        id: 'pair', title: 'Pair', icon: 'compare_arrows', late: true, when: 'pair', desc: 'How the two press on each other.', sliders: [
+            { key: 'squeezeIn', label: 'Gives way', min: 0.01, max: 3, step: 0.01, hint: 'How quickly the two give way toward each other.' },
+            { key: 'squeezeOut', label: 'Comes back', min: 0.01, max: 12, step: 0.05, hint: 'How quickly they come back apart.' },
+            { key: 'squeezeStiffness', label: 'Pushes apart', min: 0, max: 8, step: 0.1, hint: 'How hard they push each other apart.' },
+            { key: 'rim', label: 'Bulge at rim', min: 0, max: 2, step: 0.05, hint: 'How much they bulge out where they meet.' },
+        ],
+    },
+    {
+        id: 'hold', title: 'How it is held', icon: 'anchor', late: true, desc: 'How firmly each part is held to the animation, from the base to the tip. Leave these unless the look is wrong.', sliders: [
+            { key: 'anchorFrom', label: 'Held from', min: 0, max: 1, step: 0.01, hint: 'Where, from the base to the tip, the nodes start to be free.' },
+            { key: 'anchorHold', label: 'Held to', min: 0, max: 1, step: 0.01, hint: 'How much of the way along they stay held.' },
+            { key: 'anchorFull', label: 'Free at', min: 0, max: 1, step: 0.01, hint: 'Where they are fully free.' },
+            { key: 'shapeSoftness', label: 'Pull to shape', min: 0.1, max: 3, step: 0.05, hint: 'How soft the pull back to the cage form is.' },
+            { key: 'shape', label: 'Shape strength', min: 0, max: 1, step: 0.01, hint: 'The pull back to the cage form.' },
+            { key: 'link', label: 'Link strength', min: 0, max: 1, step: 0.01, hint: 'How firmly neighbouring nodes keep their distance.' },
+            { key: 'gravity', label: 'Sag', min: -0.02, max: 0.02, step: 0.0005, hint: 'The sag each step.' },
+            { key: 'reach', label: 'Share of reach', min: 0, max: 1, step: 0.01, hint: 'The share of the reach the region uses.' },
+            { key: 'lumpShare', label: 'Lump share', min: 0, max: 1, step: 0.01, hint: 'The share of the inertia the whole region takes.' },
+            { key: 'sideStiffness', label: 'Side stiffness', min: 0.1, max: 6, step: 0.1, hint: 'How much stiffer it is sideways.' },
+            { key: 'stiffen', label: 'Stiffens', min: 0.05, max: 3, step: 0.05, hint: 'How soon a big swing stiffens.' },
+        ],
+    },
+    {
+        id: 'dressed', title: 'When dressed', icon: 'checkroom', late: true, desc: 'How it changes under clothes.', sliders: [
+            { key: 'dressedStiffness', label: 'Firmer by', min: 0.1, max: 4, step: 0.05, hint: 'How much firmer it is under clothes.' },
+            { key: 'dressedLimit', label: 'Travels', min: 0, max: 1, step: 0.01, hint: 'The share of its reach it keeps under clothes.' },
+            { key: 'dressedCouple', label: 'Moves together', min: 0, max: 1, step: 0.01, hint: 'How much a pair moves together under clothes.' },
+        ],
+    },
+];
+const KIND_OPTIONS = [
+    { id: 'none', label: 'None', icon: 'block', title: 'This bone just follows the animation' },
+    { id: 'spring', label: 'Spring', icon: 'vibration', title: 'One bone that jiggles: pouches, jowls, belly' },
+    { id: 'chain', label: 'Chain', icon: 'link', title: 'This bone and the bones under it swing like rope: hair, tails, ears' },
+    { id: 'cloth', label: 'Cloth', icon: 'checkroom', title: 'The vertices of this bone mesh hang and swing like cloth: a skirt, a cape' },
+    { id: 'flesh', label: 'Flesh', icon: 'bubble_chart', title: 'The mesh (or the cubes) of this bone is soft: it swings, lags, keeps its volume and is pressed in' },
+];
+const KIND_HELP = {
+    none: 'This bone only follows the animation. Pick a type to make it move on its own.',
+    spring: 'One bone that swings about its pivot and settles back: a pouch, a jowl, a belly.',
+    chain: 'This bone and the bones under it swing like a rope: hair, a tail, an ear.',
+    cloth: 'The vertices of this bone mesh are the cloth: the top is sewn on, the rest hangs and swings.',
+    flesh: 'A small cage is fitted to this bone and every vertex follows it. It swings as one lump, lags at its free end, keeps its volume and is pressed in by what touches it.',
+};
+const KIND_ICONS = { spring: 'vibration', chain: 'link', cloth: 'checkroom', flesh: 'bubble_chart', none: '' };
+// ---------------- the windows ----------------
+/** The banner shown in every window while bones are being picked in the view for a list */
+const PICK_BAR = `
+  <div class="ph-pickbar" v-if="ui.picking"><i class="material-icons">touch_app</i><span>{{ ui.picking.text }}</span><button class="ph-btn on" @click="stopPicking">Done</button></div>`;
+const SIMULATE_TEMPLATE = `
+<div class="ph ph-simulate">
+  <div class="ph-bar">
+    <button class="ph-play" :class="ui.running ? 'stop' : 'go'" @click="toggle" :title="ui.running ? 'Stop the simulation' : 'Run the physics on the model'"><i class="material-icons">{{ ui.running ? 'stop' : 'play_arrow' }}</i>{{ ui.running ? 'Stop' : 'Simulate' }}</button>
+    <button class="ph-icon" :disabled="!ui.running" @click="reset" title="Start the motion again from the beginning"><i class="material-icons">replay</i></button>
+    <button class="ph-icon" :disabled="!ui.running || !ui.selected" @click="poke" title="Kick the selected bone while it is simulating"><i class="material-icons">flash_on</i></button>
+    <span class="ph-gap"></span>
+    <button class="ph-icon" :class="{ on: ui.showColliders }" @click="ui.showColliders = !ui.showColliders; redraw()" :title="ui.showColliders ? 'Hide the collision shapes' : 'Show the collision shapes'"><i class="material-icons">{{ ui.showColliders ? 'visibility' : 'visibility_off' }}</i></button>
+    <button class="ph-icon" :class="{ on: ui.showDebug }" @click="ui.showDebug = !ui.showDebug; redraw()" :title="ui.showDebug ? 'Hide the lines of springs, chains and flesh' : 'Show the lines of springs, chains and flesh'"><i class="material-icons">timeline</i></button>
+    <button class="ph-icon" :disabled="!ui.canUndo" @click="undo" title="Undo the last change to the physics (Ctrl+Z)"><i class="material-icons">undo</i></button>
+    <button class="ph-icon" :disabled="!ui.canRedo" @click="redo" title="Redo (Ctrl+Y)"><i class="material-icons">redo</i></button>
+  </div>
+  <div class="ph-status" :class="{ on: ui.running }"><span class="ph-dot"></span>{{ ui.running ? 'Simulating. Change anything and watch it.' : 'Stopped. Press Simulate to see the physics.' }}</div>
+  <div class="ph-notice" v-if="ui.notice"><i class="material-icons">info</i><span>{{ ui.notice }}</span><button class="ph-x" @click="ui.notice = ''" title="Dismiss"><i class="material-icons">close</i></button></div>${PICK_BAR}
+  <div class="ph-group">
+    <div class="ph-group-title">Test motion</div>
+    <div class="ph-field"><label>Move</label><select v-model="ui.motion"><option v-for="m in ui.motions" :value="m.id">{{ m.label }}</option></select></div>
+    <div class="ph-hint" v-if="ui.help && motionDef.help">{{ motionDef.help }}</div>
+    <template v-for="o in motionDef.options">
+      <div class="ph-field" v-if="o.choices" :key="ui.motion + o.id"><label :title="o.hint">{{ o.label }}</label>
+        <phys-seg :options="o.choices" :value="ui.motionOpts[ui.motion][o.id]" @input="setMotion(o.id, $event)"></phys-seg></div>
+      <phys-slider v-else :key="ui.motion + o.id" :label="o.label" :hint="o.hint" :help="ui.help" :base="o.value" :min="o.min" :max="o.max" :step="o.step" :unit="o.unit" :value="ui.motionOpts[ui.motion][o.id]" @input="setMotion(o.id, $event)"></phys-slider>
+    </template>
+    <button class="ph-link" v-if="motionDef.options.length" @click="resetMotion">Put this move's settings back</button>
+    <div class="ph-field"><label>Animation</label><select v-model="ui.animation"><option value="">None (rest pose)</option><option v-for="a in ui.animations" :value="a">{{ a }}</option></select></div>
+    <phys-slider label="Speed" hint="How fast the move and the animation play." :help="ui.help" :base="1" :min="0.1" :max="1.5" :step="0.05" unit="x" :value="ui.speed" @input="ui.speed = $event"></phys-slider>
+  </div>
+  <div class="ph-group">
+    <div class="ph-group-title">Camera</div>
+    <div class="ph-hint" v-if="ui.help">Hold the camera on the model while it simulates, so the physics can be watched without the move in the way.</div>
+    <phys-seg :options="camOptions" :value="ui.camMode" @input="camMode"></phys-seg>
+    <template v-if="ui.camMode !== 'off'">
+      <div class="ph-hint">{{ ui.camMode === 'bone' ? (ui.selected ? 'Held on ' + ui.selected + '.' : 'Pick a bone to hold it on; until then it is held on the model.') : 'Held on the model.' }} Turn off what it should not follow:</div>
+      <phys-check label="Walking left and right" :value="ui.camX" @input="ui.camX = $event"></phys-check>
+      <phys-check label="Walking forward and back" :value="ui.camZ" @input="ui.camZ = $event"></phys-check>
+      <phys-check label="Going up and down" hint="Jumps." :help="ui.help" :value="ui.camY" @input="ui.camY = $event"></phys-check>
+      <phys-check label="Turning" hint="The camera turns with the model, so a spin looks still." :help="ui.help" :value="ui.camTurn" @input="ui.camTurn = $event"></phys-check>
+    </template>
+  </div>
+  <div class="ph-footer">
+    <div class="ph-hint">{{ ui.summary }}</div>
+    <div class="ph-problems" v-if="ui.problems.length"><div v-for="p in ui.problems.slice(0, 6)"><i class="material-icons">warning</i>{{ p }}</div></div>
+  </div>
+</div>`;
+const BONES_TEMPLATE = `
+<div class="ph ph-bones">${PICK_BAR}
+  <div class="ph-search"><i class="material-icons">search</i><input type="text" v-model="ui.query" placeholder="Search bones">
+    <button class="ph-icon small" :class="{ on: ui.onlyPhysics }" @click="ui.onlyPhysics = !ui.onlyPhysics" title="Show only the bones that have physics"><i class="material-icons">filter_list</i></button>
+    <button class="ph-icon small" @click="expandAll(true)" title="Open every branch"><i class="material-icons">unfold_more</i></button>
+    <button class="ph-icon small" @click="expandAll(false)" title="Close every branch"><i class="material-icons">unfold_less</i></button>
+  </div>
+  <div class="ph-tree">
+    <div v-for="n in visibleTree" :key="n.name" class="ph-node" :class="{ sel: ui.targets.includes(n.name) || n.name === ui.selected, main: n.name === ui.selected, off: offRow(n.name), choose: ui.picking && !offRow(n.name) }" :style="{ paddingLeft: (4 + n.depth * 14) + 'px' }" :title="offReason(n.name)" @click="pick(n.name, $event)">
+      <span class="ph-twist" @click.stop="fold(n)"><i class="material-icons" v-if="n.hasKids && !ui.query && !ui.onlyPhysics">{{ ui.open[n.name] ? 'expand_more' : 'chevron_right' }}</i></span>
+      <i class="material-icons ph-kind" :class="'k-' + n.kind" v-if="n.kind !== 'none'" :title="n.kind">{{ kindIcon(n.kind) }}</i>
+      <span class="ph-name">{{ n.name }}</span>
+      <i class="material-icons ph-listed" v-if="listedRow(n.name)" title="In the list">check_circle</i>
+      <span class="ph-tag" v-if="n.auto !== 'auto'" :title="'Collision shape made from the model: ' + n.auto">{{ n.auto === 'off' ? 'no shape' : n.auto }}</span>
+    </div>
+    <div class="ph-hint" v-if="!visibleTree.length">No bones match.</div>
+  </div>
+  <div class="ph-foot">
+    <span>{{ ui.targets.length > 1 ? ui.targets.length + ' bones picked' : ui.selected ? '1 bone picked' : 'Nothing picked' }}</span>
+    <button class="ph-link" @click="pickPhysics" title="Pick every bone that has physics">All with physics</button>
+    <button class="ph-link" v-if="ui.targets.length" @click="pickNone">Clear</button>
+  </div>
+  <div class="ph-hint tip">Click a bone here or in the view to pick it. Ctrl-click adds more, shift-click picks a run of the list. Whatever you change in Properties is changed on all the picked bones.</div>
+</div>`;
+const PROPERTIES_TEMPLATE = `
+<div class="ph ph-props">${PICK_BAR}
+  <div class="ph-empty" v-if="!ui.selected"><i class="material-icons">touch_app</i><div>Pick a bone in the Bones window, or click one in the view, to give it physics. Ctrl-click adds more bones.</div></div>
+  <div v-else>
+    <div class="ph-title">
+      <span class="ph-title-name">{{ ui.targets.length > 1 ? ui.targets.length + ' bones' : ui.selected }}</span><span class="ph-badge" :class="'k-' + ui.kind" v-if="ui.kind !== 'none'">{{ ui.kind }}</span>
+      <span class="ph-gap"></span>
+      <button class="ph-icon small" :class="{ on: ui.help }" @click="ui.help = !ui.help" title="Show or hide the description under each setting"><i class="material-icons">help_outline</i></button>
+    </div>
+    <div class="ph-multi" v-if="ui.targets.length > 1">
+      <div class="ph-chips"><span class="ph-pick" v-for="b in ui.targets" :key="b">{{ b }}</span></div>
+      <div class="ph-hint">{{ ui.mixed ? 'These are not all of one type. A change is made to the ones of the type shown (' + ui.kind + '); picking a type changes all of them.' : 'Whatever you change here is changed on every one of them.' }}</div>
+    </div>
+    <phys-seg :options="kindOptions" :value="ui.kind" @input="kind"></phys-seg>
+    <div class="ph-hint">{{ kindHelp }}</div>
+
+    <template v-if="ui.kind !== 'none'">
+      <div class="ph-looks" v-if="looks.length"><span>Start from</span><button class="ph-chip" :class="{ on: lookOn(l.id) }" v-for="l in looks" :key="l.id" @click="look(l.id)" title="Start from this look; the settings stay yours to change">{{ l.label }}</button></div>
+
+      <phys-sec v-for="g in earlyGroups" :key="ui.kind + ':' + g.id" :icon="g.icon" :title="g.title" :desc="g.desc" :open="groupOpen(g)" @toggle="toggleGroup(g)">
+        <phys-slider v-for="s in g.sliders" :key="s.key" :label="s.label" :hint="s.hint" :help="ui.help" :base="defaults[s.key]" :min="s.min" :max="s.max" :step="s.step" :value="model[s.key]" @input="setField(s.key, $event)"></phys-slider>
+      </phys-sec>
+
+      <template v-if="ui.kind === 'flesh'">
+        <phys-sec icon="account_tree" title="Region" desc="Which bones make up the flesh, and what its swing turns about." v-if="ui.targets.length < 2" :open="groupOpen({ id: 'region' })" @toggle="toggleGroup({ id: 'region' })">
+          <div class="ph-sub-title">Pairs with</div>
+          <phys-bones :items="partner ? [partner] : []" :active="ui.picking && ui.picking.kind === 'pair'" @remove="pairWith('')" @pick="togglePicking('pair')">Nothing: one bone.</phys-bones>
+          <div class="ph-hint" v-if="ui.flesh.bones.length > 1">A pair presses on each other, flattens where they meet and bulges out at the rim.</div>
+          <div class="ph-field"><label>Bones under it</label>
+            <phys-seg :options="nestedOptions" :value="ui.flesh.nestedSoft ? 'soft' : 'rigid'" @input="nestedChoice"></phys-seg></div>
+          <div class="ph-hint">{{ ui.flesh.nestedSoft ? 'The meshes on the bones under it are soft too, like its own.' : 'When it has a mesh of its own, the meshes on the bones under it ride on it as rigid pieces.' }}</div>
+          <div class="ph-field"><label>Pivot</label>
+            <phys-seg :options="pivotOptions" :value="ui.flesh.pivotMode" @input="pivotChoice"></phys-seg></div>
+          <div class="ph-hint">{{ pivotHelp }}</div>
+          <template v-if="ui.flesh.pivotMode === 'custom'">
+            <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'pv' + i" :label="'Pivot ' + axis" :base="0" :min="-2" :max="3" :step="0.01" :value="ui.flesh.pivot[i]" @input="pivotAt(i, $event)"></phys-slider>
+          </template>
+          <div class="ph-field"><label>Free end</label><select :value="ui.flesh.tip" @change="axisChoice('tip', $event.target.value)"><option v-for="a in axes" :value="a">{{ a === 'auto' ? 'Auto' : a }}</option></select></div>
+          <div class="ph-field"><label>Hangs from</label><select :value="ui.flesh.up" @change="axisChoice('up', $event.target.value)"><option v-for="a in axes" :value="a">{{ a === 'auto' ? 'Auto' : a }}</option></select></div>
+          <div class="ph-hint">Change the last two only when the guess is wrong: the free end of the flesh and the side it hangs from, as an axis of the bone.</div>
+        </phys-sec>
+
+        <phys-sec icon="adjust" title="Soft zone" desc="Only the part inside the zone is soft; the rest is held as animated. Radius 0 makes all of the mesh soft." :open="groupOpen({ id: 'zone' })" @toggle="toggleGroup({ id: 'zone' })">
+          <phys-slider label="Radius" :base="0" :min="0" :max="1.5" :step="0.01" :value="ui.flesh.softRadius" @input="setField('softRadius', $event)"></phys-slider>
+          <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'zc' + i" :label="'Centre ' + axis" :base="0" :min="i === 1 ? -1 : -2" :max="i === 1 ? 3 : 2" :step="0.01" :value="ui.flesh.softCenter[i]" @input="centre(i, $event)"></phys-slider>
+          <button class="ph-btn" @click="zone" title="Put the zone in the middle of this bone mesh, with half its reach as the radius"><i class="material-icons">center_focus_strong</i>Zone from the mesh</button>
+        </phys-sec>
+
+        <phys-sec icon="layers" title="Pieces that ride on it" desc="Other bones whose meshes move with this one as a rigid piece: a tip on a pouch." :badge="ui.flesh.carry.length ? ui.flesh.carry.length + '' : ''" :open="groupOpen({ id: 'carry' })" @toggle="toggleGroup({ id: 'carry' })">
+          <phys-bones :items="ui.flesh.carry" :active="ui.picking && ui.picking.kind === 'carry'" @remove="carryOn($event, false)" @pick="togglePicking('carry')">None yet.</phys-bones>
+        </phys-sec>
+      </template>
+
+      <template v-if="ui.kind === 'cloth'">
+        <phys-sec icon="adjust" title="Soft zone" desc="Only the vertices inside the zone are soft; they blend to sewn on beyond it. Radius 0 makes all of the mesh soft." :open="groupOpen({ id: 'zone' })" @toggle="toggleGroup({ id: 'zone' })">
+          <phys-slider label="Radius" :base="0" :min="0" :max="1.5" :step="0.01" :value="ui.soft.softRadius" @input="setField('softRadius', $event)"></phys-slider>
+          <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'sc' + i" :label="'Centre ' + axis" :base="0" :min="i === 1 ? -1 : -2" :max="i === 1 ? 3 : 2" :step="0.01" :value="ui.soft.softCenter[i]" @input="centre(i, $event)"></phys-slider>
+          <button class="ph-btn" @click="zone" title="Put the zone in the middle of this bone mesh, with half its reach as the radius"><i class="material-icons">center_focus_strong</i>Zone from the mesh</button>
+        </phys-sec>
+        <phys-sec icon="layers" title="Pieces that ride on it" desc="Other bones whose meshes move with this one as a rigid piece." :badge="ui.soft.carry.length ? ui.soft.carry.length + '' : ''" :open="groupOpen({ id: 'carry' })" @toggle="toggleGroup({ id: 'carry' })">
+          <phys-bones :items="ui.soft.carry" :active="ui.picking && ui.picking.kind === 'carry'" @remove="carryOn($event, false)" @pick="togglePicking('carry')">None yet.</phys-bones>
+        </phys-sec>
+      </template>
+
+      <phys-sec v-for="g in lateGroups" :key="ui.kind + ':' + g.id" :icon="g.icon" :title="g.title" :desc="g.desc" :open="groupOpen(g)" @toggle="toggleGroup(g)">
+        <phys-slider v-for="s in g.sliders" :key="s.key" :label="s.label" :hint="s.hint" :help="ui.help" :base="defaults[s.key]" :min="s.min" :max="s.max" :step="s.step" :value="model[s.key]" @input="setField(s.key, $event)"></phys-slider>
+      </phys-sec>
+
+      <phys-sec icon="sports_mma" title="Collisions" desc="What it bumps into, or is pressed by." :open="groupOpen({ id: 'collide' })" @toggle="toggleGroup({ id: 'collide' })">
+        <phys-check :label="collideLabels[0][0]" :hint="collideLabels[0][1]" :help="ui.help" :value="model.collideBody" @input="setField('collideBody', $event)"></phys-check>
+        <phys-check :label="collideLabels[1][0]" :hint="collideLabels[1][1]" :help="ui.help" :value="model.collideWorld" @input="setField('collideWorld', $event)"></phys-check>
+        <phys-check :label="collideLabels[2][0]" :hint="collideLabels[2][1]" :help="ui.help" :value="model.collideOthers" @input="setField('collideOthers', $event)"></phys-check>
+        <div class="ph-field" v-if="ui.kind === 'flesh'"><label title="The model's own bones that press into it rather than being body it rests on. Names may start or end with *">Pressed by</label>
+          <input type="text" :value="ui.flesh.presses.join(', ')" @change="pressesChoice($event.target.value)" placeholder="arm*, hand*"></div>
+        <div class="ph-hint" v-if="ui.kind === 'flesh'">The bones named in Pressed by press into the flesh; the others are body it rests on. Names may start or end with *.</div>
+        <template v-if="model.collideBody">
+          <div class="ph-sub-title">Bones it reacts to <span>{{ ui.candidates.filter(b => isTicked(b)).length }} of {{ ui.candidates.length }}</span></div>
+          <div class="ph-hint" v-if="!ui.candidates.length">{{ ui.kind === 'flesh' ? 'None of the model\\'s shapes press it yet: add a shape to a bone named above, or turn on Make shapes from the model in Shapes.' : 'No other bone has a shape for it to bump into yet: turn on Make shapes from the model in Shapes, or add shapes of your own.' }}</div>
+          <template v-else>
+<phys-bones :items="collideItems" :all="collideAll" :limit="10" :active="ui.picking && ui.picking.kind === 'collide'" @remove="untick" @pick="togglePicking('collide')">None of them.
+              <template slot="tools"><button class="ph-chip" @click="setCollide('all')">All</button><button class="ph-chip" @click="setCollide('none')">None</button><button class="ph-chip" @click="setCollide('invert')">Invert</button></template></phys-bones>
+          </template>
+        </template>
+      </phys-sec>
+
+      <phys-sec icon="rotate_right" title="Angle limits" v-if="ui.kind === 'spring' || ui.kind === 'chain'" desc="How far the physics may turn the bone." :open="groupOpen({ id: 'limits' })" @toggle="toggleGroup({ id: 'limits' })">
+        <phys-check label="Show them on the model" :value="ui.showLimits" @input="ui.showLimits = $event; redraw()"></phys-check>
+        <div v-if="ui.kind === 'spring'">
+          <div class="ph-hint">In degrees about each axis of the bone. The arcs show the range (x red, y green, z blue).</div>
+          <div v-for="axis in ['x', 'y', 'z']" :key="axis" class="ph-limit">
+            <phys-check :label="'Limit ' + axis.toUpperCase()" :value="!!ui.limits[axis]" @input="limitOn(axis, $event)"></phys-check>
+            <template v-if="ui.limits[axis]">
+              <phys-slider label="From" :min="-180" :max="0" :step="1" unit="°" :value="ui.limits[axis][0]" @input="setLimit(axis, 0, $event)"></phys-slider>
+              <phys-slider label="To" :min="0" :max="180" :step="1" unit="°" :value="ui.limits[axis][1]" @input="setLimit(axis, 1, $event)"></phys-slider>
+            </template>
+          </div>
+        </div>
+        <div v-else>
+          <div class="ph-hint">How far each segment may swing away from where the animation puts it. The cones show it. 0 is no limit.</div>
+          <phys-slider label="Bend limit" :min="0" :max="150" :step="1" unit="°" :value="ui.controls.maxAngle" @input="setField('maxAngle', $event)"></phys-slider>
+        </div>
+      </phys-sec>
+
+      <div class="ph-hint" v-if="ui.kind === 'flesh' || ui.kind === 'cloth'">The preview draws the simulated mesh with the model's texture in place of the original while it runs.</div>
+    </template>
+  </div>
+</div>`;
+const SHAPES_TEMPLATE = `
+<div class="ph ph-shapes">
+  <div class="ph-group">
+    <phys-check label="Make shapes from the model" hint="A box or capsule is made around the cubes of every bone, for parts to bump into." :help="ui.help" :value="ui.autoColliders !== false" @input="auto"></phys-check>
+    <phys-check label="Show shapes" hint="Draw them on the model." :help="ui.help" :value="ui.showColliders" @input="ui.showColliders = $event; redraw()"></phys-check>
+    <phys-check label="Show springs, chains and flesh" hint="Draw their rest and moved lines." :help="ui.help" :value="ui.showDebug" @input="ui.showDebug = $event; redraw()"></phys-check>
+    <phys-check label="Show every shape" hint="Otherwise only those the picked bone bumps into." :help="ui.help" :value="ui.showAllShapes" @input="ui.showAllShapes = $event; redraw()"></phys-check>
+    <div class="ph-hint">Lines: dim cyan are shapes made from the model, yellow are your own, white is the one you are editing.</div>
+  </div>
+  <div class="ph-empty" v-if="!ui.selected"><i class="material-icons">touch_app</i><div>Pick a bone to tag it or give it its own shapes.</div></div>
+  <div class="ph-group" v-else>
+    <div class="ph-group-title">{{ ui.targets.length > 1 ? ui.targets.length + ' bones' : ui.selected }}</div>
+    <div class="ph-hint">Shape made from the cubes of {{ ui.targets.length > 1 ? 'each of them' : 'this bone' }}:</div>
+    <phys-seg :options="autoOptions" :value="ui.autoMode" @input="setMode"></phys-seg>
+    <template v-if="ui.targets.length < 2">
+      <div class="ph-hint" v-if="ui.shapes.length">It has shapes of its own below, so none is made for it.</div>
+      <div class="ph-sub-title">Its own shapes</div>
+      <div class="ph-chips">
+        <button class="ph-chip" v-for="s in ui.shapes" :key="s.index" :class="{ on: s.index === ui.shapeIndex }" @click="selectShape(s.index)">{{ s.label }}</button>
+        <button class="ph-chip add" @click="shape('sphere')"><i class="material-icons">add</i>Sphere</button>
+        <button class="ph-chip add" @click="shape('capsule')"><i class="material-icons">add</i>Capsule</button>
+        <button class="ph-chip add" @click="shape('box')"><i class="material-icons">add</i>Box</button>
+      </div>
+      <div class="ph-card" v-if="ui.form">
+        <phys-seg :options="shapeOptions" :value="ui.form.shape" @input="shapeKind"></phys-seg>
+        <div class="ph-sub-title">Position <span>from the bone's pivot, in pixels</span></div>
+        <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'c' + i" :label="axis" :min="-32" :max="32" :step="0.1" :value="ui.form.center[i]" @input="val('center', i, $event)"></phys-slider>
+        <template v-if="ui.form.shape === 'box'">
+          <div class="ph-sub-title">Size</div>
+          <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'s' + i" :label="axis" :min="0.1" :max="32" :step="0.1" :value="ui.form.size[i]" @input="val('size', i, $event)"></phys-slider>
+          <div class="ph-sub-title">Turn <span>degrees</span></div>
+          <phys-slider v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'r' + i" :label="axis" :min="-180" :max="180" :step="1" :value="ui.form.rotation[i]" @input="val('rotation', i, $event)"></phys-slider>
+        </template>
+        <template v-if="ui.form.shape === 'sphere'">
+          <phys-slider label="Radius" :min="0.1" :max="16" :step="0.1" :value="ui.form.radius" @input="val('radius', 0, $event)"></phys-slider>
+        </template>
+        <template v-if="ui.form.shape === 'capsule'">
+          <phys-slider label="Length" :min="0" :max="32" :step="0.1" :value="ui.form.length" @input="val('length', 0, $event)"></phys-slider>
+          <phys-slider label="Radius" :min="0.1" :max="16" :step="0.1" :value="ui.form.radius" @input="val('radius', 0, $event)"></phys-slider>
+          <div class="ph-sub-title">Tilt <span>degrees</span></div>
+          <phys-slider label="X" :min="-180" :max="180" :step="1" :value="ui.form.rotation[0]" @input="val('rotation', 0, $event)"></phys-slider>
+          <phys-slider label="Z" :min="-180" :max="180" :step="1" :value="ui.form.rotation[2]" @input="val('rotation', 2, $event)"></phys-slider>
+        </template>
+        <div class="ph-chips">
+          <button class="ph-chip" @click="fitShape" title="Wrap it around this bone's cubes again"><i class="material-icons">crop_free</i>Fit to bone</button>
+          <button class="ph-chip" @click="duplicateShape"><i class="material-icons">content_copy</i>Duplicate</button>
+          <button class="ph-chip danger" @click="deleteShape"><i class="material-icons">delete</i>Delete</button>
+        </div>
+      </div>
+    </template>
+  </div>
+</div>`;
+const OBJECTS_TEMPLATE = `
+<div class="ph ph-objects">
+  <div class="ph-hint">Things to bump into, only on this screen (not part of the model). Parts that collide with the floor and test objects feel them, and flesh is pressed in by them.</div>
+  <div class="ph-tools">
+    <button class="ph-chip add" @click="prop('sphere')"><i class="material-icons">add</i>Ball</button>
+    <button class="ph-chip add" @click="prop('box')"><i class="material-icons">add</i>Block</button>
+    <button class="ph-chip add" @click="prop('capsule')"><i class="material-icons">add</i>Pole</button>
+    <button class="ph-chip add" @click="prop('wall')"><i class="material-icons">add</i>Wall</button>
+    <button class="ph-chip danger" v-if="ui.props.length" @click="clearProps">Clear all</button>
+  </div>
+  <div class="ph-rows">
+    <div class="ph-row" v-for="p in ui.props" :key="p.id" :class="{ sel: ui.selectedProp === p.id }" @click="selectProp(p.id)">
+      <i class="material-icons">{{ propIcon(p) }}</i><span class="ph-name">{{ propName(p) }}</span>
+      <span class="ph-tag" v-if="p.sweep">sweeps {{ p.sweepAxis.toUpperCase() }}</span>
+      <button class="ph-icon small" @click.stop="dupProp(p.id)" title="Duplicate this object"><i class="material-icons">content_copy</i></button>
+      <button class="ph-icon small" @click.stop="dropProp(p.id)" title="Remove this object"><i class="material-icons">close</i></button>
+    </div>
+    <div class="ph-empty" v-if="!ui.props.length"><i class="material-icons">category</i><div>No objects yet. Add one, then pick it here or in the view and use the gizmo: the move tool moves it, the rotate tool turns it and the scale tool resizes it.</div></div>
+  </div>
+  <div class="ph-group" v-if="object">
+    <div class="ph-group-title">{{ propName(object) }}</div>
+    <phys-sec sub icon="open_with" title="Transform" desc="Where it is, how it is turned and how big it is." :open="groupOpen({ id: 'obj-transform', open: true })" @toggle="toggleGroup({ id: 'obj-transform', open: true })">
+      <phys-slider label="Left / right" :min="-3" :max="3" :step="0.02" :value="object.x" @input="object.x = $event; refreshProps()"></phys-slider>
+      <phys-slider label="Up / down" :min="-1" :max="4" :step="0.02" :value="object.y" @input="object.y = $event; refreshProps()"></phys-slider>
+      <phys-slider label="Forward / back" :min="-3" :max="3" :step="0.02" :value="object.z" @input="object.z = $event; refreshProps()"></phys-slider>
+      <template v-if="object.kind !== 'sphere'">
+        <phys-slider v-for="axis in ['x', 'y', 'z']" :key="'rot' + axis" :label="'Turn ' + axis.toUpperCase()" :min="-180" :max="180" :step="1" unit="°" :value="object['r' + axis]" @input="object['r' + axis] = $event; refreshProps()"></phys-slider>
+      </template>
+      <phys-slider label="Size" :min="0.1" :max="2.5" :step="0.02" :value="object.size" @input="object.size = $event; propsChanged()"></phys-slider>
+    </phys-sec>
+    <phys-sec sub icon="swap_horiz" title="Sweep" desc="Slides back and forth, so a moving thing can be tried against the model." :badge="object.sweep ? 'on' : ''" :open="groupOpen({ id: 'obj-sweep', open: true })" @toggle="toggleGroup({ id: 'obj-sweep', open: true })">
+      <phys-check label="Sweeps back and forth" :value="object.sweep" @input="object.sweep = $event; refreshProps()"></phys-check>
+      <template v-if="object.sweep">
+        <div class="ph-field"><label>Direction</label><phys-seg :options="axisOptions" :value="object.sweepAxis" @input="object.sweepAxis = $event; refreshProps()"></phys-seg></div>
+        <phys-slider label="Distance" :min="0.05" :max="3" :step="0.05" :value="object.sweepRange" @input="object.sweepRange = $event; refreshProps()"></phys-slider>
+        <phys-slider label="Speed" :min="0.2" :max="8" :step="0.1" :value="object.sweepSpeed" @input="object.sweepSpeed = $event; refreshProps()"></phys-slider>
+      </template>
+    </phys-sec>
+  </div>
+</div>`;
+const JSON_TEMPLATE = `
+<div class="ph ph-json">
+  <div class="ph-bar">
+    <span class="ph-jstatus" :class="ui.jsonOk ? 'ok' : 'bad'"><i class="material-icons">{{ ui.jsonOk ? 'check_circle' : 'error_outline' }}</i>{{ ui.jsonStatus }}</span>
+    <span class="ph-gap"></span>
+    <button class="ph-btn" @click="jsonFormat" title="Lay the text out neatly"><i class="material-icons">format_align_left</i>Format</button>
+    <button class="ph-btn" @click="jsonRevert" title="Throw away what you typed and show the model's physics again"><i class="material-icons">restore</i>Revert</button>
+    <button class="ph-btn" @click="jsonFill" title="Fill in a starter for the model's bones"><i class="material-icons">auto_fix_high</i>Starter</button>
+  </div>
+  <textarea class="ph-code" spellcheck="false" :value="ui.json" @input="jsonInput($event.target.value)" @focus="jsonFocus(true)" @blur="jsonFocus(false)" @keydown.tab.prevent="jsonTab($event)"></textarea>
+  <div class="ph-problems" v-if="ui.jsonProblems.length"><div v-for="p in ui.jsonProblems.slice(0, 8)"><i class="material-icons">warning</i>{{ p }}</div></div>
+  <div class="ph-hint">The same text the game reads. It is saved with the project and written into the exported .strutmodel, and changes you make in the other windows show here as you make them. Typing here applies after a pause, when the JSON is valid.</div>
+</div>`;
+const CSS = `
+.ph { padding: 0 0 12px; font-size: 12px; box-sizing: border-box; color: var(--color-text); overflow-y: auto; overscroll-behavior: contain; max-height: calc(100vh - 160px); }
+.ph i.material-icons { font-size: 16px; line-height: 1; vertical-align: middle; flex: none; }
+/* Blockbench gives every button a width and a height of its own: these start from none, and the rules below set what each kind needs */
+:where(.ph) button { font: inherit; min-width: 0; height: auto; padding: 0; box-shadow: none; border-radius: 2px; line-height: 1.2; }
+.ph button > i.material-icons { margin-right: 0; vertical-align: middle; pointer-events: none; }
+:where(.ph) select { height: 26px; padding-top: 0; padding-bottom: 0; line-height: 26px; }
+:where(.ph) input[type=range] { margin: 0; }
+.ph-gap { flex: 1; }
+.ph-bar { display: flex; align-items: center; gap: 4px; padding: 6px 8px 4px; }
+.ph-play { display: inline-flex; align-items: center; gap: 4px; border: 0; padding: 5px 12px 5px 8px; font-weight: 600; cursor: pointer; color: #fff; }
+.ph-play.go { background: #2f9e4f; }
+.ph-play.go:hover { background: #37b25a; }
+.ph-play.stop { background: #c2453f; }
+.ph-play.stop:hover { background: #d2524b; }
+.ph-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; background: var(--color-button); color: var(--color-text); cursor: pointer; padding: 0; flex: none; }
+.ph-icon.small { width: 22px; height: 22px; background: transparent; }
+.ph-icon:hover:not(:disabled) { background: var(--color-accent); color: var(--color-light); }
+.ph-icon.on { background: var(--color-accent); color: var(--color-light); }
+.ph-icon:disabled { opacity: .35; cursor: default; }
+.ph-status { display: flex; align-items: center; gap: 6px; padding: 0 10px 6px; color: var(--color-subtle_text); }
+.ph-dot { width: 8px; height: 8px; border-radius: 50%; background: #7a7f8a; flex: none; }
+.ph-status.on .ph-dot { background: #43c463; box-shadow: 0 0 6px #43c463; }
+.ph-notice { display: flex; align-items: flex-start; gap: 6px; margin: 0 8px 6px; padding: 6px 8px; background: var(--color-back); border-left: 3px solid var(--color-accent); line-height: 1.35; }
+.ph-notice > span { flex: 1; }
+.ph-notice i.material-icons { color: var(--color-accent); }
+.ph-pickbar { display: flex; align-items: center; gap: 6px; margin: 4px 8px; padding: 6px 8px; background: var(--color-accent); color: var(--color-light); line-height: 1.3; position: sticky; top: 0; z-index: 3; }
+.ph-pickbar > span { flex: 1; }
+.ph-x { display: inline-flex; border: 0; background: transparent; color: var(--color-subtle_text); cursor: pointer; padding: 0; margin-left: auto; }
+.ph-x:hover { color: var(--color-text); }
+.ph-group { margin: 6px 8px; padding: 6px 8px 8px; background: var(--color-back); }
+.ph-group-title { font-weight: 600; margin-bottom: 4px; }
+.ph-title { display: flex; align-items: center; gap: 6px; padding: 8px 8px 2px; }
+.ph-title-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-badge { font-size: 10px; font-weight: 600; padding: 1px 7px; border-radius: 8px; background: var(--color-button); color: var(--color-subtle_text); }
+.ph-badge.k-spring { background: #d0559a; color: #fff; }
+.ph-badge.k-chain { background: #4d8fd6; color: #fff; }
+.ph-badge.k-cloth { background: #3fae8c; color: #fff; }
+.ph-badge.k-flesh { background: #e08a4a; color: #fff; }
+.ph-props > div > .ph-hint, .ph-props > div > .ph-seg, .ph-props > div > .ph-looks, .ph-props > div > .ph-multi { margin-left: 8px; margin-right: 8px; }
+.ph-looks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; margin-bottom: 6px; }
+.ph-looks > span { color: var(--color-subtle_text); margin-right: 2px; }
+.ph-sec { margin: 6px 8px 0; background: var(--color-back); }
+.ph-sec-head { display: flex; align-items: center; gap: 4px; padding: 6px 6px; cursor: pointer; user-select: none; font-weight: 600; }
+.ph-sec-head:hover { background: var(--color-hover, rgba(255,255,255,.04)); }
+.ph-sec-head i.material-icons { opacity: .75; }
+.ph-sec-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-sec-badge { font-size: 10px; font-weight: 600; padding: 0 6px; border-radius: 8px; background: var(--color-accent); color: var(--color-light); }
+.ph-sec-desc { padding: 0 10px 2px 28px; color: var(--color-subtle_text); line-height: 1.35; }
+.ph-sec-body { padding: 4px 10px 10px; }
+.ph-sec.sub { margin: 4px 0 0; background: var(--color-ui); }
+.ph-field { display: grid; grid-template-columns: 86px 1fr; align-items: center; gap: 6px; margin: 4px 0; }
+.ph-field > label { color: var(--color-subtle_text); }
+.ph-field select, .ph-field input[type=text] { min-width: 0; width: 100%; box-sizing: border-box; }
+.ph-inline { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ph-inline select { flex: 1; }
+.ph-slider { margin: 5px 0 7px; }
+.ph-slider-top { display: flex; align-items: center; gap: 6px; }
+.ph-slider-top > label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-slider input[type=range] { width: 100%; min-width: 0; margin: 2px 0 0; display: block; }
+.ph-slider input[type=number] { width: 62px; box-sizing: border-box; text-align: right; padding: 1px 4px; background: var(--color-dark); border: 1px solid transparent; color: var(--color-text); }
+.ph-slider input[type=number]:focus { border-color: var(--color-accent); outline: 0; }
+.ph-slider .ph-unit { color: var(--color-subtle_text); }
+.ph-slider .ph-help { color: var(--color-subtle_text); line-height: 1.3; margin-top: 1px; }
+.ph-seg { display: flex; margin: 4px 0; background: var(--color-dark); }
+.ph-seg button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--color-text); padding: 6px 2px; cursor: pointer; min-width: 0; }
+.ph-seg button:hover:not(:disabled):not(.on) { background: var(--color-button); }
+.ph-seg button.on { background: var(--color-accent); color: var(--color-light); }
+.ph-seg button:disabled { opacity: .3; cursor: default; }
+.ph-check { display: block; margin: 5px 0; cursor: pointer; }
+.ph-check-row { display: flex; align-items: center; gap: 6px; }
+.ph-check input { margin: 0; flex: none; }
+.ph-check .ph-help { color: var(--color-subtle_text); line-height: 1.3; margin: 1px 0 0 20px; }
+.ph-search { display: flex; align-items: center; gap: 2px; margin: 6px 8px; background: var(--color-dark); padding: 0 4px 0 6px; }
+.ph-search input[type=text] { flex: 1; min-width: 0; background: transparent; border: 0; padding: 5px 4px; }
+.ph-search i.material-icons { opacity: .6; }
+.ph-tree { margin: 0 8px; max-height: calc(100vh - 330px); min-height: 120px; overflow-y: auto; background: var(--color-back); }
+.ph-node { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 4px; cursor: pointer; white-space: nowrap; min-height: 22px; }
+.ph-node:hover { background: var(--color-button); }
+.ph-node.sel { background: rgba(255,255,255,.1); }
+.ph-node.main { background: var(--color-accent); color: var(--color-light); }
+.ph-twist { display: inline-flex; width: 16px; justify-content: center; opacity: .8; flex: none; }
+.ph-name { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.ph-kind.k-spring { color: #d0559a; }
+.ph-kind.k-chain { color: #4d8fd6; }
+.ph-kind.k-cloth { color: #3fae8c; }
+.ph-kind.k-flesh { color: #e08a4a; }
+.ph-node.main .ph-kind { color: inherit; }
+.ph-tag { font-size: 10px; padding: 0 6px; border-radius: 8px; color: #fff; background: #6b6f7a; flex: none; }
+.ph-foot { display: flex; align-items: center; gap: 10px; margin: 4px 8px; color: var(--color-subtle_text); }
+.ph-foot > span { flex: 1; }
+.ph-link { border: 0; background: transparent; color: var(--color-accent); cursor: pointer; padding: 0; }
+.ph-link:hover { text-decoration: underline; }
+.ph-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.ph-tools { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 8px; }
+.ph-group .ph-tools, .ph-sec-body .ph-tools { margin-left: 0; margin-right: 0; }
+.ph-chip { display: inline-flex; align-items: center; gap: 2px; border: 0; background: var(--color-button); color: var(--color-text); padding: 3px 8px; cursor: pointer; border-radius: 2px; }
+.ph-chip:hover { background: var(--color-accent); color: var(--color-light); }
+.ph-chip.on { background: var(--color-accent); color: var(--color-light); }
+.ph-chip.add { padding-left: 4px; }
+.ph-chip.danger:hover { background: #c2453f; }
+.ph-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: var(--color-button); color: var(--color-text); padding: 4px 10px; cursor: pointer; margin: 4px 0; }
+.ph-btn:hover, .ph-btn.on { background: var(--color-accent); color: var(--color-light); }
+.ph-pickbar .ph-btn { margin: 0; background: rgba(0,0,0,.25); }
+.ph-list { display: flex; flex-direction: column; gap: 2px; max-height: 170px; overflow-y: auto; background: var(--color-dark); padding: 4px 6px; margin: 4px 0; }
+.ph-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.ph-card { background: var(--color-ui); padding: 4px 8px 6px; margin: 6px 0; }
+.ph-reset { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 0; background: transparent; color: var(--color-subtle_text); cursor: pointer; padding: 0; flex: none; }
+.ph-reset i.material-icons { font-size: 14px; }
+.ph-reset:hover:not(:disabled) { background: var(--color-accent); color: var(--color-light); }
+.ph-reset.off { visibility: hidden; }
+.ph-node.off { opacity: .35; cursor: not-allowed; }
+.ph-node.off:hover { background: transparent; }
+.ph-node.choose { cursor: crosshair; }
+.ph-listed { color: #40ffa0; }
+.ph-all { color: var(--color-subtle_text); }
+.ph-sub-title { font-weight: 600; margin: 8px 0 2px; }
+.ph-sub-title span { font-weight: 400; color: var(--color-subtle_text); margin-left: 4px; }
+.ph-limit { margin: 4px 0 6px; }
+.ph-hint { color: var(--color-subtle_text); margin: 4px 0; line-height: 1.4; }
+.ph-hint.tip { margin: 6px 10px; }
+.ph-empty { display: flex; gap: 8px; align-items: center; color: var(--color-subtle_text); padding: 10px 10px; line-height: 1.4; }
+.ph-empty i.material-icons { font-size: 22px; opacity: .6; }
+.ph-pick { display: inline-flex; align-items: center; gap: 2px; background: var(--color-accent); color: var(--color-light); padding: 0 6px; border-radius: 8px; font-size: 11px; }
+.ph-pick i.material-icons { font-size: 13px; cursor: pointer; opacity: .8; }
+.ph-pick i.material-icons:hover { opacity: 1; }
+.ph-rows { margin: 4px 8px; }
+.ph-row { display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; cursor: pointer; background: var(--color-back); margin-bottom: 1px; min-height: 26px; }
+.ph-row:hover { background: var(--color-button); }
+.ph-row.sel { background: var(--color-accent); color: var(--color-light); }
+.ph-problems { color: #e0a040; margin: 4px 8px; line-height: 1.35; }
+.ph-problems i.material-icons { font-size: 14px; margin-right: 3px; }
+.ph-footer { padding: 4px 10px 0; }
+.ph-json { display: flex; flex-direction: column; max-height: none; height: 100%; }
+.ph-jstatus { display: inline-flex; align-items: center; gap: 4px; }
+.ph-jstatus.ok i.material-icons { color: #43c463; }
+.ph-jstatus.bad i.material-icons { color: #e0a040; }
+.ph-code { flex: 1; min-height: 120px; margin: 0 8px; resize: none; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.4; tab-size: 2; white-space: pre; background: var(--color-dark); color: var(--color-text); border: 1px solid var(--color-border); padding: 6px 8px; width: calc(100% - 16px); }
+.ph-code:focus { border-color: var(--color-accent); outline: 0; }
+`;
+
+
+/***/ }),
+
 /***/ "./ts/physicsTab.ts":
 /*!**************************!*\
   !*** ./ts/physicsTab.ts ***!
@@ -13686,16 +17364,19 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   unloadPhysicsTab: () => (/* binding */ unloadPhysicsTab)
 /* harmony export */ });
 /* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
-/* harmony import */ var _physics_autoColliders__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./physics/autoColliders */ "./ts/physics/autoColliders.ts");
-/* harmony import */ var _physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./physics/colliderEdit */ "./ts/physics/colliderEdit.ts");
+/* harmony import */ var _physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./physics/autoColliders */ "./ts/physics/autoColliders.ts");
+/* harmony import */ var _physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./physics/colliderEdit */ "./ts/physics/colliderEdit.ts");
 /* harmony import */ var _physics_edit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./physics/edit */ "./ts/physics/edit.ts");
-/* harmony import */ var _physics_preview__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./physics/preview */ "./ts/physics/preview.ts");
+/* harmony import */ var _physics_preview__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./physics/preview */ "./ts/physics/preview.ts");
 /* harmony import */ var _physics_math__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./physics/math */ "./ts/physics/math.ts");
+/* harmony import */ var _physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./physics/cubeMesh */ "./ts/physics/cubeMesh.ts");
+/* harmony import */ var _physics_display__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./physics/display */ "./ts/physics/display.ts");
 /* harmony import */ var _physics_motion__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./physics/motion */ "./ts/physics/motion.ts");
-/* harmony import */ var _physics_rig__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./physics/rig */ "./ts/physics/rig.ts");
-/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./physics/config */ "./ts/physics/config.ts");
-/* harmony import */ var _physics_history__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./physics/history */ "./ts/physics/history.ts");
-/* harmony import */ var _physicsUi__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./physicsUi */ "./ts/physicsUi.ts");
+/* harmony import */ var _physics_rig__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./physics/rig */ "./ts/physics/rig.ts");
+/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./physics/config */ "./ts/physics/config.ts");
+/* harmony import */ var _physics_history__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./physics/history */ "./ts/physics/history.ts");
+/* harmony import */ var _physicsPanels__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./physicsPanels */ "./ts/physicsPanels.ts");
+/* harmony import */ var _physicsComponents__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./physicsComponents */ "./ts/physicsComponents.ts");
 /**
  * The Physics tab: a mode beside Edit, Paint and Animate. Pick a bone in the panel's own bone list, turn it into a spring (jiggle) or a chain (hair, tail) with
  * sliders, add colliders and test shapes, and press Simulate to watch the real model move with the same physics the game runs, driven by a scripted motion or
@@ -13716,27 +17397,48 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+
+
+
 const G = globalThis;
 const MODE_ID = 'strut_physics';
-const PANEL_ID = 'strut_physics_panel';
 /** Blockbench units per block */
 const U = 16;
+/** The faces of a cube in the order the scene's own geometry of it has them */
+const CUBE_FACES = ['east', 'west', 'up', 'down', 'south', 'north'];
 const SHAPE_NAMES = { sphere: 'Sphere', capsule: 'Capsule', box: 'Box' };
 /** Everything the panel shows and edits; reactive, shared with the Vue component */
 const ui = {
     selected: '',
+    /** Every selected bone (the controls act on all of them) and whether they are not all of one type */
+    targets: [],
+    mixed: false,
+    /** The test shape picked in the panel or the view, or null (a shape and a bone are never both picked) */
+    selectedProp: null,
     kind: 'none',
     controls: Object.assign({}, _physics_edit__WEBPACK_IMPORTED_MODULE_0__.SPRING_DEFAULTS),
     /** The picked bone as cloth or flesh */
     soft: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softControls)({}, '', 'cloth'),
+    /** The picked bone as flesh */
+    flesh: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshControls)({}, ''),
+    fleshLooks: Object.entries(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.FLESH_LOOKS).map(([id, label]) => ({ id, label })),
     /** Whether the picked bone has a mesh of its own (cloth and flesh are made from one), and the other bones that have meshes */
     hasMesh: false,
+    /** The selected bone has a mesh or a cube: what flesh can be made from */
+    hasShape: false,
     meshBones: [],
     softLooks: Object.entries(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.SOFT_LOOKS).map(([id, l]) => ({ id, label: l.label, kind: l.kind })),
     running: false,
     motion: 'walk',
     animation: '',
     speed: 1,
+    /** The camera while it simulates: free, or held on the model or on the picked bone so the physics can be watched without the move in the way */
+    camMode: 'off',
+    /** Which of the move the camera follows: along each axis, and the turning */
+    camX: true,
+    camY: true,
+    camZ: true,
+    camTurn: true,
     animations: [],
     showColliders: true,
     showDebug: true,
@@ -13747,7 +17449,23 @@ const ui = {
     query: '',
     tree: [],
     open: {},
-    sections: { test: true, bones: true, feel: true, more: false, limits: false, shapes: true, props: false, zone: true, carry: true },
+    sections: { test: true, bones: true, feel: true, shapes: false, props: false },
+    /** Show the description under each setting */
+    help: true,
+    /** Bones are being picked in the view for a list: which list, and what to tell the user */
+    picking: null,
+    /** The JSON window: the text, whether it is valid and what is wrong with it */
+    json: '',
+    jsonOk: true,
+    jsonStatus: '',
+    jsonProblems: [],
+    jsonFocused: false,
+    /** Which groups of controls are open, by kind and group */
+    groups: {},
+    /** List only the bones that have physics */
+    onlyPhysics: false,
+    /** The other bones that have a mesh or a cube: what flesh may pair with or carry */
+    shapeBones: [],
     /** The selected bone's own collision shapes: their places in the document's list, and names */
     shapes: [],
     /** The one being edited, by its place in the document's list, or -1 */
@@ -13767,6 +17485,8 @@ const ui = {
     canRedo: false,
     looks: Object.entries(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.LOOKS).map(([id, l]) => ({ id, label: l.label, kind: l.kind })),
     motions: _physics_motion__WEBPACK_IMPORTED_MODULE_1__.MOTIONS,
+    /** The settings of every move, by move */
+    motionOpts: (0,_physics_motion__WEBPACK_IMPORTED_MODULE_1__.defaultMotionOptions)(),
 };
 // ---------------- reading the project ----------------
 function groups() {
@@ -13779,6 +17499,19 @@ function groupName(node) {
 function childGroups(group) {
     var _a;
     return ((_a = group.children) !== null && _a !== void 0 ? _a : []).filter((c) => c instanceof G.Group);
+}
+/** The names of a bone and every bone under it */
+function bonesUnder(name) {
+    const out = new Set();
+    const visit = (g) => {
+        out.add(g.name);
+        for (const k of childGroups(g))
+            visit(k);
+    };
+    const root = groups().find(x => x.name === name);
+    if (root)
+        visit(root);
+    return out;
 }
 function physicsText() {
     var _a, _b;
@@ -13838,20 +17571,46 @@ function meshElements() {
     }
     return out;
 }
+/** The cube elements of the project, with the bone each is in: flesh moves these as meshes (the game cuts them) */
+function cubeElements() {
+    var _a;
+    const out = [];
+    for (const g of groups()) {
+        for (const child of (_a = g.children) !== null && _a !== void 0 ? _a : []) {
+            if (child instanceof G.Cube && child.export !== false && (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(child.from, child.to))
+                out.push({ element: child, bone: g.name });
+        }
+    }
+    return out;
+}
+/** A cube's grid in its own space (relative to its origin, unrotated): the space of its vertices in the scene */
+function cubeLocal(element) {
+    var _a;
+    const o = ((_a = element.origin) !== null && _a !== void 0 ? _a : [0, 0, 0]);
+    const from = element.from.map((v, a) => v - o[a]);
+    const to = element.to.map((v, a) => v - o[a]);
+    return (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(from, to).local;
+}
 /** Each mesh as cloth and flesh see it: vertices in blocks in the game's mesh space (the vertex and the mesh's origin, over 16), faces as indices */
 function meshInputs() {
-    return meshElements().map(({ element, bone }) => {
-        var _a, _b, _c;
-        const keys = Object.keys((_a = element.vertices) !== null && _a !== void 0 ? _a : {});
-        const o = ((_b = element.origin) !== null && _b !== void 0 ? _b : [0, 0, 0]);
-        const index = new Map(keys.map((k, i) => [k, i]));
-        return {
-            key: String(element.uuid),
-            bone,
-            rest: keys.map((k) => [(element.vertices[k][0] + o[0]) / U, (element.vertices[k][1] + o[1]) / U, (element.vertices[k][2] + o[2]) / U]),
-            faces: Object.values((_c = element.faces) !== null && _c !== void 0 ? _c : {}).map(f => f.vertices.map(v => { var _a; return (_a = index.get(v)) !== null && _a !== void 0 ? _a : 0; })).filter(f => f.length >= 3),
-        };
+    const cubes = cubeElements().map(({ element, bone }) => {
+        var _a, _b;
+        const o = ((_a = element.origin) !== null && _a !== void 0 ? _a : [0, 0, 0]);
+        const grid = (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(element.from.map((v, a) => v - o[a]), element.to.map((v, a) => v - o[a]));
+        return { key: String(element.uuid), bone, rest: (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeRest)(grid.local, o, ((_b = element.rotation) !== null && _b !== void 0 ? _b : [0, 0, 0]), U), faces: grid.faces, cube: true };
     });
+    return [...meshElements().map(({ element, bone }) => {
+            var _a, _b, _c;
+            const keys = Object.keys((_a = element.vertices) !== null && _a !== void 0 ? _a : {});
+            const o = ((_b = element.origin) !== null && _b !== void 0 ? _b : [0, 0, 0]);
+            const index = new Map(keys.map((k, i) => [k, i]));
+            return {
+                key: String(element.uuid),
+                bone,
+                rest: keys.map((k) => [(element.vertices[k][0] + o[0]) / U, (element.vertices[k][1] + o[1]) / U, (element.vertices[k][2] + o[2]) / U]),
+                faces: Object.values((_c = element.faces) !== null && _c !== void 0 ? _c : {}).map(f => f.vertices.map(v => { var _a; return (_a = index.get(v)) !== null && _a !== void 0 ? _a : 0; })).filter(f => f.length >= 3),
+            };
+        }), ...cubes];
 }
 // ---------------- the session: rig, pose capture, overlay, simulation loop ----------------
 class Session {
@@ -13865,11 +17624,18 @@ class Session {
         this.raf = 0;
         this.started = 0;
         this.modelSnapshot = null;
-        this.history = new _physics_history__WEBPACK_IMPORTED_MODULE_3__.History();
+        this.history = new _physics_history__WEBPACK_IMPORTED_MODULE_4__.History();
         this.correcting = false;
         this.refreshQueued = false;
+        // ---- the JSON window ----
+        this.jsonTimer = 0;
+        this.frozen = null;
+        this.simTime = 0;
         this.clothObjects = new Map();
         this.hiddenMeshes = [];
+        // ---- the camera follows the model ----
+        /** What the camera has been moved by while it follows: a turn about the vertical axis and a move, which are undone when the simulation stops */
+        this.camLock = null;
     }
     /** Reads the document from the project, rebuilds the rig and redraws */
     reload() {
@@ -13880,10 +17646,11 @@ class Session {
     }
     rebuild() {
         const bones = groups().map(g => ({ name: g.name, parent: groupName(g.parent) }));
-        this.rig = new _physics_rig__WEBPACK_IMPORTED_MODULE_4__.PhysicsRig(bones, this.doc, options => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_5__.generateAutoColliders)(autoBones(), options), meshInputs());
-        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_6__.checkPhysics)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.writeDoc)(this.doc), bones.map(b => b.name));
+        this.rig = new _physics_rig__WEBPACK_IMPORTED_MODULE_5__.PhysicsRig(bones, this.doc, options => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__.generateAutoColliders)(autoBones(), options), meshInputs());
+        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.checkPhysics)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.writeDoc)(this.doc), bones.map(b => b.name));
         ui.problems = [...check.warnings, ...this.rig.problems];
         ui.summary = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.summarise)(this.doc);
+        this.syncJson();
         ui.autoColliders = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.autoCollidersOf)(this.doc);
         this.refreshTags();
         this.refreshTree();
@@ -13894,11 +17661,11 @@ class Session {
      * "bumps into its own body" or editing a shape changes what is on offer without changing the selection
      */
     refreshTags() {
-        ui.autoMode = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.autoModeOf)(this.doc, ui.selected) : 'auto';
+        ui.autoMode = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, ui.selected) : 'auto';
         ui.candidates = ui.selected && this.rig ? this.rig.candidateBones(ui.selected) : [];
-        ui.filter = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.boneFilterOf)(this.doc, ui.selected) : { only: [], ignore: [] };
+        ui.filter = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.boneFilterOf)(this.doc, ui.selected) : { only: [], ignore: [] };
         ui.onlyTicked = ui.filter.only.length > 0;
-        ui.limits = ui.selected && ui.kind === 'spring' ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.springLimits)(this.doc, ui.selected) : { x: null, y: null, z: null };
+        ui.limits = ui.selected && ui.kind === 'spring' ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.springLimits)(this.doc, ui.selected) : { x: null, y: null, z: null };
     }
     syncHistory() {
         ui.canUndo = this.history.canUndo;
@@ -13946,24 +17713,44 @@ class Session {
             (_a = this.rig) === null || _a === void 0 ? void 0 : _a.reset();
     }
     refreshSelection() {
-        var _a, _b, _c;
+        var _a, _b, _c, _d, _e;
         ui.selected = selectedGroupName();
+        ui.targets = ((_b = (_a = G.Group) === null || _a === void 0 ? void 0 : _a.multi_selected) !== null && _b !== void 0 ? _b : []).map(g => groupName(g)).filter((n) => n !== null);
+        if (ui.selected && !ui.targets.includes(ui.selected))
+            ui.targets = [ui.selected, ...ui.targets];
         ui.kind = ui.selected ? (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, ui.selected) : 'none';
+        ui.mixed = ui.targets.some(b => (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, b) !== ui.kind);
+        // a bone and a test shape are never picked together
+        if (ui.selected && ui.selectedProp !== null) {
+            ui.selectedProp = null;
+            this.styleProps();
+            this.updateGizmo();
+        }
         if (ui.kind === 'spring')
             ui.controls = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.springControls)(this.doc, ui.selected);
         else if (ui.kind === 'chain')
             ui.controls = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainControls)(this.doc, ui.selected);
-        else if (ui.kind === 'cloth' || ui.kind === 'flesh')
-            ui.soft = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softControls)(this.doc, ui.selected, ui.kind);
+        else if (ui.kind === 'cloth')
+            ui.soft = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softControls)(this.doc, ui.selected, 'cloth');
+        else if (ui.kind === 'flesh')
+            ui.flesh = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshControls)(this.doc, ui.selected);
         const withMesh = meshElements().map(m => m.bone);
-        ui.hasMesh = !!ui.selected && withMesh.includes(ui.selected);
-        ui.meshBones = [...new Set(withMesh)].filter(b => b !== ui.selected);
+        const withCube = cubeElements().map(c => c.bone);
+        const picked = ui.targets.length > 0 ? ui.targets : ui.selected ? [ui.selected] : [];
+        ui.hasMesh = picked.length > 0 && picked.every(b => withMesh.includes(b));
+        // flesh may be made from the meshes and cubes of the bones under a bone too (a bone with none of its own is all of what is under it)
+        ui.hasShape = picked.length > 0 && picked.every(b => [...bonesUnder(b)].some(u => withMesh.includes(u) || withCube.includes(u)));
+        ui.meshBones = [...new Set(withMesh)].filter(b => !picked.includes(b));
+        ui.shapeBones = [...new Set([...withMesh, ...withCube])].filter(b => !picked.includes(b));
         this.refreshShapes();
         this.refreshTags();
-        ui.animations = ((_b = (_a = G.Animation) === null || _a === void 0 ? void 0 : _a.all) !== null && _b !== void 0 ? _b : []).map(a => a.name);
+        ui.animations = ((_d = (_c = G.Animation) === null || _c === void 0 ? void 0 : _c.all) !== null && _d !== void 0 ? _d : []).map(a => a.name);
         // the bones above the selection are opened so it can be seen in the list
-        for (let g = (_c = groups().find(x => x.name === ui.selected)) === null || _c === void 0 ? void 0 : _c.parent; g && g !== 'root'; g = g.parent)
-            ui.open[g.name] = true;
+        const above = {};
+        for (let g = (_e = groups().find(x => x.name === ui.selected)) === null || _e === void 0 ? void 0 : _e.parent; g && g !== 'root'; g = g.parent)
+            above[g.name] = true;
+        if (Object.keys(above).some(k => !ui.open[k]))
+            ui.open = Object.assign(Object.assign({}, ui.open), above);
         this.refreshTree();
         this.drawOverlay();
     }
@@ -14004,13 +17791,85 @@ class Session {
             this.refreshSelection();
         });
     }
-    pick(name) {
-        var _a;
+    /** Picks a bone; with ctrl it is added to (or taken from) the picked ones, with shift every bone of the list between the picked one and it is */
+    pick(name, event) {
+        var _a, _b, _c, _d, _e;
         const g = groups().find(x => x.name === name);
         try {
-            (_a = g === null || g === void 0 ? void 0 : g.select) === null || _a === void 0 ? void 0 : _a.call(g);
+            if (g && (event === null || event === void 0 ? void 0 : event.shiftKey) && ui.selected) {
+                const names = ui.tree.map(n => n.name);
+                const from = names.indexOf(ui.selected);
+                const to = names.indexOf(name);
+                if (from >= 0 && to >= 0) {
+                    for (let i = Math.min(from, to); i <= Math.max(from, to); i++)
+                        (_b = (_a = groups().find(x => x.name === names[i])) === null || _a === void 0 ? void 0 : _a.multiSelect) === null || _b === void 0 ? void 0 : _b.call(_a);
+                }
+            }
+            else if (g && ((event === null || event === void 0 ? void 0 : event.ctrlKey) || (event === null || event === void 0 ? void 0 : event.metaKey))) {
+                if (g.selected)
+                    (_c = g.unselect) === null || _c === void 0 ? void 0 : _c.call(g);
+                else
+                    (_d = g.multiSelect) === null || _d === void 0 ? void 0 : _d.call(g);
+            }
+            else {
+                (_e = g === null || g === void 0 ? void 0 : g.select) === null || _e === void 0 ? void 0 : _e.call(g);
+            }
         }
-        catch ( /* not selectable right now */_b) { /* not selectable right now */ }
+        catch ( /* not selectable right now */_f) { /* not selectable right now */ }
+        this.queueRefresh();
+    }
+    // ---- picking in the view ----
+    /**
+     * A click in the 3D view: the nearest of the bones and the test shapes under the pointer is picked. A bone is the bone of the cube or mesh that was hit (ctrl adds
+     * it to the picked ones), as in the Animate tab, since a bone is not an element
+     */
+    pickInView(preview, event) {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+        let hit = false;
+        try {
+            hit = preview.raycast(event);
+        }
+        catch ( /* nothing to hit */_m) { /* nothing to hit */ }
+        const boneDistance = hit && hit.type === 'element' && ((_a = hit.intersects) === null || _a === void 0 ? void 0 : _a[0]) ? hit.intersects[0].distance : Infinity;
+        const propHit = this.propMeshes.length > 0 ? (_c = (_b = preview.raycaster) === null || _b === void 0 ? void 0 : _b.intersectObjects(this.propMeshes, true)) === null || _c === void 0 ? void 0 : _c[0] : undefined;
+        if (propHit && propHit.distance < boneDistance) {
+            let node = propHit.object;
+            while (node && ((_d = node.userData) === null || _d === void 0 ? void 0 : _d.propId) === undefined)
+                node = node.parent;
+            if (node) {
+                this.selectProp(node.userData.propId);
+                return;
+            }
+        }
+        if (((_e = G.Transformer) === null || _e === void 0 ? void 0 : _e.was_clicked) || ((_f = G.Transformer) === null || _f === void 0 ? void 0 : _f.axis))
+            return;
+        // while a list is being picked a click on a bone adds or takes the bone, and a click on nothing changes nothing
+        if (ui.picking) {
+            const picked = hit && hit.type === 'element' ? (_g = hit.element) === null || _g === void 0 ? void 0 : _g.parent : null;
+            if (picked instanceof G.Group)
+                this.pickedBone(picked.name);
+            else if (ui.picking.kind === 'pair' || ui.picking.kind === 'carry')
+                ui.notice = 'Click a bone that has a mesh or a cube.';
+            return;
+        }
+        if (!hit || hit.type !== 'element') {
+            // a click on nothing puts a picked test shape down
+            if (ui.selectedProp !== null && !(event.ctrlKey || event.metaKey))
+                this.selectProp(null);
+            return;
+        }
+        const group = (_h = hit.element) === null || _h === void 0 ? void 0 : _h.parent;
+        if (!(group instanceof G.Group))
+            return;
+        try {
+            if ((event.ctrlKey || event.metaKey) && group.selected)
+                (_j = group.unselect) === null || _j === void 0 ? void 0 : _j.call(group);
+            else if (event.ctrlKey || event.metaKey)
+                (_k = group.multiSelect) === null || _k === void 0 ? void 0 : _k.call(group);
+            else
+                (_l = group.select) === null || _l === void 0 ? void 0 : _l.call(group, event);
+        }
+        catch ( /* not selectable right now */_o) { /* not selectable right now */ }
         this.queueRefresh();
     }
     refreshTree() {
@@ -14018,121 +17877,201 @@ class Session {
         const nodes = [];
         const visit = (g, depth, parent) => {
             const kids = childGroups(g);
-            nodes.push({ name: g.name, depth, hasKids: kids.length > 0, kind: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, g.name), parent, auto: (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.autoModeOf)(this.doc, g.name) });
+            nodes.push({ name: g.name, depth, hasKids: kids.length > 0, kind: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, g.name), parent, auto: (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, g.name) });
             for (const k of kids)
                 visit(k, depth + 1, g.name);
         };
         for (const n of ((_b = (_a = G.Outliner) === null || _a === void 0 ? void 0 : _a.root) !== null && _b !== void 0 ? _b : []))
             if (n instanceof G.Group)
                 visit(n, 0, null);
-        for (const n of nodes)
-            if (ui.open[n.name] === undefined && n.depth < 1)
-                ui.open[n.name] = true;
+        // replaced whole, not added to: a key added to a reactive object does not tell the panel it changed
+        const first = nodes.filter(n => ui.open[n.name] === undefined && n.depth < 1);
+        if (first.length > 0)
+            ui.open = Object.assign(Object.assign({}, ui.open), Object.fromEntries(first.map(n => [n.name, true])));
         // frozen so Vue does not build watchers for every bone of a big model on each refresh
         ui.tree = Object.freeze(nodes);
     }
-    // ---- controls ----
-    setKind(kind) {
-        const name = ui.selected;
-        if (!name || kind === ui.kind)
-            return;
-        if (kind === 'none') {
-            this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(this.doc, name), `kind:${name}`);
+    // ---- controls: every edit applies to all the selected bones ----
+    /** The bones the controls act on: all the selected ones, or just the picked one */
+    targets() {
+        return ui.targets.length > 0 ? ui.targets : ui.selected ? [ui.selected] : [];
+    }
+    /** The parts of the targets that are of {@code kind}: one per spring bone, chain, cloth or flesh (two bones of one chain are one part). Each is named by one of its bones */
+    partsOf(doc, kind) {
+        const seen = new Set();
+        const out = [];
+        for (const bone of this.targets()) {
+            if ((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(doc, bone) !== kind)
+                continue;
+            const id = kind === 'chain' ? (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainNameOf)(doc, bone) : kind === 'flesh' ? (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshEntryName)(doc, bone) : bone;
+            if (id === null || seen.has(id))
+                continue;
+            seen.add(id);
+            out.push(bone);
         }
-        else if (kind === 'spring') {
-            this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSpring)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(this.doc, name), name, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.SPRING_DEFAULTS, 'jiggle-soft')), `kind:${name}`);
+        return out;
+    }
+    /** The controls of one part, whatever its kind */
+    controlsOf(doc, kind, bone) {
+        switch (kind) {
+            case 'spring': return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.springControls)(doc, bone);
+            case 'chain': return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainControls)(doc, bone);
+            case 'cloth': return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softControls)(doc, bone, 'cloth');
+            default: return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshControls)(doc, bone);
         }
-        else if (kind === 'cloth' || kind === 'flesh') {
-            if (!ui.hasMesh) {
-                ui.notice = 'This bone has no mesh. Cloth and flesh are made from the vertices of a mesh, not from cubes.';
-                return;
+    }
+    withControls(doc, kind, bone, c) {
+        switch (kind) {
+            case 'spring': return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSpring)(doc, bone, c);
+            case 'chain': {
+                const name = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainNameOf)(doc, bone);
+                return name === null ? doc : (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setChain)(doc, doc.chains[name].bones, c);
             }
-            const look = kind === 'cloth' ? 'cloth' : 'flesh-soft';
-            this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSoft)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(this.doc, name), name, kind, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softLook)(look, name)), `kind:${name}`);
+            case 'cloth': return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSoft)(doc, bone, 'cloth', c);
+            default: return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setFlesh)(doc, bone, c);
         }
-        else {
-            const bones = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainFrom)(name, n => childGroups(groups().find(x => x.name === n)).map(c => c.name));
-            ui.notice = bones.length === 1 ? 'This bone has no child bones, so the chain is only its tip. A chain needs child bones to swing along.' : `Chain of ${bones.length} bones: ${bones.join(' > ')}`;
-            this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setChain)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(this.doc, name), bones, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.CHAIN_DEFAULTS, 'hair')), `kind:${name}`);
-        }
+    }
+    /** Changes the controls of every selected part of the picked kind, each from its own, and puts the result in the project as one undo step */
+    edit(change, key) {
+        const kind = ui.kind;
+        if (kind === 'none')
+            return;
+        let doc = this.doc;
+        for (const bone of this.partsOf(doc, kind))
+            doc = this.withControls(doc, kind, bone, change(this.controlsOf(doc, kind, bone), bone));
+        if (doc !== this.doc)
+            this.commit(doc, `${key}:${this.targets().join(',')}`);
+    }
+    /** The picked part's controls on screen, whatever its kind */
+    model() {
+        return ui.kind === 'flesh' ? ui.flesh : ui.kind === 'cloth' ? ui.soft : ui.controls;
+    }
+    /** One number or tick of the controls, for every selected part */
+    setField(key, value) {
+        this.model()[key] = value;
+        this.edit(c => (Object.assign(Object.assign({}, c), { [key]: value })), `field:${key}`);
+    }
+    /** Changes some of a flesh's controls together, for every selected flesh */
+    setFleshPatch(patch) {
+        ui.flesh = Object.assign(Object.assign({}, ui.flesh), patch);
+        this.edit(c => (Object.assign(Object.assign({}, c), patch)), `patch:${Object.keys(patch).join('+')}`);
+    }
+    /** A look on every selected part: it sets the numbers, and keeps what is the bone's own (its zone, the pieces it carries, its collisions, its bones) */
+    applyAnyLook(look) {
+        const kind = ui.kind;
+        this.edit((c, bone) => {
+            if (kind === 'flesh') {
+                const next = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshLook)(look, bone);
+                return Object.assign(Object.assign({}, next), { softCenter: c.softCenter, softRadius: c.softRadius, carry: c.carry, collideBody: c.collideBody, collideWorld: c.collideWorld, collideOthers: c.collideOthers, bones: c.bones, nestedSoft: c.nestedSoft, pivotMode: c.pivotMode, pivot: c.pivot, tip: c.tip, up: c.up, presses: c.presses });
+            }
+            if (kind === 'cloth')
+                return Object.assign(Object.assign({}, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softLook)(look, bone)), { softCenter: c.softCenter, softRadius: c.softRadius, carry: c.carry });
+            return (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(c, look);
+        }, `look:${look}:${performance.now()}`);
         this.refreshSelection();
     }
-    applyControls() {
-        const name = ui.selected;
-        if (!name)
-            return;
-        if (ui.kind === 'spring')
-            this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSpring)(this.doc, name, ui.controls), `controls:${name}`);
-        else if (ui.kind === 'chain') {
-            const chain = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainNameOf)(this.doc, name);
-            if (chain !== null)
-                this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setChain)(this.doc, this.doc.chains[chain].bones, ui.controls), `controls:${name}`);
-        }
-    }
-    applySoft() {
-        const name = ui.selected;
-        if (!name || (ui.kind !== 'cloth' && ui.kind !== 'flesh'))
-            return;
-        this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSoft)(this.doc, name, ui.kind, ui.soft), `soft:${name}`);
-    }
-    applySoftLook(look) {
-        if (!ui.selected || (ui.kind !== 'cloth' && ui.kind !== 'flesh'))
-            return;
-        const next = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softLook)(look, ui.selected);
-        // the zone, the carried bones and the collisions are the bone's own choices, a look does not undo them
-        ui.soft = Object.assign(Object.assign({}, next), { softCenter: ui.soft.softCenter, softRadius: ui.soft.softRadius, carry: ui.soft.carry });
-        this.history.record(physicsText(), `softlook:${look}:${performance.now()}`, performance.now());
-        this.applySoft();
-    }
-    /** Puts the soft zone's middle at the middle of the bone's meshes and its radius at half their reach */
-    softZoneFromMesh() {
-        const own = meshInputs().filter(m => m.bone === ui.selected);
-        const all = own.flatMap(m => m.rest);
-        if (all.length === 0) {
-            ui.notice = 'This bone has no mesh to take a soft zone from.';
-            return;
-        }
-        const lo = [Infinity, Infinity, Infinity];
-        const hi = [-Infinity, -Infinity, -Infinity];
-        for (const v of all)
-            for (let a = 0; a < 3; a++) {
-                lo[a] = Math.min(lo[a], v[a]);
-                hi[a] = Math.max(hi[a], v[a]);
+    /** Puts each soft zone at the middle of its own bone's meshes, with half their reach as the radius */
+    zoneFromMesh() {
+        const inputs = meshInputs();
+        let missing = false;
+        this.edit((c, bone) => {
+            const own = inputs.filter(m => m.bone === bone);
+            // a flesh with no mesh of its own is all of what is under it
+            const under = bonesUnder(bone);
+            const all = (own.length > 0 || ui.kind !== 'flesh' ? own : inputs.filter(m => under.has(m.bone))).flatMap(m => m.rest);
+            if (all.length === 0) {
+                missing = true;
+                return c;
             }
-        const centre = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
-        ui.soft = Object.assign(Object.assign({}, ui.soft), { softCenter: centre, softRadius: Math.max(0.05, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 4) });
-        this.applySoft();
+            const lo = [Infinity, Infinity, Infinity];
+            const hi = [-Infinity, -Infinity, -Infinity];
+            for (const v of all)
+                for (let a = 0; a < 3; a++) {
+                    lo[a] = Math.min(lo[a], v[a]);
+                    hi[a] = Math.max(hi[a], v[a]);
+                }
+            return Object.assign(Object.assign({}, c), { softCenter: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], softRadius: Math.max(0.05, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 4) });
+        }, `zone:${performance.now()}`);
+        if (missing)
+            ui.notice = 'No mesh to take a soft zone from.';
+        this.refreshSelection();
     }
-    setSoftCentre(axis, value) {
-        const c = [...ui.soft.softCenter];
-        c[axis] = value;
-        ui.soft = Object.assign(Object.assign({}, ui.soft), { softCenter: c });
-        this.applySoft();
+    setCentre(axis, value) {
+        const centre = [...this.model().softCenter];
+        centre[axis] = value;
+        this.model().softCenter = centre;
+        this.edit(c => {
+            const next = [...c.softCenter];
+            next[axis] = value;
+            return Object.assign(Object.assign({}, c), { softCenter: next });
+        }, `centre:${axis}`);
     }
-    setSoftValue(key, value) {
-        ui.soft[key] = value;
-        this.applySoft();
-    }
+    /** Ticks or unticks a bone whose meshes ride on every selected part */
     toggleCarry(bone, on) {
-        const carry = ui.soft.carry.filter(b => b !== bone);
+        const carry = this.model().carry.filter((b) => b !== bone);
         if (on)
             carry.push(bone);
-        ui.soft = Object.assign(Object.assign({}, ui.soft), { carry });
-        this.applySoft();
+        this.model().carry = carry;
+        this.edit(c => (Object.assign(Object.assign({}, c), { carry: on ? [...c.carry.filter((b) => b !== bone), bone] : c.carry.filter((b) => b !== bone) })), `carry:${bone}`);
     }
-    applyLook(look) {
-        ui.controls = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(ui.controls, look);
-        this.history.record(physicsText(), `look:${look}:${performance.now()}`, performance.now());
-        this.applyControls();
+    /** Pairs the picked flesh with another bone (or makes it one bone again): a pair presses on each other */
+    setFleshPartner(other) {
+        if (!ui.selected || ui.kind !== 'flesh' || this.targets().length > 1)
+            return;
+        const bones = ui.flesh.bones;
+        const second = bones.indexOf(ui.selected) === 1;
+        const first = second ? bones[0] : ui.selected;
+        const next = other ? (second ? [other, ui.selected] : [first, other]) : [first];
+        this.commit((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setFleshBones)(this.doc, ui.selected, next), `pair:${ui.selected}`);
+        this.refreshSelection();
+    }
+    setKind(kind) {
+        const names = this.targets();
+        if (names.length === 0 || (kind === ui.kind && !ui.mixed))
+            return;
+        ui.notice = '';
+        const withMesh = new Set(meshElements().map(m => m.bone));
+        const withShape = new Set([...withMesh, ...cubeElements().map(c => c.bone)]);
+        const left = [];
+        let doc = this.doc;
+        for (const name of names) {
+            if ((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(doc, name) === kind)
+                continue;
+            if (kind === 'none') {
+                doc = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(doc, name);
+            }
+            else if (kind === 'spring') {
+                doc = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSpring)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(doc, name), name, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.SPRING_DEFAULTS, 'jiggle-soft'));
+            }
+            else if (kind === 'cloth' || kind === 'flesh') {
+                if (kind === 'cloth' ? !withMesh.has(name) : ![...bonesUnder(name)].some(u => withShape.has(u))) {
+                    left.push(name);
+                    continue;
+                }
+                doc = kind === 'cloth' ? (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setSoft)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(doc, name), name, 'cloth', (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.softLook)('cloth', name)) : (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setFlesh)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(doc, name), name, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.fleshLook)('pouch', name));
+            }
+            else {
+                const bones = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.chainFrom)(name, n => childGroups(groups().find(x => x.name === n)).map(c => c.name));
+                if (names.length === 1)
+                    ui.notice = bones.length === 1 ? 'This bone has no child bones, so the chain is only its tip. A chain needs child bones to swing along.' : `Chain of ${bones.length} bones: ${bones.join(' > ')}`;
+                doc = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.setChain)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.removePart)(doc, name), bones, (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.withLook)(_physics_edit__WEBPACK_IMPORTED_MODULE_0__.CHAIN_DEFAULTS, 'hair'));
+            }
+        }
+        if (left.length > 0) {
+            ui.notice = kind === 'cloth' ? `No mesh on ${left.join(', ')}. Cloth is made from the vertices of a mesh, not from cubes.` : `No mesh or cube on ${left.join(', ')} to make flesh from.`;
+        }
+        if (doc !== this.doc)
+            this.commit(doc, `kind:${names.join(',')}`);
+        this.refreshSelection();
     }
     setAuto(value) {
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setAutoEnabled)(this.doc, value), 'auto');
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setAutoEnabled)(this.doc, value), 'auto');
     }
     // ---- the selected bone's collision shapes ----
     /** Lists the selected bone's own shapes and keeps the one being edited if it is still there */
     refreshShapes() {
         var _a, _b;
-        const own = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.collidersOn)(this.doc, ui.selected) : [];
+        const own = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.collidersOn)(this.doc, ui.selected) : [];
         const counts = {};
         ui.shapes = own.map(c => {
             var _a;
@@ -14152,7 +18091,7 @@ class Session {
     addShape(shape) {
         if (!ui.selected)
             return;
-        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.addColliderForm)(this.doc, ui.selected, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.fitForm)(shape, autoBones().find(b => b.name === ui.selected)));
+        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.addColliderForm)(this.doc, ui.selected, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(shape, autoBones().find(b => b.name === ui.selected)));
         ui.shapeIndex = added.index;
         this.commit(added.doc, `shape:${performance.now()}`);
         this.refreshSelection();
@@ -14167,27 +18106,27 @@ class Session {
         else
             form[key][axis] = value;
         ui.form = form;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.updateColliderAt)(this.doc, ui.shapeIndex, form), `collider:${ui.shapeIndex}:${key}${axis}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, form), `collider:${ui.shapeIndex}:${key}${axis}`);
         this.refreshShapes();
     }
     setShapeKind(shape) {
         if (!ui.form || ui.form.shape === shape)
             return;
-        const fitted = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.fitForm)(shape, autoBones().find(b => b.name === ui.selected));
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.updateColliderAt)(this.doc, ui.shapeIndex, Object.assign(Object.assign({}, fitted), { center: ui.form.center })), `collider:${ui.shapeIndex}:kind`);
+        const fitted = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(shape, autoBones().find(b => b.name === ui.selected));
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, Object.assign(Object.assign({}, fitted), { center: ui.form.center })), `collider:${ui.shapeIndex}:kind`);
         this.refreshShapes();
     }
     fitShape() {
         if (!ui.form)
             return;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.updateColliderAt)(this.doc, ui.shapeIndex, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.fitForm)(ui.form.shape, autoBones().find(b => b.name === ui.selected))), `collider:${performance.now()}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(ui.form.shape, autoBones().find(b => b.name === ui.selected))), `collider:${performance.now()}`);
         this.refreshShapes();
     }
     duplicateShape() {
         if (!ui.form || !ui.selected)
             return;
         const moved = Object.assign(Object.assign({}, ui.form), { center: [ui.form.center[0] + 1, ui.form.center[1], ui.form.center[2]] });
-        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.addColliderForm)(this.doc, ui.selected, moved);
+        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.addColliderForm)(this.doc, ui.selected, moved);
         ui.shapeIndex = added.index;
         this.commit(added.doc, `shape:${performance.now()}`);
         this.refreshShapes();
@@ -14195,56 +18134,236 @@ class Session {
     deleteShape() {
         if (ui.shapeIndex < 0)
             return;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.removeColliderAt)(this.doc, ui.shapeIndex), `shape:${performance.now()}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.removeColliderAt)(this.doc, ui.shapeIndex), `shape:${performance.now()}`);
         ui.shapeIndex = -1;
         this.refreshShapes();
     }
     setMode(mode) {
-        if (!ui.selected)
+        const names = this.targets();
+        if (names.length === 0)
             return;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setAutoMode)(this.doc, ui.selected, mode), `mode:${ui.selected}:${performance.now()}`);
+        let doc = this.doc;
+        for (const name of names)
+            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setAutoMode)(doc, name, mode);
+        this.commit(doc, `mode:${names.join(',')}:${performance.now()}`);
         ui.autoMode = mode;
     }
-    // ---- which of its own bones the selected part bumps into ----
+    // ---- which of its own bones the selected parts bump into ----
+    /** Whether the picked part bumps into the shapes of {@code bone} (by its allow and deny lists) */
     isTicked(bone) {
-        return ui.onlyTicked ? ui.filter.only.includes(bone) : !ui.filter.ignore.includes(bone);
+        return ui.filter.only.length > 0 ? ui.filter.only.includes(bone) : !ui.filter.ignore.includes(bone);
+    }
+    /** Puts one allow or deny list on every selected part */
+    setFilter(filter) {
+        let doc = this.doc;
+        for (const name of this.targets())
+            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setBoneFilter)(doc, name, filter);
+        this.commit(doc, `filter:${performance.now()}`);
+    }
+    /** The bones it bumps into, as the shortest list that says it: nothing written when it is all of them, an allow list when it is a few, a deny list otherwise */
+    setCollideSet(keep) {
+        const all = ui.candidates;
+        const filter = keep.length >= all.length ? { only: [], ignore: [] }
+            : keep.length > 0 && keep.length <= all.length / 2 ? { only: keep, ignore: [] } : { only: [], ignore: all.filter(b => !keep.includes(b)) };
+        this.setFilter(filter);
+        this.refreshSelection();
     }
     tick(bone, ticked) {
         if (!ui.selected)
             return;
-        if (ui.onlyTicked && !ticked && ui.filter.only.length === 1 && ui.filter.only[0] === bone) {
-            ui.notice = 'At least one bone stays ticked here. To bump into none of its own body, untick "Bumps into its own body".';
-            this.refreshSelection();
+        this.setCollideSet(ui.candidates.filter(b => (b === bone ? ticked : this.isTicked(b))));
+    }
+    setCollide(how) {
+        if (!ui.selected)
+            return;
+        this.setCollideSet(how === 'all' ? [...ui.candidates] : how === 'none' ? [] : ui.candidates.filter(b => !this.isTicked(b)));
+    }
+    // ---- picking bones in the view for a list ----
+    startPicking(kind) {
+        var _a;
+        const text = {
+            collide: 'Click bones in the view to add or remove them from what it reacts to.',
+            carry: 'Click bones in the view to add or remove them from the pieces that ride on it.',
+            pair: 'Click the bone in the view to pair it with.',
+        };
+        // the bones that can be picked for this list: the rest are greyed out in the Bones window and do nothing in the view
+        const valid = kind === 'collide' ? [...ui.candidates] : kind === 'carry' && ui.kind === 'cloth' ? [...ui.meshBones] : [...ui.shapeBones];
+        ui.picking = { kind, text: `${(_a = text[kind]) !== null && _a !== void 0 ? _a : 'Click bones.'} Click them in the view or in the Bones window; the greyed ones cannot be picked here. Esc or Done when finished.`, valid };
+        ui.notice = '';
+        this.drawOverlay();
+    }
+    /** Why {@code bone} cannot go in the list being picked: what the user needs to know to make it so */
+    whyNot(kind, bone) {
+        const info = autoBones().find(b => b.name === bone);
+        const hasGeometry = !!info && (info.cubes.length > 0 || info.meshVertices.length > 0);
+        if (!hasGeometry)
+            return kind === 'collide' ? 'has no cubes or meshes, so it has no shape for this to react to.' : 'has no mesh or cube.';
+        if (kind !== 'collide')
+            return 'cannot be picked here.';
+        const parents = new Map(groups().map(g => [g.name, groupName(g.parent)]));
+        if (this.targets().some(t => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__.isRelated)(bone, t, parents))) {
+            return 'is above or below this part in the bone tree, so the shape made from it is left out: a part does not bump into what it is built on. Give it a shape of your own in Shapes to use it.';
+        }
+        if ((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, bone) === 'off')
+            return 'has its shape switched off in Shapes.';
+        return 'has no shape for this part to react to (turn on Make shapes from the model in Shapes, or give it a shape of your own).';
+    }
+    /** The bones in the list being picked for now */
+    pickedList() {
+        var _a;
+        const kind = (_a = ui.picking) === null || _a === void 0 ? void 0 : _a.kind;
+        return kind === 'collide' ? ui.candidates.filter(b => this.isTicked(b)) : kind === 'carry' ? [...(ui.kind === 'cloth' ? ui.soft : ui.flesh).carry]
+            : kind === 'pair' ? ui.flesh.bones.filter(b => b !== ui.selected) : [];
+    }
+    /** A row of the Bones window clicked while picking */
+    pickRow(bone) {
+        if (ui.picking)
+            this.pickedBone(bone);
+    }
+    stopPicking() {
+        ui.picking = null;
+        this.drawOverlay();
+    }
+    /** A bone was clicked in the view while a list is being picked */
+    pickedBone(bone) {
+        var _a, _b;
+        const kind = (_a = ui.picking) === null || _a === void 0 ? void 0 : _a.kind;
+        if (!((_b = ui.picking) === null || _b === void 0 ? void 0 : _b.valid.includes(bone))) {
+            ui.notice = `${bone} ${this.whyNot(kind, bone)}`;
             return;
         }
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setBoneFilter)(this.doc, ui.selected, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.tickBone)(ui.filter, bone, ticked, ui.onlyTicked)), `filter:${performance.now()}`);
-        this.refreshSelection();
+        if (kind === 'collide') {
+            this.tick(bone, !this.isTicked(bone));
+        }
+        else if (kind === 'carry') {
+            const list = (ui.kind === 'cloth' ? ui.soft : ui.flesh).carry;
+            if (!this.targets().includes(bone))
+                this.toggleCarry(bone, !list.includes(bone));
+        }
+        else if (kind === 'pair') {
+            if (bone !== ui.selected)
+                this.setFleshPartner(bone);
+            ui.picking = null;
+        }
+        this.drawOverlay();
     }
-    setOnlyTicked(onlyTicked) {
-        if (!ui.selected || onlyTicked === ui.onlyTicked)
+    // ---- the bone list ----
+    expandAll(open) {
+        ui.open = Object.fromEntries(ui.tree.map(n => [n.name, open]));
+    }
+    /** Picks every bone that has physics */
+    pickPhysics() {
+        const names = ui.tree.filter(n => n.kind !== 'none').map(n => n.name);
+        try {
+            names.forEach((name, i) => {
+                var _a, _b;
+                const g = groups().find(x => x.name === name);
+                if (i === 0)
+                    (_a = g === null || g === void 0 ? void 0 : g.select) === null || _a === void 0 ? void 0 : _a.call(g);
+                else
+                    (_b = g === null || g === void 0 ? void 0 : g.multiSelect) === null || _b === void 0 ? void 0 : _b.call(g);
+            });
+        }
+        catch ( /* not selectable right now */_a) { /* not selectable right now */ }
+        this.queueRefresh();
+    }
+    pickNone() {
+        var _a;
+        try {
+            (_a = G.unselectAllElements) === null || _a === void 0 ? void 0 : _a.call(G);
+        }
+        catch ( /* nothing was picked */_b) { /* nothing was picked */ }
+        this.queueRefresh();
+    }
+    /** Shows the model's physics as text, unless the text is being typed in */
+    syncJson(force = false) {
+        if (!force && ui.jsonFocused)
             return;
-        const next = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.switchFilterMode)(ui.filter, ui.candidates, onlyTicked);
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setBoneFilter)(this.doc, ui.selected, next), `filter:${performance.now()}`);
-        this.refreshSelection();
-        ui.onlyTicked = onlyTicked;
+        const text = physicsText();
+        try {
+            ui.json = text.trim() ? JSON.stringify(JSON.parse(text), null, 2) : '{\n  "bones": {}\n}';
+        }
+        catch (_a) {
+            ui.json = text;
+        }
+        this.checkJson(ui.json);
+    }
+    checkJson(text) {
+        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.checkPhysics)(text, groups().map(g => g.name));
+        ui.jsonOk = check.document !== null && check.warnings.length === 0;
+        ui.jsonProblems = check.document === null ? [] : [...check.warnings];
+        ui.jsonStatus = check.document === null ? 'Not valid JSON yet' : check.warnings.length === 0
+            ? `OK: ${check.bones} bones, ${check.chains} chains, ${check.colliders} colliders` : `${check.warnings.length} problem${check.warnings.length === 1 ? '' : 's'}`;
+        return check.document !== null;
+    }
+    jsonFocus(on) {
+        ui.jsonFocused = on;
+        // typing stops: what was typed is laid out as the game's text now
+        if (!on) {
+            this.applyJson();
+            this.syncJson(true);
+        }
+    }
+    /** Text typed in the window: it is applied after a pause, when it is valid */
+    editJson(text) {
+        ui.json = text;
+        this.checkJson(text);
+        clearTimeout(this.jsonTimer);
+        this.jsonTimer = window.setTimeout(() => this.applyJson(), 700);
+    }
+    applyJson() {
+        clearTimeout(this.jsonTimer);
+        if (!this.checkJson(ui.json))
+            return;
+        const doc = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.readDoc)(ui.json);
+        if ((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.writeDoc)(doc) !== physicsText())
+            this.commit(doc, 'json');
+    }
+    formatJson() {
+        try {
+            ui.json = JSON.stringify(JSON.parse(ui.json), null, 2);
+            this.checkJson(ui.json);
+        }
+        catch (_a) {
+            ui.notice = 'The text is not valid JSON, so it cannot be laid out yet.';
+        }
+    }
+    revertJson() {
+        clearTimeout(this.jsonTimer);
+        this.syncJson(true);
+    }
+    fillJson() {
+        ui.json = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.starterPhysics)(groups().map(g => g.name));
+        this.applyJson();
+        this.syncJson(true);
     }
     // ---- limits ----
+    /** Changes the angle limits of every selected spring bone, each from its own */
+    editLimits(change, key) {
+        let doc = this.doc;
+        for (const name of this.targets()) {
+            if ((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(doc, name) === 'spring')
+                doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setSpringLimits)(doc, name, change((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.springLimits)(doc, name)));
+        }
+        this.commit(doc, key);
+        this.refreshSelection();
+    }
     toggleLimit(axis, on) {
         if (!ui.selected || ui.kind !== 'spring')
             return;
-        const limits = Object.assign(Object.assign({}, ui.limits), { [axis]: on ? [-30, 30] : null });
-        ui.limits = limits;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setSpringLimits)(this.doc, ui.selected, limits), `limits:${performance.now()}`);
+        this.editLimits(l => (Object.assign(Object.assign({}, l), { [axis]: on ? [-30, 30] : null })), `limits:${performance.now()}`);
     }
     setLimit(axis, end, value) {
-        const current = ui.limits[axis];
-        if (!ui.selected || !current || !Number.isFinite(value))
+        if (!ui.selected || !Number.isFinite(value) || !ui.limits[axis])
             return;
-        const next = [current[0], current[1]];
-        next[end] = value;
-        const limits = Object.assign(Object.assign({}, ui.limits), { [axis]: next });
-        ui.limits = limits;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_7__.setSpringLimits)(this.doc, ui.selected, limits), `limits:${ui.selected}:${axis}${end}`);
+        this.editLimits(l => {
+            const current = l[axis];
+            if (!current)
+                return l;
+            const next = [current[0], current[1]];
+            next[end] = value;
+            return Object.assign(Object.assign({}, l), { [axis]: next });
+        }, `limits:${this.targets().join(',')}:${axis}${end}`);
     }
     poke() {
         if (!ui.running || !ui.selected || !this.rig)
@@ -14256,33 +18375,109 @@ class Session {
     addProp(kind) {
         const frame = ui.selected ? this.captureFrames().get(ui.selected) : undefined;
         const at = frame ? [frame.origin[0] + 0.45, frame.origin[1], frame.origin[2]] : [0.6, 0.8, 0];
-        ui.props.push({ id: this.nextProp++, kind, x: at[0], y: at[1], z: at[2], size: kind === 'wall' ? 1.5 : kind === 'capsule' ? 1.2 : 0.5, sweep: false });
+        const id = this.nextProp++;
+        ui.props.push({
+            id, kind, x: at[0], y: at[1], z: at[2], rx: 0, ry: 0, rz: 0, size: kind === 'wall' ? 1.5 : kind === 'capsule' ? 1.2 : 0.5, sweep: false, sweepAxis: 'x', sweepRange: 0.7, sweepSpeed: 2.2,
+        });
         this.syncProps();
+        this.selectProp(id);
+    }
+    duplicateProp(id) {
+        const p = ui.props.find(x => x.id === id);
+        if (!p)
+            return;
+        const copy = Object.assign(Object.assign({}, p), { id: this.nextProp++, x: p.x + 0.3 });
+        ui.props.push(copy);
+        this.syncProps();
+        this.selectProp(copy.id);
     }
     removeProp(id) {
         ui.props = ui.props.filter(p => p.id !== id);
+        if (ui.selectedProp === id)
+            ui.selectedProp = null;
         this.syncProps();
+        this.updateGizmo();
     }
     clearProps() {
         ui.props = [];
+        ui.selectedProp = null;
         this.syncProps();
+        this.updateGizmo();
+    }
+    /** Picks a test shape (or none) in the panel or the view: it gets the move gizmo, and no bone stays picked */
+    selectProp(id) {
+        var _a;
+        ui.selectedProp = id;
+        if (id !== null) {
+            try {
+                (_a = G.unselectAllElements) === null || _a === void 0 ? void 0 : _a.call(G);
+            }
+            catch ( /* nothing was picked */_b) { /* nothing was picked */ }
+            ui.selected = '';
+            ui.targets = [];
+            ui.kind = 'none';
+        }
+        this.styleProps();
+        this.updateGizmo();
+        this.queueRefresh();
+    }
+    /** Shows the picked test shape brighter than the others */
+    styleProps() {
+        for (const m of this.propMeshes) {
+            const picked = m.userData.propId === ui.selectedProp;
+            const material = m.userData.material;
+            if (!material)
+                continue;
+            material.color.setHex(picked ? 0xffe066 : 0xffaa33);
+            material.opacity = picked ? 0.6 : 0.35;
+        }
+        this.render();
+    }
+    /** Puts the move gizmo at the picked test shape (or takes it away) */
+    updateGizmo() {
+        var _a, _b;
+        try {
+            (_b = (_a = G.Transformer) === null || _a === void 0 ? void 0 : _a.updateSelection) === null || _b === void 0 ? void 0 : _b.call(_a);
+        }
+        catch ( /* the view is not ready */_c) { /* the view is not ready */ }
+        this.render();
+    }
+    /** Where the picked test shape is in the scene (pixels), for the gizmo */
+    propPosition() {
+        const mesh = this.propMeshes.find(m => m.userData.propId === ui.selectedProp);
+        return mesh ? mesh.position : null;
+    }
+    /** How far a test shape is from where it is set, at time {@code t}: its sweep (held where it was while the gizmo has it) */
+    offsetOf(p, t) {
+        if (this.frozen && this.frozen.id === p.id)
+            return this.frozen.offset;
+        const out = [0, 0, 0];
+        if (p.sweep)
+            out['xyz'.indexOf(p.sweepAxis)] = Math.sin(t * p.sweepSpeed) * p.sweepRange;
+        return out;
     }
     /** The physics shape of a test shape at time {@code t}, in blocks */
     propShape(p, t) {
-        const x = p.x + (p.sweep ? Math.sin(t * 2.2) * 0.7 : 0);
-        const axes = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+        const off = this.offsetOf(p, t);
+        const c = [p.x + off[0], p.y + off[1], p.z + off[2]];
+        const turn = (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qfromEulerDegrees)([p.rx, p.ry, p.rz]);
+        const axes = [(0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [1, 0, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [0, 1, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [0, 0, 1])];
         switch (p.kind) {
             case 'sphere':
-                return { shape: 'sphere', p: [x, p.y, p.z], q: [0, 0, 0], radius: p.size / 2, half: [0, 0, 0], axes };
+                return { shape: 'sphere', p: c, q: [0, 0, 0], radius: p.size / 2, half: [0, 0, 0], axes };
             case 'capsule': {
                 const r = p.size * 0.15;
                 const half = Math.max(0, p.size / 2 - r);
-                return { shape: 'capsule', p: [x, p.y - half, p.z], q: [x, p.y + half, p.z], radius: r, half: [0, 0, 0], axes };
+                const along = axes[1];
+                return {
+                    shape: 'capsule', p: [c[0] - along[0] * half, c[1] - along[1] * half, c[2] - along[2] * half], q: [c[0] + along[0] * half, c[1] + along[1] * half, c[2] + along[2] * half],
+                    radius: r, half: [0, 0, 0], axes,
+                };
             }
             case 'wall':
-                return { shape: 'box', p: [x, p.y, p.z], q: [0, 0, 0], radius: 0, half: [p.size * 0.6, p.size / 2, 0.04], axes };
+                return { shape: 'box', p: c, q: [0, 0, 0], radius: 0, half: [p.size * 0.6, p.size / 2, 0.04], axes };
             default:
-                return { shape: 'box', p: [x, p.y, p.z], q: [0, 0, 0], radius: 0, half: [p.size / 2, p.size / 2, p.size / 2], axes };
+                return { shape: 'box', p: c, q: [0, 0, 0], radius: 0, half: [p.size / 2, p.size / 2, p.size / 2], axes };
         }
     }
     clearPropMeshes() {
@@ -14325,6 +18520,7 @@ class Session {
                     mesh = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), material);
                 }
                 mesh.userData.propId = p.id;
+                mesh.userData.material = material;
                 mesh.renderOrder = 9000;
                 G.Canvas.scene.add(mesh);
                 this.propMeshes.push(mesh);
@@ -14333,14 +18529,83 @@ class Session {
         this.placePropMeshes(0);
         if (this.rig)
             this.rig.props = ui.props.map(p => this.propShape(p, 0));
-        this.render();
+        this.styleProps();
     }
     placePropMeshes(t) {
         for (const m of this.propMeshes) {
             const p = ui.props.find(x => x.id === m.userData.propId);
-            if (p)
-                m.position.set((p.x + (p.sweep ? Math.sin(t * 2.2) * 0.7 : 0)) * U, p.y * U, p.z * U);
+            if (!p)
+                continue;
+            const off = this.offsetOf(p, t);
+            m.position.set((p.x + off[0]) * U, (p.y + off[1]) * U, (p.z + off[2]) * U);
+            m.rotation.order = 'ZYX';
+            m.rotation.set(p.rx * Math.PI / 180, p.ry * Math.PI / 180, p.rz * Math.PI / 180);
         }
+    }
+    /** The picked test shape's object in the scene, for the gizmo's axes */
+    propObject() {
+        var _a;
+        return (_a = this.propMeshes.find(m => m.userData.propId === ui.selectedProp)) !== null && _a !== void 0 ? _a : null;
+    }
+    /** The gizmo takes hold of the picked test shape: a sweeping one stays where it is until it is let go */
+    beginDrag() {
+        const p = ui.props.find(x => x.id === ui.selectedProp);
+        if (p)
+            this.frozen = { id: p.id, offset: this.offsetOf(p, this.simTime) };
+    }
+    /** The gizmo moved, turned or scaled the picked test shape: {@code amount} is in blocks, degrees or a share of its size */
+    dragProp(tool, axis, amount) {
+        const p = ui.props.find(x => x.id === ui.selectedProp);
+        if (!p || !Number.isFinite(amount))
+            return;
+        if (tool === 'rotate_tool') {
+            if (!['x', 'y', 'z'].includes(axis) || Math.abs(amount) > 120)
+                return;
+            const key = ('r' + axis);
+            p[key] = Math.round(((p[key] + amount + 540) % 360 - 180) * 1000) / 1000;
+        }
+        else if (tool === 'resize_tool') {
+            p.size = Math.max(0.05, Math.min(6, p.size * (1 + amount)));
+        }
+        else if (['x', 'y', 'z'].includes(axis)) {
+            p[axis] += amount / U;
+        }
+        this.refreshProps();
+    }
+    /** The gizmo let go: the shape's sweep carries on from where it is, not from where its centre was */
+    endDrag() {
+        const frozen = this.frozen;
+        this.frozen = null;
+        const p = frozen ? ui.props.find(x => x.id === frozen.id) : undefined;
+        if (p && frozen) {
+            const now = this.offsetOf(p, this.simTime);
+            p.x += frozen.offset[0] - now[0];
+            p.y += frozen.offset[1] - now[1];
+            p.z += frozen.offset[2] - now[2];
+        }
+        this.refreshProps();
+    }
+    /** Puts the test shapes where they are now: in the scene, in the physics and under the gizmo */
+    refreshProps() {
+        this.placePropMeshes(this.simTime);
+        if (this.rig)
+            this.rig.props = ui.props.map(x => this.propShape(x, this.simTime));
+        this.updateGizmo();
+    }
+    /** Puts the gizmo back where the picked test shape is, if it was lost or the shape moved (a sweeping one, or one moved from the panel) */
+    keepGizmo() {
+        var _a, _b;
+        const T = G.Transformer;
+        if (ui.selectedProp === null || ((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) !== MODE_ID || !T || T.dragging)
+            return;
+        const at = this.propPosition();
+        if (!at)
+            return;
+        try {
+            if (!T.visible || !T.position.equals(at))
+                T.center();
+        }
+        catch ( /* the view is not ready */_c) { /* the view is not ready */ }
     }
     // ---- pose ----
     captureFrames() {
@@ -14412,7 +18677,7 @@ class Session {
     }
     /** Draws the colliders, and the springs and chains as lines, at the pose the model is in now */
     drawOverlay() {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g;
         if (!this.rig || ((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) !== MODE_ID)
             return;
         const overlay = this.ensureOverlay();
@@ -14457,7 +18722,7 @@ class Session {
         if (ui.showLimits && ui.selected) {
             const f = frames.get(ui.selected);
             if (ui.kind === 'spring' && f) {
-                const r = (0,_physics_preview__WEBPACK_IMPORTED_MODULE_8__.resolveSpring)((_d = (_c = this.doc.bones) === null || _c === void 0 ? void 0 : _c[ui.selected]) !== null && _d !== void 0 ? _d : {});
+                const r = (0,_physics_preview__WEBPACK_IMPORTED_MODULE_10__.resolveSpring)((_d = (_c = this.doc.bones) === null || _c === void 0 ? void 0 : _c[ui.selected]) !== null && _d !== void 0 ? _d : {});
                 const lever = [r.params.tip[0] * r.params.length, r.params.tip[1] * r.params.length, r.params.tip[2] * r.params.length];
                 const colours = [0xff5050, 0x50e050, 0x5080ff];
                 ['x', 'y', 'z'].forEach((axis, i) => {
@@ -14475,6 +18740,18 @@ class Session {
                             push(seg, 0xc080ff);
             }
         }
+        if (ui.picking) {
+            const listed = this.pickedList();
+            for (const bone of listed) {
+                const o = (_e = frames.get(bone)) === null || _e === void 0 ? void 0 : _e.origin;
+                if (!o)
+                    continue;
+                const s = 0.06;
+                push([[o[0] - s, o[1], o[2]], [o[0] + s, o[1], o[2]]], 0x40ffa0);
+                push([[o[0], o[1] - s, o[2]], [o[0], o[1] + s, o[2]]], 0x40ffa0);
+                push([[o[0], o[1], o[2] - s], [o[0], o[1], o[2] + s]], 0x40ffa0);
+            }
+        }
         if (ui.showDebug) {
             for (const l of this.rig.debugLines())
                 push([l.a, l.b], l.kind === 'rest' ? 0x40e040 : 0xf04040);
@@ -14482,7 +18759,7 @@ class Session {
         const THREE = G.THREE;
         overlay.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
         overlay.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-        (_f = (_e = overlay.geometry).computeBoundingSphere) === null || _f === void 0 ? void 0 : _f.call(_e);
+        (_g = (_f = overlay.geometry).computeBoundingSphere) === null || _g === void 0 ? void 0 : _g.call(_f);
         this.render();
     }
     // ---- simulation ----
@@ -14525,58 +18802,197 @@ class Session {
                 return [p.x / U, p.y / U, p.z / U];
             }));
         }
+        for (const { element } of cubeElements()) {
+            const key = String(element.uuid);
+            const object = element.mesh;
+            if (!wanted.has(key) || !object)
+                continue;
+            object.updateMatrixWorld(true);
+            out.set(key, cubeLocal(element).map((v) => {
+                const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(object.matrixWorld);
+                return [p.x / U, p.y / U, p.z / U];
+            }));
+        }
         return out;
+    }
+    /**
+     * The mesh that draws one simulated element with the model's own texture: a mesh element keeps its own geometry (its texture coordinates, triangles and
+     * material groups) and only its points move; a cube is drawn as the grid the simulation moves, its texture coordinates taken from the cube's own faces
+     */
+    makeDisplay(input, element) {
+        var _a, _b, _c, _d, _e;
+        const THREE = G.THREE;
+        const original = element === null || element === void 0 ? void 0 : element.mesh;
+        const place = (0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.groupsByPlace)(input.rest);
+        let geometry = null;
+        let material = null;
+        let slots = null;
+        let groupOf = place;
+        if (element instanceof G.Mesh && ((_b = (_a = original === null || original === void 0 ? void 0 : original.geometry) === null || _a === void 0 ? void 0 : _a.attributes) === null || _b === void 0 ? void 0 : _b.position)) {
+            const list = input.faces.flat();
+            // one point for each corner of each face, in the order the faces are: the order of the scene's own geometry
+            if (original.geometry.attributes.position.count === list.length) {
+                geometry = original.geometry.clone();
+                material = original.material;
+                slots = list;
+                groupOf = list.map(v => place[v]);
+            }
+        }
+        else if (element instanceof G.Cube && ((_d = (_c = original === null || original === void 0 ? void 0 : original.geometry) === null || _c === void 0 ? void 0 : _c.attributes) === null || _d === void 0 ? void 0 : _d.position) && original.geometry.attributes.uv) {
+            const o = ((_e = element.origin) !== null && _e !== void 0 ? _e : [0, 0, 0]);
+            const grid = (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(element.from.map((v, a) => v - o[a]), element.to.map((v, a) => v - o[a]));
+            if (grid) {
+                const textured = CUBE_FACES.filter(f => { var _a, _b; return ((_b = (_a = element.faces) === null || _a === void 0 ? void 0 : _a[f]) === null || _b === void 0 ? void 0 : _b.texture) !== null; });
+                const display = (0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.cubeDisplay)(grid, original.geometry.attributes.position.array, original.geometry.attributes.uv.array, face => textured.includes(CUBE_FACES[face]));
+                const many = Array.isArray(original.material);
+                geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(grid.local.length * 3), 3));
+                geometry.setAttribute('uv', new THREE.BufferAttribute(display.uv, 2));
+                geometry.setIndex(display.index);
+                for (const g of display.groups) {
+                    const j = textured.indexOf(CUBE_FACES[g.face]);
+                    geometry.addGroup(g.start, g.count, many ? Math.max(0, Math.min(original.material.length - 1, j)) : 0);
+                }
+                material = original.material;
+            }
+        }
+        let own = false;
+        if (!geometry || !material) {
+            // no texture to borrow: the welded surface in one plain colour
+            const index = [];
+            for (const face of input.faces)
+                for (let k = 1; k + 1 < face.length; k++)
+                    index.push(face[0], face[k], face[k + 1]);
+            geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(input.rest.length * 3), 3));
+            geometry.setIndex(index);
+            material = new THREE.MeshLambertMaterial({ color: 0xe9b7a5, side: THREE.DoubleSide });
+            slots = null;
+            groupOf = place;
+            own = true;
+        }
+        geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        return { mesh, slots, groupOf, own };
     }
     /** Draws the simulated cloth and flesh as meshes in the scene, in place of the originals (which are hidden while the simulation runs) */
     drawCloth() {
-        var _a, _b;
+        var _a, _b, _c, _d;
         if (!this.rig || !G.THREE || !((_a = G.Canvas) === null || _a === void 0 ? void 0 : _a.scene))
             return;
-        const THREE = G.THREE;
         const inputs = new Map(meshInputs().map(m => [m.key, m]));
-        const elements = new Map(meshElements().map(m => [String(m.element.uuid), m.element]));
+        const elements = new Map([...meshElements(), ...cubeElements()].map(m => [String(m.element.uuid), m.element]));
         for (const key of this.rig.clothKeys()) {
             const verts = this.rig.clothVertices(key);
             const input = inputs.get(key);
             if (!verts || !input)
                 continue;
-            let mesh = this.clothObjects.get(key);
-            if (!mesh) {
-                const geometry = new THREE.BufferGeometry();
-                const index = [];
-                for (const face of input.faces)
-                    for (let k = 1; k + 1 < face.length; k++)
-                        index.push(face[0], face[k], face[k + 1]);
-                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(verts.length * 3), 3));
-                geometry.setIndex(index);
-                mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color: 0xe9b7a5, side: THREE.DoubleSide }));
-                mesh.frustumCulled = false;
-                G.Canvas.scene.add(mesh);
-                this.clothObjects.set(key, mesh);
+            let display = this.clothObjects.get(key);
+            if (!display) {
+                display = this.makeDisplay(input, elements.get(key));
+                G.Canvas.scene.add(display.mesh);
+                this.clothObjects.set(key, display);
                 const original = (_b = elements.get(key)) === null || _b === void 0 ? void 0 : _b.mesh;
                 if (original && original.visible !== false) {
                     original.visible = false;
                     this.hiddenMeshes.push(original);
                 }
             }
-            const position = mesh.geometry.getAttribute('position');
-            verts.forEach((v, i) => position.setXYZ(i, v[0] * U, v[1] * U, v[2] * U));
+            const geometry = display.mesh.geometry;
+            const position = geometry.getAttribute('position');
+            const array = position.array;
+            const slots = display.slots;
+            for (let i = 0; i < position.count; i++) {
+                const v = verts[slots ? slots[i] : i];
+                if (!v)
+                    continue;
+                array[i * 3] = v[0] * U;
+                array[i * 3 + 1] = v[1] * U;
+                array[i * 3 + 2] = v[2] * U;
+            }
             position.needsUpdate = true;
-            mesh.geometry.computeVertexNormals();
-            mesh.geometry.computeBoundingSphere();
+            const normal = geometry.getAttribute('normal');
+            normal.array.set((0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.smoothNormals)(array, (_d = (_c = geometry.index) === null || _c === void 0 ? void 0 : _c.array) !== null && _d !== void 0 ? _d : [], display.groupOf));
+            normal.needsUpdate = true;
+            geometry.computeBoundingSphere();
         }
     }
     removeCloth() {
         var _a, _b, _c;
-        for (const mesh of this.clothObjects.values()) {
-            (_a = mesh.parent) === null || _a === void 0 ? void 0 : _a.remove(mesh);
-            (_b = mesh.geometry) === null || _b === void 0 ? void 0 : _b.dispose();
-            (_c = mesh.material) === null || _c === void 0 ? void 0 : _c.dispose();
+        for (const display of this.clothObjects.values()) {
+            (_a = display.mesh.parent) === null || _a === void 0 ? void 0 : _a.remove(display.mesh);
+            (_b = display.mesh.geometry) === null || _b === void 0 ? void 0 : _b.dispose();
+            // the model's own materials are not ours to dispose
+            if (display.own)
+                (_c = display.mesh.material) === null || _c === void 0 ? void 0 : _c.dispose();
         }
         this.clothObjects.clear();
         for (const original of this.hiddenMeshes)
             original.visible = true;
         this.hiddenMeshes = [];
+    }
+    setCamMode(mode) {
+        ui.camMode = mode;
+        // the point it follows is a different one now: the next step starts from it, with no jump
+        if (this.camLock)
+            this.camLock.prev = null;
+    }
+    /** A turn about the vertical axis, the way the scene turns its models */
+    static turnY(v, angle) {
+        const c = Math.cos(angle);
+        const s = Math.sin(angle);
+        return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
+    }
+    /**
+     * Moves the camera and what it looks at the way the followed point moved and turned this step, so the model stays where it is on screen: only the axes and the
+     * turning that are switched on. {@code anchor} is where the model (or the picked bone) is, in the scene, {@code yaw} how far the move has turned it
+     */
+    followCamera(anchor, yaw) {
+        var _a, _b, _c, _d;
+        const preview = (_a = G.Preview) === null || _a === void 0 ? void 0 : _a.selected;
+        if (!(preview === null || preview === void 0 ? void 0 : preview.camera) || !((_b = preview.controls) === null || _b === void 0 ? void 0 : _b.target))
+            return;
+        if (!this.camLock || this.camLock.preview !== preview)
+            this.camLock = { preview, theta: 0, shift: [0, 0, 0], prev: null, prevYaw: yaw };
+        const lock = this.camLock;
+        const before = lock.prev;
+        const beforeYaw = lock.prevYaw;
+        lock.prev = anchor;
+        lock.prevYaw = yaw;
+        if (!before)
+            return;
+        const d = ui.camTurn ? yaw - beforeYaw : 0;
+        const move = [ui.camX ? anchor[0] - before[0] : 0, ui.camY ? anchor[1] - before[1] : 0, ui.camZ ? anchor[2] - before[2] : 0];
+        if (d === 0 && move[0] === 0 && move[1] === 0 && move[2] === 0)
+            return;
+        const apply = (p) => {
+            const turned = Session.turnY([p.x - before[0], p.y - before[1], p.z - before[2]], d);
+            p.set(before[0] + turned[0] + move[0], before[1] + turned[1] + move[1], before[2] + turned[2] + move[2]);
+        };
+        apply(preview.camera.position);
+        apply(preview.controls.target);
+        // what has been done, as one turn and one move, to be undone
+        const rotated = Session.turnY(lock.shift, d);
+        const own = Session.turnY(before, d);
+        lock.theta += d;
+        lock.shift = [rotated[0] + before[0] - own[0] + move[0], rotated[1] + before[1] - own[1] + move[1], rotated[2] + before[2] - own[2] + move[2]];
+        (_d = (_c = preview.controls).update) === null || _d === void 0 ? void 0 : _d.call(_c);
+    }
+    /** Puts the camera back where the model is again, after the simulation: the turn and the move it was given are taken off */
+    releaseCamera() {
+        var _a, _b, _c, _d;
+        const lock = this.camLock;
+        this.camLock = null;
+        if (!lock || !((_a = lock.preview) === null || _a === void 0 ? void 0 : _a.camera) || !((_b = lock.preview.controls) === null || _b === void 0 ? void 0 : _b.target))
+            return;
+        const undo = (p) => {
+            const back = Session.turnY([p.x - lock.shift[0], p.y - lock.shift[1], p.z - lock.shift[2]], -lock.theta);
+            p.set(back[0], back[1], back[2]);
+        };
+        undo(lock.preview.camera.position);
+        undo(lock.preview.controls.target);
+        (_d = (_c = lock.preview.controls).update) === null || _d === void 0 ? void 0 : _d.call(_c);
     }
     stop() {
         var _a, _b, _c, _d, _e;
@@ -14585,6 +19001,7 @@ class Session {
         cancelAnimationFrame(this.raf);
         this.raf = 0;
         ui.running = false;
+        this.releaseCamera();
         try {
             const model = (_a = G.Project) === null || _a === void 0 ? void 0 : _a.model_3d;
             if (model && this.modelSnapshot) {
@@ -14596,6 +19013,7 @@ class Session {
             (_c = (_b = G.Canvas).updateAllBones) === null || _c === void 0 ? void 0 : _c.call(_b);
             if (ui.animation)
                 (_e = (_d = G.Animator) === null || _d === void 0 ? void 0 : _d.showDefaultPose) === null || _e === void 0 ? void 0 : _e.call(_d);
+            this.simTime = 0;
             this.placePropMeshes(0);
             if (this.rig)
                 this.rig.props = ui.props.map(p => this.propShape(p, 0));
@@ -14614,7 +19032,7 @@ class Session {
             return;
         try {
             const t = (performance.now() - this.started) / 1000 * ui.speed;
-            const m = (0,_physics_motion__WEBPACK_IMPORTED_MODULE_1__.motionAt)(ui.motion, t);
+            const m = (0,_physics_motion__WEBPACK_IMPORTED_MODULE_1__.motionAt)(ui.motion, t, ui.motionOpts[ui.motion]);
             const model = (_a = G.Project) === null || _a === void 0 ? void 0 : _a.model_3d;
             if (model) {
                 model.position.set(this.modelSnapshot.p.x + m.pos[0] * U, this.modelSnapshot.p.y + m.pos[1] * U, this.modelSnapshot.p.z + m.pos[2] * U);
@@ -14630,10 +19048,18 @@ class Session {
                 (_h = (_g = G.Animator) === null || _g === void 0 ? void 0 : _g.preview) === null || _h === void 0 ? void 0 : _h.call(_g);
             }
             model === null || model === void 0 ? void 0 : model.updateMatrixWorld(true);
+            this.simTime = t;
             this.placePropMeshes(t);
             this.rig.props = ui.props.map(p => this.propShape(p, t));
+            this.keepGizmo();
             const frames = this.captureFrames();
             const root = (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qaxisY)(m.yaw);
+            if (ui.camMode !== 'off') {
+                const bone = ui.camMode === 'bone' && ui.selected ? frames.get(ui.selected) : undefined;
+                const at = bone ? [bone.origin[0] * U, bone.origin[1] * U, bone.origin[2] * U] : model ? [model.position.x, model.position.y, model.position.z] : null;
+                if (at)
+                    this.followCamera(at, m.yaw);
+            }
             this.rig.clothAnimated = this.captureCloth();
             const results = this.rig.update(frames, { pos: m.pos, yaw: m.yaw }, root, t);
             for (const g of groups()) {
@@ -14664,419 +19090,32 @@ class Session {
     }
 }
 const session = new Session();
-/** The four sliders that matter most; everything else is under "More" */
-const MAIN_FIELDS = [
-    { key: 'stiffness', label: 'Stiffness', min: 0, max: 1, step: 0.01, kinds: ['spring', 'chain'], hint: 'How hard it pulls back to where the animation puts it' },
-    { key: 'bounce', label: 'Bounciness', min: 0, max: 1, step: 0.01, kinds: ['spring', 'chain'], hint: 'How long it keeps wobbling' },
-    { key: 'weight', label: 'Amount', min: 0, max: 1, step: 0.01, kinds: ['spring', 'chain'], hint: 'How much of the physics shows. 0 is the animation alone' },
-    { key: 'inertia', label: 'Lag', min: 0, max: 1, step: 0.01, kinds: ['spring', 'chain'], hint: 'How much it trails behind when the model moves or turns' },
-];
-const MORE_FIELDS = [
-    { key: 'gravity', label: 'Gravity', min: 0, max: 15, step: 0.1, kinds: ['spring', 'chain'], hint: '0 for jiggle, about 10 for hair' },
-    { key: 'length', label: 'Reach', min: 0.02, max: 1.2, step: 0.01, kinds: ['spring', 'chain'], hint: 'Spring: distance from the pivot to the swinging mass. Chain: how far the last bone reaches (blocks)' },
-    { key: 'radius', label: 'Thickness', min: 0, max: 0.5, step: 0.01, kinds: ['spring', 'chain'], hint: 'Its size when it bumps into things (blocks)' },
-    { key: 'squish', label: 'Squish', min: 0, max: 1, step: 0.01, kinds: ['spring'], hint: 'How much it flattens when pressed' },
-    { key: 'friction', label: 'Grip', min: 0, max: 1, step: 0.01, kinds: ['chain'], hint: 'How much it grips what it lies on' },
-];
-const SOFT_FIELDS = [
-    { key: 'stiffness', label: 'Stretch', min: 0, max: 1, step: 0.01, kinds: ['cloth', 'flesh'], hint: 'How firmly each edge keeps its length. 1 does not stretch at all' },
-    { key: 'bend', label: 'Fold', min: 0, max: 1, step: 0.01, kinds: ['cloth'], hint: 'How much a fold resists: 0 is silk, 1 is card' },
-    { key: 'anchor', label: 'Pull back', min: 0, max: 30, step: 0.5, kinds: ['cloth', 'flesh'], hint: 'How firmly it is pulled back to the animated shape, per second. 0 lets cloth hang free' },
-    { key: 'volume', label: 'Keeps volume', min: 0, max: 1, step: 0.01, kinds: ['flesh'], hint: 'A closed mesh bulges where it is pressed in' },
-    { key: 'pinHeight', label: 'Sewn on at top', min: 0, max: 1, step: 0.01, kinds: ['cloth'], hint: 'The share of the mesh height, from the top, that is sewn to the bone' },
-    { key: 'damping', label: 'Settling', min: 0, max: 8, step: 0.1, kinds: ['cloth', 'flesh'], hint: 'How quickly it stops moving' },
-    { key: 'inertia', label: 'Lag', min: 0, max: 1, step: 0.01, kinds: ['cloth', 'flesh'], hint: 'How much it trails behind when the model moves or turns' },
-    { key: 'gravity', label: 'Gravity', min: 0, max: 15, step: 0.1, kinds: ['cloth', 'flesh'], hint: '9.8 for cloth, about 2 for flesh' },
-    { key: 'radius', label: 'Thickness', min: 0, max: 0.2, step: 0.005, kinds: ['cloth', 'flesh'], hint: 'How thick it is when it bumps into things (blocks)' },
-    { key: 'weight', label: 'Amount', min: 0, max: 1, step: 0.01, kinds: ['cloth', 'flesh'], hint: 'How much of the physics shows. 0 is the mesh as modelled' },
-];
-const TEMPLATE = `
-<div class="strut-phys">
-  <div class="strut-phys-banner" :class="ui.running ? 'on' : 'off'">
-    <div class="strut-phys-banner-text" v-if="ui.running"><b>Simulating.</b> The model is moving on its own. Edit settings and watch it change.</div>
-    <div class="strut-phys-banner-text" v-else><b>Not simulating.</b> The model is standing still. Press Simulate to see the physics.</div>
-    <div class="strut-phys-row">
-      <button class="strut-phys-btn" :disabled="!ui.canUndo" @click="undo" title="Undo the last change to the physics (Ctrl+Z)">Undo</button>
-      <button class="strut-phys-btn" :disabled="!ui.canRedo" @click="redo" title="Redo (Ctrl+Y)">Redo</button>
-    </div>
-    <div class="strut-phys-row">
-      <button class="strut-phys-btn strut-phys-big" :class="ui.running ? 'stop' : 'go'" @click="toggle">{{ ui.running ? 'Stop' : 'Simulate' }}</button>
-      <button class="strut-phys-btn" :disabled="!ui.running" @click="reset" title="Start the motion again from the beginning">Restart</button>
-      <button class="strut-phys-btn" :disabled="!ui.running || !ui.selected" @click="poke" title="Kick the selected bone while it is simulating">Poke</button>
-    </div>
-  </div>
-  <div class="strut-phys-notice" v-if="ui.notice">{{ ui.notice }}</div>
-
-  <div class="strut-phys-h" @click="tog('test')"><span>{{ ui.sections.test ? '▾' : '▸' }}</span> Test motion</div>
-  <div v-if="ui.sections.test" class="strut-phys-body">
-    <div class="strut-phys-row"><label>Move</label>
-      <select v-model="ui.motion"><option v-for="m in ui.motions" :value="m.id">{{ m.label }}</option></select></div>
-    <div class="strut-phys-row"><label>Animation</label>
-      <select v-model="ui.animation"><option value="">None (rest pose)</option><option v-for="a in ui.animations" :value="a">{{ a }}</option></select></div>
-    <div class="strut-phys-row"><label>Speed</label>
-      <input type="range" min="0.1" max="1.5" step="0.05" v-model.number="ui.speed"><span class="strut-phys-num">{{ ui.speed.toFixed(2) }}x</span></div>
-  </div>
-
-  <div class="strut-phys-h" @click="tog('bones')"><span>{{ ui.sections.bones ? '▾' : '▸' }}</span> Bones</div>
-  <div v-if="ui.sections.bones" class="strut-phys-body">
-    <input class="strut-phys-search" type="text" v-model="ui.query" placeholder="Search bones">
-    <div class="strut-phys-tree">
-      <div v-for="n in visibleTree" :key="n.name" class="strut-phys-node" :class="{ sel: n.name === ui.selected }" :style="{ paddingLeft: (6 + n.depth * 12) + 'px' }" @click="pick(n.name)">
-        <span class="strut-phys-twist" @click.stop="fold(n)">{{ n.hasKids && !ui.query ? (ui.open[n.name] ? '▾' : '▸') : '' }}</span>
-        <span class="strut-phys-name">{{ n.name }}</span>
-        <span class="strut-phys-pill spring" v-if="n.kind === 'spring'">spring</span>
-        <span class="strut-phys-pill chain" v-if="n.kind === 'chain'">chain</span>
-        <span class="strut-phys-pill spring" v-if="n.kind === 'cloth'">cloth</span>
-        <span class="strut-phys-pill chain" v-if="n.kind === 'flesh'">flesh</span>
-        <span class="strut-phys-pill tag" v-if="n.auto !== 'auto'" :title="'Shape made from the model: ' + n.auto">{{ n.auto === 'off' ? 'no shape' : n.auto }}</span>
-      </div>
-      <div class="strut-phys-hint" v-if="!visibleTree.length">No bones match.</div>
-    </div>
-  </div>
-
-  <div class="strut-phys-h" @click="tog('feel')"><span>{{ ui.sections.feel ? '▾' : '▸' }}</span> {{ ui.selected ? ui.selected : 'Selected bone' }}</div>
-  <div v-if="ui.sections.feel" class="strut-phys-body">
-    <div class="strut-phys-hint" v-if="!ui.selected">Pick a bone in the list above.</div>
-    <div v-else>
-      <div class="strut-phys-seg">
-        <button :class="{ on: ui.kind === 'none' }" @click="kind('none')" title="This bone just follows the animation">None</button>
-        <button :class="{ on: ui.kind === 'spring' }" @click="kind('spring')" title="One bone that jiggles: breasts, cheeks, belly">Spring</button>
-        <button :class="{ on: ui.kind === 'chain' }" @click="kind('chain')" title="This bone and the bones under it swing like rope: hair, tails, ears">Chain</button>
-        <button v-if="ui.hasMesh || ui.kind === 'cloth'" :class="{ on: ui.kind === 'cloth' }" @click="kind('cloth')" title="The vertices of this bone mesh hang and swing like cloth: a skirt, a cape">Cloth</button>
-        <button v-if="ui.hasMesh || ui.kind === 'flesh'" :class="{ on: ui.kind === 'flesh' }" @click="kind('flesh')" title="The vertices of this bone mesh are soft: pulled back to shape, bulging when pressed. Breasts, belly">Flesh</button>
-      </div>
-      <div v-if="ui.kind === 'spring' || ui.kind === 'chain'">
-        <div class="strut-phys-chips"><button class="strut-phys-chip" v-for="l in looksFor" :key="l.id" @click="look(l.id)">{{ l.label }}</button></div>
-        <div class="strut-phys-slider" v-for="f in mainFields" :key="f.key" :title="f.hint">
-          <label>{{ f.label }}</label>
-          <input type="range" :min="f.min" :max="f.max" :step="f.step" v-model.number="ui.controls[f.key]" @input="apply">
-          <span class="strut-phys-num">{{ Number(ui.controls[f.key]).toFixed(2) }}</span>
-        </div>
-        <div class="strut-phys-sub" @click="tog('more')">{{ ui.sections.more ? '▾' : '▸' }} More settings</div>
-        <div v-if="ui.sections.more">
-          <div class="strut-phys-slider" v-for="f in moreFields" :key="f.key" :title="f.hint">
-            <label>{{ f.label }}</label>
-            <input type="range" :min="f.min" :max="f.max" :step="f.step" v-model.number="ui.controls[f.key]" @input="apply">
-            <span class="strut-phys-num">{{ Number(ui.controls[f.key]).toFixed(2) }}</span>
-          </div>
-          <div class="strut-phys-checks">
-            <label><input type="checkbox" v-model="ui.controls.collideBody" @change="apply"> Bumps into its own body</label>
-            <label><input type="checkbox" v-model="ui.controls.collideWorld" @change="apply"> Bumps into the floor and test shapes</label>
-            <label><input type="checkbox" v-model="ui.controls.collideOthers" @change="apply"> Bumps into other models and players (in game)</label>
-          </div>
-          <div class="strut-phys-hint" v-if="ui.controls.collideBody && !ui.candidates.length">No other bone has a shape for it to bump into yet: turn on "Make shapes from the model" under Collision shapes, or add shapes of your own.</div>
-          <div v-if="ui.controls.collideBody && ui.candidates.length">
-            <div class="strut-phys-hint">Which bones of its own body it bumps into:</div>
-            <div class="strut-phys-seg">
-              <button :class="{ on: !ui.onlyTicked }" @click="onlyTicked(false)" title="Every bone with a shape, except the ones you untick (new bones are included)">All but unticked</button>
-              <button :class="{ on: ui.onlyTicked }" @click="onlyTicked(true)" title="Only the bones you tick (new bones are left out)">Only ticked</button>
-            </div>
-            <div class="strut-phys-bonelist">
-              <label v-for="b in ui.candidates" :key="b"><input type="checkbox" :checked="isTicked(b)" @change="tick(b, $event)"> {{ b }}</label>
-            </div>
-          </div>
-        </div>
-        <div class="strut-phys-sub" @click="tog('limits')">{{ ui.sections.limits ? '▾' : '▸' }} Angle limits</div>
-        <div v-if="ui.sections.limits">
-          <label class="strut-phys-inline"><input type="checkbox" v-model="ui.showLimits" @change="redraw"> Show them on the model</label>
-          <div v-if="ui.kind === 'spring'">
-            <div class="strut-phys-hint">How far the physics may turn this bone about each of its axes, in degrees. The arcs show the range (x red, y green, z blue).</div>
-            <div v-for="axis in ['x', 'y', 'z']" :key="axis" class="strut-phys-limit">
-              <label class="strut-phys-inline"><input type="checkbox" :checked="!!ui.limits[axis]" @change="limitOn(axis, $event)"> Limit {{ axis.toUpperCase() }}</label>
-              <div v-if="ui.limits[axis]">
-                <phys-num label="From" :min="-180" :max="0" :step="1" :value="ui.limits[axis][0]" @input="setLimit(axis, 0, $event)"></phys-num>
-                <phys-num label="To" :min="0" :max="180" :step="1" :value="ui.limits[axis][1]" @input="setLimit(axis, 1, $event)"></phys-num>
-              </div>
-            </div>
-          </div>
-          <div v-else>
-            <div class="strut-phys-hint">How far each segment may swing away from where the animation puts it. The cones show it. 0 is no limit.</div>
-            <phys-num label="Bend limit" :min="0" :max="150" :step="1" :value="ui.controls.maxAngle" @input="setControl('maxAngle', $event)"></phys-num>
-          </div>
-        </div>
-      </div>
-      <div v-if="ui.kind === 'cloth' || ui.kind === 'flesh'">
-        <div class="strut-phys-hint" v-if="ui.kind === 'cloth'">The vertices of this bone mesh are the cloth: the top is sewn on, the rest hangs and swings. Pick the look, then press Simulate.</div>
-        <div class="strut-phys-hint" v-else>The vertices of this bone mesh are soft flesh: pulled back to the animated shape, keeping their volume. A soft zone keeps the rest firm. Press Simulate to see it.</div>
-        <div class="strut-phys-chips"><button class="strut-phys-chip" v-for="l in softLooksFor" :key="l.id" @click="softLook(l.id)">{{ l.label }}</button></div>
-        <div class="strut-phys-slider" v-for="f in softFields" :key="f.key" :title="f.hint">
-          <label>{{ f.label }}</label>
-          <input type="range" :min="f.min" :max="f.max" :step="f.step" v-model.number="ui.soft[f.key]" @input="applySoft">
-          <span class="strut-phys-num">{{ Number(ui.soft[f.key]).toFixed(2) }}</span>
-        </div>
-        <div class="strut-phys-sub" @click="tog('zone')">{{ ui.sections.zone ? '▾' : '▸' }} Soft zone</div>
-        <div v-if="ui.sections.zone">
-          <div class="strut-phys-hint">Only the vertices inside the zone are soft; they blend to sewn on beyond it. Radius 0 makes all of the mesh soft. Blocks, in the game mesh space.</div>
-          <phys-num label="Radius" :min="0" :max="1.5" :step="0.01" :value="ui.soft.softRadius" @input="setSoft('softRadius', $event)"></phys-num>
-          <phys-num label="Centre x" :min="-2" :max="2" :step="0.01" :value="ui.soft.softCenter[0]" @input="softCentre(0, $event)"></phys-num>
-          <phys-num label="Centre y" :min="-1" :max="3" :step="0.01" :value="ui.soft.softCenter[1]" @input="softCentre(1, $event)"></phys-num>
-          <phys-num label="Centre z" :min="-2" :max="2" :step="0.01" :value="ui.soft.softCenter[2]" @input="softCentre(2, $event)"></phys-num>
-          <button class="strut-phys-btn" @click="softZone" title="Put the zone in the middle of this bone mesh, with half its reach as the radius">Zone from the mesh</button>
-        </div>
-        <div class="strut-phys-sub" @click="tog('carry')">{{ ui.sections.carry ? '▾' : '▸' }} Meshes that ride on it</div>
-        <div v-if="ui.sections.carry">
-          <div class="strut-phys-hint">Other bones whose meshes move with this one as a rigid piece: a nipple on a breast. They are drawn with it in the preview and in the game.</div>
-          <div class="strut-phys-bonelist">
-            <label v-for="b in ui.meshBones" :key="b"><input type="checkbox" :checked="ui.soft.carry.includes(b)" @change="carryOn(b, $event)"> {{ b }}</label>
-          </div>
-        </div>
-        <div class="strut-phys-checks">
-          <label><input type="checkbox" v-model="ui.soft.collideBody" @change="applySoft"> Bumps into its own body</label>
-          <label><input type="checkbox" v-model="ui.soft.collideWorld" @change="applySoft"> Bumps into the floor and test shapes</label>
-          <label><input type="checkbox" v-model="ui.soft.collideOthers" @change="applySoft"> Bumps into other models and players (in game)</label>
-        </div>
-        <div class="strut-phys-hint">The preview draws the simulated mesh in one plain colour, without its texture, in place of the original while it runs.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="strut-phys-h" @click="tog('shapes')"><span>{{ ui.sections.shapes ? '▾' : '▸' }}</span> Collision shapes</div>
-  <div v-if="ui.sections.shapes" class="strut-phys-body">
-    <div class="strut-phys-checks">
-      <label><input type="checkbox" :checked="ui.autoColliders !== false" @change="auto($event)"> Make shapes from the model</label>
-      <label><input type="checkbox" v-model="ui.showColliders" @change="redraw"> Show shapes</label>
-      <label><input type="checkbox" v-model="ui.showDebug" @change="redraw"> Show springs and chains</label>
-      <label><input type="checkbox" v-model="ui.showAllShapes" @change="redraw"> Show every shape (otherwise only those the picked bone bumps into)</label>
-    </div>
-    <div class="strut-phys-hint" v-if="!ui.selected">Pick a bone to tag it or give it its own shapes.</div>
-    <div v-else>
-      <div class="strut-phys-title">{{ ui.selected }}</div>
-      <div class="strut-phys-hint">Shape made from this bone's cubes:</div>
-      <div class="strut-phys-seg">
-        <button :class="{ on: ui.autoMode === 'auto' }" @click="setMode('auto')" title="By the rules: a box per cube for a few cubes, one simple shape for many">Auto</button>
-        <button :class="{ on: ui.autoMode === 'exact' }" @click="setMode('exact')" title="A box around every cube">Exact</button>
-        <button :class="{ on: ui.autoMode === 'simple' }" @click="setMode('simple')" title="One capsule or box around the whole bone">Simple</button>
-        <button :class="{ on: ui.autoMode === 'off' }" @click="setMode('off')" title="No shape for this bone">None</button>
-      </div>
-      <div class="strut-phys-hint" v-if="ui.shapes.length">It has shapes of its own below, so none is made for it.</div>
-      <div class="strut-phys-hint">Its own shapes:</div>
-      <div class="strut-phys-chips">
-        <button class="strut-phys-chip" v-for="s in ui.shapes" :key="s.index" :class="{ on: s.index === ui.shapeIndex }" @click="selectShape(s.index)">{{ s.label }}</button>
-        <button class="strut-phys-chip" @click="shape('sphere')">+ Sphere</button>
-        <button class="strut-phys-chip" @click="shape('capsule')">+ Capsule</button>
-        <button class="strut-phys-chip" @click="shape('box')">+ Box</button>
-      </div>
-      <div class="strut-phys-prop" v-if="ui.form">
-        <div class="strut-phys-seg">
-          <button v-for="k in ['sphere', 'capsule', 'box']" :key="k" :class="{ on: ui.form.shape === k }" @click="shapeKind(k)">{{ k[0].toUpperCase() + k.slice(1) }}</button>
-        </div>
-        <div class="strut-phys-hint">Position (from the bone's pivot, in pixels)</div>
-        <phys-num v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'c' + i" :label="axis" :min="-32" :max="32" :step="0.1" :value="ui.form.center[i]" @input="val('center', i, $event)"></phys-num>
-        <template v-if="ui.form.shape === 'box'">
-          <div class="strut-phys-hint">Size</div>
-          <phys-num v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'s' + i" :label="axis" :min="0.1" :max="32" :step="0.1" :value="ui.form.size[i]" @input="val('size', i, $event)"></phys-num>
-          <div class="strut-phys-hint">Turn (degrees)</div>
-          <phys-num v-for="(axis, i) in ['X', 'Y', 'Z']" :key="'r' + i" :label="axis" :min="-180" :max="180" :step="1" :value="ui.form.rotation[i]" @input="val('rotation', i, $event)"></phys-num>
-        </template>
-        <template v-if="ui.form.shape === 'sphere'">
-          <phys-num label="Radius" :min="0.1" :max="16" :step="0.1" :value="ui.form.radius" @input="val('radius', 0, $event)"></phys-num>
-        </template>
-        <template v-if="ui.form.shape === 'capsule'">
-          <phys-num label="Length" :min="0" :max="32" :step="0.1" :value="ui.form.length" @input="val('length', 0, $event)"></phys-num>
-          <phys-num label="Radius" :min="0.1" :max="16" :step="0.1" :value="ui.form.radius" @input="val('radius', 0, $event)"></phys-num>
-          <div class="strut-phys-hint">Tilt (degrees)</div>
-          <phys-num label="X" :min="-180" :max="180" :step="1" :value="ui.form.rotation[0]" @input="val('rotation', 0, $event)"></phys-num>
-          <phys-num label="Z" :min="-180" :max="180" :step="1" :value="ui.form.rotation[2]" @input="val('rotation', 2, $event)"></phys-num>
-        </template>
-        <div class="strut-phys-chips">
-          <button class="strut-phys-chip" @click="fitShape" title="Wrap it around this bone's cubes again">Fit to bone</button>
-          <button class="strut-phys-chip" @click="duplicateShape">Duplicate</button>
-          <button class="strut-phys-chip" @click="deleteShape">Delete</button>
-        </div>
-      </div>
-    </div>
-    <div class="strut-phys-hint">Lines: dim cyan are shapes made from the model, yellow are your own, white is the one you are editing.</div>
-  </div>
-
-  <div class="strut-phys-h" @click="tog('props')"><span>{{ ui.sections.props ? '▾' : '▸' }}</span> Test shapes</div>
-  <div v-if="ui.sections.props" class="strut-phys-body">
-    <div class="strut-phys-hint">Things to bump into, only on this screen (not part of the model). Parts that bump into the floor and test shapes feel them.</div>
-    <div class="strut-phys-chips">
-      <button class="strut-phys-chip" @click="prop('sphere')">+ Ball</button>
-      <button class="strut-phys-chip" @click="prop('box')">+ Block</button>
-      <button class="strut-phys-chip" @click="prop('capsule')">+ Pole</button>
-      <button class="strut-phys-chip" @click="prop('wall')">+ Wall</button>
-      <button class="strut-phys-chip" v-if="ui.props.length" @click="clearProps">Clear all</button>
-    </div>
-    <div class="strut-phys-prop" v-for="p in ui.props" :key="p.id">
-      <div class="strut-phys-prop-head"><b>{{ p.kind === 'sphere' ? 'Ball' : p.kind === 'box' ? 'Block' : p.kind === 'capsule' ? 'Pole' : 'Wall' }}</b>
-        <label><input type="checkbox" v-model="p.sweep" @change="propsChanged"> Sweeps</label>
-        <button class="strut-phys-x" @click="dropProp(p.id)">Remove</button></div>
-      <div class="strut-phys-slider"><label>Left / right</label><input type="range" min="-3" max="3" step="0.02" v-model.number="p.x" @input="propsChanged"><span class="strut-phys-num">{{ p.x.toFixed(2) }}</span></div>
-      <div class="strut-phys-slider"><label>Up / down</label><input type="range" min="-1" max="4" step="0.02" v-model.number="p.y" @input="propsChanged"><span class="strut-phys-num">{{ p.y.toFixed(2) }}</span></div>
-      <div class="strut-phys-slider"><label>Forward / back</label><input type="range" min="-3" max="3" step="0.02" v-model.number="p.z" @input="propsChanged"><span class="strut-phys-num">{{ p.z.toFixed(2) }}</span></div>
-      <div class="strut-phys-slider"><label>Size</label><input type="range" min="0.1" max="2.5" step="0.02" v-model.number="p.size" @input="propsChanged"><span class="strut-phys-num">{{ p.size.toFixed(2) }}</span></div>
-    </div>
-  </div>
-
-  <div class="strut-phys-footer">
-    <div class="strut-phys-hint">{{ ui.summary }}</div>
-    <div class="strut-phys-problems" v-if="ui.problems.length"><div v-for="p in ui.problems.slice(0, 6)">{{ p }}</div></div>
-    <button class="strut-phys-chip" @click="json">Edit as JSON...</button>
-  </div>
-</div>`;
-const CSS = `
-.strut-phys { padding: 6px 8px 12px; font-size: 12px; max-height: calc(100vh - 150px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
-#panel_strut_physics_panel .panel_vue_wrapper, #panel_strut_physics_panel .panel_inside { overflow-y: auto; }
-.strut-phys-numbox { width: 100%; box-sizing: border-box; text-align: right; }
-.strut-phys-slider.num { grid-template-columns: 70px 1fr 56px; }
-.strut-phys-chip.on { background: var(--color-accent); color: var(--color-light); }
-.strut-phys-inline { display: block; margin: 4px 0; }
-.strut-phys-limit { margin: 4px 0 6px; }
-.strut-phys-pill.tag { background: #6b6f7a; }
-.strut-phys-bonelist { display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow-y: auto; background: var(--color-back); padding: 4px 6px; }
-.strut-phys-banner { border-left: 4px solid var(--color-border); background: var(--color-back); padding: 6px 8px; margin-bottom: 6px; }
-.strut-phys-banner.on { border-left-color: #43c463; }
-.strut-phys-banner.off { border-left-color: #7a7f8a; }
-.strut-phys-banner-text { margin-bottom: 6px; line-height: 1.35; }
-.strut-phys-row { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
-.strut-phys-row > label { min-width: 62px; opacity: .8; }
-.strut-phys-row select { flex: 1; min-width: 0; }
-.strut-phys-row input[type=range] { flex: 1; }
-.strut-phys-h { font-weight: bold; padding: 6px 2px; margin-top: 4px; border-top: 1px solid var(--color-border); cursor: pointer; user-select: none; }
-.strut-phys-h span { display: inline-block; width: 14px; opacity: .7; }
-.strut-phys-body { padding: 0 2px 4px; }
-.strut-phys-btn, .strut-phys-chip, .strut-phys-x { background: var(--color-button); color: var(--color-text); border: 0; padding: 4px 10px; cursor: pointer; }
-.strut-phys-btn:hover, .strut-phys-chip:hover, .strut-phys-x:hover { background: var(--color-accent); color: var(--color-light); }
-.strut-phys-btn:disabled, .strut-phys-chip:disabled { opacity: .35; cursor: default; background: var(--color-button); color: var(--color-text); }
-.strut-phys-big { flex: 1; padding: 7px 10px; font-weight: bold; font-size: 13px; }
-.strut-phys-big.go { background: #2f9e4f; color: #fff; }
-.strut-phys-big.stop { background: #c2453f; color: #fff; }
-.strut-phys-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
-.strut-phys-chip { padding: 3px 8px; }
-.strut-phys-seg { display: flex; margin: 4px 0 6px; }
-.strut-phys-seg button { flex: 1; background: var(--color-button); color: var(--color-text); border: 0; padding: 5px 0; cursor: pointer; }
-.strut-phys-seg button.on { background: var(--color-accent); color: var(--color-light); }
-.strut-phys-slider { display: grid; grid-template-columns: 78px 1fr 38px; align-items: center; gap: 6px; margin: 3px 0; }
-.strut-phys-slider input { width: 100%; min-width: 0; }
-.strut-phys-num { text-align: right; opacity: .8; }
-.strut-phys-sub { margin: 6px 0 2px; opacity: .8; cursor: pointer; user-select: none; }
-.strut-phys-checks { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; }
-.strut-phys-search { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
-.strut-phys-tree { max-height: 240px; overflow-y: auto; background: var(--color-back); }
-.strut-phys-node { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 6px; cursor: pointer; white-space: nowrap; }
-.strut-phys-node:hover { background: var(--color-button); }
-.strut-phys-node.sel { background: var(--color-accent); color: var(--color-light); }
-.strut-phys-twist { display: inline-block; width: 12px; opacity: .8; }
-.strut-phys-name { overflow: hidden; text-overflow: ellipsis; }
-.strut-phys-pill { font-size: 10px; padding: 0 5px; border-radius: 8px; color: #fff; margin-left: auto; }
-.strut-phys-pill.spring { background: #d0559a; }
-.strut-phys-pill.chain { background: #4d8fd6; }
-.strut-phys-prop { background: var(--color-back); padding: 4px 6px; margin: 4px 0; }
-.strut-phys-prop-head { display: flex; align-items: center; gap: 8px; }
-.strut-phys-x { margin-left: auto; padding: 1px 6px; }
-.strut-phys-hint { opacity: .65; margin: 4px 0; line-height: 1.35; }
-.strut-phys-notice { color: var(--color-accent); margin: 4px 0; }
-.strut-phys-problems { color: #e0a040; margin: 4px 0; line-height: 1.35; }
-.strut-phys-footer { border-top: 1px solid var(--color-border); margin-top: 6px; padding-top: 4px; }
-`;
+// ---------------- the mode and the panel ----------------
 let mode = null;
-let panel = null;
+let panels = [];
 let css = null;
 let onSelection = null;
 let onProject = null;
 let onKey = null;
+let onPointerDown = null;
+let onPointerUp = null;
+let onPointerMove = null;
+let propModule = null;
 function loadPhysicsTab() {
     var _a, _b, _c;
     if (!G.Mode || !G.Panel)
         return;
-    css = G.Blockbench.addCSS(CSS);
-    panel = new G.Panel(PANEL_ID, {
-        name: 'Physics',
-        icon: 'waves',
+    css = G.Blockbench.addCSS(_physicsPanels__WEBPACK_IMPORTED_MODULE_12__.CSS);
+    // each window is a panel of its own, all showing the same state
+    panels = _physicsComponents__WEBPACK_IMPORTED_MODULE_13__.WINDOWS.map(w => new G.Panel(w.panel, {
+        name: w.name,
+        icon: w.icon,
         growable: true,
         resizable: true,
         condition: { modes: [MODE_ID] },
-        default_position: { slot: 'right_bar', float_position: [0, 0], float_size: [340, 720], height: 720 },
-        component: {
-            template: TEMPLATE,
-            data() {
-                return { ui };
-            },
-            computed: {
-                looksFor() {
-                    return ui.looks.filter(l => l.kind === ui.kind);
-                },
-                mainFields() {
-                    return MAIN_FIELDS.filter(f => f.kinds.includes(ui.kind));
-                },
-                moreFields() {
-                    return MORE_FIELDS.filter(f => f.kinds.includes(ui.kind));
-                },
-                softFields() {
-                    return SOFT_FIELDS.filter(f => f.kinds.includes(ui.kind));
-                },
-                softLooksFor() {
-                    return ui.softLooks.filter(l => l.kind === ui.kind);
-                },
-                /** The bones shown: all whose parents are open, or every match while searching */
-                visibleTree() {
-                    const q = ui.query.trim().toLowerCase();
-                    if (q)
-                        return ui.tree.filter(n => n.name.toLowerCase().includes(q));
-                    const byName = new Map(ui.tree.map(n => [n.name, n]));
-                    return ui.tree.filter(n => {
-                        var _a, _b;
-                        for (let p = n.parent; p; p = (_b = (_a = byName.get(p)) === null || _a === void 0 ? void 0 : _a.parent) !== null && _b !== void 0 ? _b : null)
-                            if (!ui.open[p])
-                                return false;
-                        return true;
-                    });
-                },
-            },
-            methods: {
-                toggle() { if (ui.running)
-                    session.stop();
-                else
-                    session.start(); },
-                reset() { session.resetSim(); },
-                poke() { session.poke(); },
-                tog(section) { this.$set(ui.sections, section, !ui.sections[section]); },
-                pick(name) { session.pick(name); },
-                fold(n) { this.$set(ui.open, n.name, !ui.open[n.name]); },
-                kind(k) { session.setKind(k); },
-                look(id) { session.applyLook(id); },
-                softLook(id) { session.applySoftLook(id); },
-                applySoft() { session.applySoft(); },
-                setSoft(key, value) { session.setSoftValue(key, value); },
-                softCentre(axis, value) { session.setSoftCentre(axis, value); },
-                softZone() { session.softZoneFromMesh(); },
-                carryOn(bone, event) { session.toggleCarry(bone, event.target.checked); },
-                apply() { session.applyControls(); },
-                auto(event) { session.setAuto(event.target.checked ? null : false); },
-                redraw() { session.drawOverlay(); },
-                shape(s) { session.addShape(s); },
-                prop(kind) { session.addProp(kind); },
-                propsChanged() { session.syncProps(); },
-                dropProp(id) { session.removeProp(id); },
-                clearProps() { session.clearProps(); },
-                undo() { session.undo(); },
-                redo() { session.redo(); },
-                json() { session.noteExternalEdit(); (0,_physicsUi__WEBPACK_IMPORTED_MODULE_10__.openPhysicsDialog)(); session.reload(); },
-                selectShape(index) { session.selectShape(index); },
-                shapeKind(k) { session.setShapeKind(k); },
-                val(key, axis, value) { session.setShapeValue(key, axis, value); },
-                fitShape() { session.fitShape(); },
-                duplicateShape() { session.duplicateShape(); },
-                deleteShape() { session.deleteShape(); },
-                setMode(m) { session.setMode(m); },
-                limitOn(axis, event) { session.toggleLimit(axis, event.target.checked); },
-                setLimit(axis, end, value) { session.setLimit(axis, end, value); },
-                isTicked(bone) { return session.isTicked(bone); },
-                tick(bone, event) { session.tick(bone, event.target.checked); },
-                onlyTicked(v) { session.setOnlyTicked(v); },
-                setControl(key, value) { ui.controls[key] = value; session.applyControls(); },
-            },
-            components: {
-                'phys-num': {
-                    props: ['label', 'min', 'max', 'step', 'value'],
-                    template: `<div class="strut-phys-slider num"><label>{{ label }}</label>
-                        <input type="range" :min="min" :max="max" :step="step" :value="value" @input="$emit('input', Number($event.target.value))">
-                        <input class="strut-phys-numbox" type="number" :step="step" :value="Math.round(value * 100) / 100" @change="$emit('input', Number($event.target.value))"></div>`,
-                },
-            },
-        },
-    });
+        default_position: Object.assign({ float_position: [0, 0], float_size: [340, w.position.height] }, w.position),
+        component: (0,_physicsComponents__WEBPACK_IMPORTED_MODULE_13__.windowComponent)(w.id, ui, session),
+    }));
     mode = new G.Mode(MODE_ID, {
         name: 'Physics',
         icon: 'waves',
@@ -15111,8 +19150,12 @@ function loadPhysicsTab() {
             session.reload();
     };
     onKey = (event) => {
-        var _a, _b;
-        if (((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) !== MODE_ID || !(event.ctrlKey || event.metaKey))
+        var _a, _b, _c, _d;
+        if (((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) === MODE_ID && event.key === 'Escape' && ui.picking) {
+            session.stopPicking();
+            return;
+        }
+        if (((_d = (_c = G.Mode) === null || _c === void 0 ? void 0 : _c.selected) === null || _d === void 0 ? void 0 : _d.id) !== MODE_ID || !(event.ctrlKey || event.metaKey))
             return;
         const target = event.target;
         // typing in a text box keeps its own undo
@@ -15131,26 +19174,110 @@ function loadPhysicsTab() {
         }
     };
     document.addEventListener('keydown', onKey, true);
+    // a click in the view picks a bone (the bone of the cube or mesh under it) or a test shape; a drag is the camera, and the gizmo keeps its own clicks
+    let down = null;
+    onPointerDown = (event) => {
+        var _a, _b, _c, _d;
+        const preview = ((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) === MODE_ID && event.button === 0 ? ((_d = (_c = G.Preview) === null || _c === void 0 ? void 0 : _c.all) !== null && _d !== void 0 ? _d : []).find(p => p.canvas === event.target) : null;
+        down = preview ? { x: event.clientX, y: event.clientY, preview } : null;
+    };
+    onPointerUp = (event) => {
+        var _a, _b, _c, _d, _e;
+        const start = down;
+        down = null;
+        if (!start || ((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) !== MODE_ID || event.button !== 0)
+            return;
+        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4 || ((_c = G.Transformer) === null || _c === void 0 ? void 0 : _c.dragging) || ((_d = G.Transformer) === null || _d === void 0 ? void 0 : _d.hoverAxis) || ((_e = G.Transformer) === null || _e === void 0 ? void 0 : _e.axis))
+            return;
+        session.pickInView(start.preview, event);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointerup', onPointerUp, true);
+    // the gizmo for a picked test shape: move, rotate and scale tools act on it
+    onPointerMove = () => session.keepGizmo();
+    document.addEventListener('pointermove', onPointerMove, true);
+    if (G.TransformerModule) {
+        const tools = ['move_tool', 'rotate_tool', 'resize_tool'];
+        const tool = () => { var _a, _b, _c; return (_c = (_b = (_a = G.Toolbox) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : ''; };
+        propModule = new G.TransformerModule('strut_physics_props', {
+            priority: 5,
+            condition: () => { var _a, _b; return ((_b = (_a = G.Mode) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.id) === MODE_ID && ui.selectedProp !== null; },
+            use_condition: () => tools.includes(tool()),
+            updateGizmo() {
+                const at = session.propPosition();
+                if (!at || !tools.includes(tool()))
+                    return false;
+                G.Transformer.position.copy(at);
+                if (tool() === 'move_tool')
+                    delete G.Transformer.rotation_ref;
+                else
+                    G.Transformer.rotation_ref = session.propObject();
+                return true;
+            },
+            calculateOffset(context) {
+                var _a;
+                const e = (_a = context.event) !== null && _a !== void 0 ? _a : {};
+                const grid = typeof G.canvasGridSize === 'function' ? G.canvasGridSize(!!e.shiftKey, !!(e.ctrlKey || e.metaKey)) : 0.25;
+                if (tool() === 'rotate_tool') {
+                    const interval = typeof G.getRotationInterval === 'function' ? G.getRotationInterval(e) : 1;
+                    const trim = Math.trimDeg;
+                    return Math.round((trim ? trim(context.angle) : context.angle) / interval) * interval;
+                }
+                if (tool() === 'resize_tool') {
+                    const raw = context.axis === 'e' ? context.point.length() * Math.sign(context.point.y || context.point.x) : context.point[context.axis];
+                    const step = grid * 0.1;
+                    return Math.round(raw * context.direction * 0.1 / step) * step;
+                }
+                if (!['x', 'y', 'z'].includes(context.axis))
+                    return 0;
+                return Math.round(context.point[context.axis] / grid) * grid;
+            },
+            onStart() {
+                session.beginDrag();
+            },
+            onMove(context) {
+                session.dragProp(tool(), context.axis, context.value - (this.previous_value || 0));
+            },
+            onEnd() {
+                session.endDrag();
+            },
+            onCancel() {
+                session.endDrag();
+            },
+        });
+    }
     G.Blockbench.on('update_selection', onSelection);
     G.Blockbench.on('select_project', onProject);
 }
 function unloadPhysicsTab() {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     if (onSelection)
         (_b = (_a = G.Blockbench).removeListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'update_selection', onSelection);
     if (onProject)
         (_d = (_c = G.Blockbench).removeListener) === null || _d === void 0 ? void 0 : _d.call(_c, 'select_project', onProject);
     if (onKey)
         document.removeEventListener('keydown', onKey, true);
+    if (onPointerDown)
+        document.removeEventListener('pointerdown', onPointerDown, true);
+    if (onPointerUp)
+        document.removeEventListener('pointerup', onPointerUp, true);
+    if (onPointerMove)
+        document.removeEventListener('pointermove', onPointerMove, true);
+    onPointerMove = null;
+    (_e = propModule === null || propModule === void 0 ? void 0 : propModule.delete) === null || _e === void 0 ? void 0 : _e.call(propModule);
+    propModule = null;
+    onPointerDown = null;
+    onPointerUp = null;
     onSelection = null;
     onProject = null;
     onKey = null;
     session.dispose();
-    (_e = mode === null || mode === void 0 ? void 0 : mode.delete) === null || _e === void 0 ? void 0 : _e.call(mode);
-    (_f = panel === null || panel === void 0 ? void 0 : panel.delete) === null || _f === void 0 ? void 0 : _f.call(panel);
-    (_g = css === null || css === void 0 ? void 0 : css.delete) === null || _g === void 0 ? void 0 : _g.call(css);
+    (_f = mode === null || mode === void 0 ? void 0 : mode.delete) === null || _f === void 0 ? void 0 : _f.call(mode);
+    for (const p of panels)
+        (_g = p === null || p === void 0 ? void 0 : p.delete) === null || _g === void 0 ? void 0 : _g.call(p);
+    (_h = css === null || css === void 0 ? void 0 : css.delete) === null || _h === void 0 ? void 0 : _h.call(css);
     mode = null;
-    panel = null;
+    panels = [];
     css = null;
 }
 
@@ -15306,6 +19433,2901 @@ function openPhysicsDialog() {
 
 /***/ }),
 
+/***/ "./ts/stage/actorPresets.ts":
+/*!**********************************!*\
+  !*** ./ts/stage/actorPresets.ts ***!
+  \**********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   PRESET_FOLDERS_KEY: () => (/* binding */ PRESET_FOLDERS_KEY),
+/* harmony export */   PRESET_INDEX: () => (/* binding */ PRESET_INDEX),
+/* harmony export */   freeRole: () => (/* binding */ freeRole),
+/* harmony export */   inside: () => (/* binding */ inside),
+/* harmony export */   loadPresets: () => (/* binding */ loadPresets),
+/* harmony export */   parsePresetIndex: () => (/* binding */ parsePresetIndex),
+/* harmony export */   readFile: () => (/* binding */ readFile),
+/* harmony export */   readFolders: () => (/* binding */ readFolders),
+/* harmony export */   writeFolders: () => (/* binding */ writeFolders)
+/* harmony export */ });
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Actor presets: ready-made actors for the workspace. A preset is a character's model, its texture and who it is in a scene (its role and skeleton id), so that adding it is
+ * one choice instead of picking a model, then images, then typing an id.
+ * <p>
+ * Presets live in folders. A folder has a {@code presets.json} that lists them, and the files it names, with paths relative to the folder:
+ * <pre>
+ * { "version": 1, "name": "My Mod",
+ *   "presets": [ { "id": "ava", "name": "Ava", "group": "Characters", "role": "host", "skeleton": "mymod:humanoid",
+ *                  "model": "models/ava.strutmodel", "textures": ["textures/ava.png"], "compatible": [], "camera": "" } ] }
+ * </pre>
+ * Which folders are looked in is kept in the browser storage of Blockbench ({@code strut_actor_preset_folders}, a JSON list of folder paths), so a tool that makes presets (a
+ * pack editor) can register its folder by writing that one key, and a person can add a folder from the Actors panel
+ */
+const PRESET_FOLDERS_KEY = 'strut_actor_preset_folders';
+const PRESET_INDEX = 'presets.json';
+const SKELETON_ID = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
+const ROLE = /^[a-z0-9_./-]+$/;
+/** Joins a folder and a relative path with {@code /}, refusing paths that climb out of the folder */
+function inside(folder, relative) {
+    const parts = relative.split('\\').join('/').split('/');
+    if (relative === '' || relative.startsWith('/') || /^[a-zA-Z]:/.test(relative) || parts.includes('..'))
+        return null;
+    return `${folder.split('\\').join('/').replace(/\/+$/, '')}/${parts.filter(part => part !== '' && part !== '.').join('/')}`;
+}
+function text(value) {
+    return typeof value === 'string' ? value.trim() : '';
+}
+/** Reads a folder's {@code presets.json}; entries that are not usable are left out and reported */
+function parsePresetIndex(json, folder) {
+    const problems = [];
+    let root;
+    try {
+        root = JSON.parse(json);
+    }
+    catch (_a) {
+        return { presets: [], problems: [`${folder}: ${PRESET_INDEX} is not valid JSON`] };
+    }
+    const source = text(root === null || root === void 0 ? void 0 : root.name) || folder.split('\\').join('/').split('/').filter(part => part !== '').pop() || folder;
+    const presets = [];
+    const seen = new Set();
+    for (const entry of Array.isArray(root === null || root === void 0 ? void 0 : root.presets) ? root.presets : []) {
+        const id = text(entry === null || entry === void 0 ? void 0 : entry.id);
+        const label = id || '(no id)';
+        if (id === '' || seen.has(id)) {
+            problems.push(`${source}: ${label} has no id, or the id is used twice`);
+            continue;
+        }
+        const model = inside(folder, text(entry.model));
+        const skeleton = text(entry.skeleton);
+        const role = text(entry.role) || 'actor';
+        if (!model) {
+            problems.push(`${source}: ${id} has no model inside the folder`);
+            continue;
+        }
+        if (!SKELETON_ID.test(skeleton)) {
+            problems.push(`${source}: ${id} has no valid skeleton ID`);
+            continue;
+        }
+        if (!ROLE.test(role)) {
+            problems.push(`${source}: ${id} has a role that is not a role name`);
+            continue;
+        }
+        seen.add(id);
+        presets.push({
+            id,
+            name: text(entry.name) || id,
+            group: text(entry.group) || source,
+            role,
+            skeleton,
+            compatible: (Array.isArray(entry.compatible) ? entry.compatible : []).map(text).filter(each => SKELETON_ID.test(each)),
+            camera: text(entry.camera),
+            model,
+            textures: (Array.isArray(entry.textures) ? entry.textures : []).map((each) => inside(folder, text(each))).filter((each) => each !== null),
+            source,
+        });
+    }
+    return { presets, problems };
+}
+/** The registered folders, from a storage that may be missing or hold anything */
+function readFolders(storage) {
+    var _a;
+    try {
+        const value = JSON.parse((_a = storage === null || storage === void 0 ? void 0 : storage.getItem(PRESET_FOLDERS_KEY)) !== null && _a !== void 0 ? _a : '[]');
+        return Array.isArray(value) ? value.filter((each) => typeof each === 'string' && each !== '') : [];
+    }
+    catch (_b) {
+        return [];
+    }
+}
+function writeFolders(storage, folders) {
+    try {
+        storage === null || storage === void 0 ? void 0 : storage.setItem(PRESET_FOLDERS_KEY, JSON.stringify([...new Set(folders.map(folder => folder.split('\\').join('/')))]));
+    }
+    catch (_a) {
+        // no storage: the folders are not kept
+    }
+}
+/** A role that is not taken: {@code wanted}, or {@code wanted_2}, {@code wanted_3}... */
+function freeRole(wanted, taken) {
+    if (!taken.has(wanted))
+        return wanted;
+    let number = 2;
+    while (taken.has(`${wanted}_${number}`))
+        number++;
+    return `${wanted}_${number}`;
+}
+/** One file read through Blockbench's own reader, or null if it could not be read */
+function readFile(path, type) {
+    return new Promise(resolve => {
+        var _a, _b, _c, _d;
+        const reader = (_b = (_a = globalThis.Filesystem) === null || _a === void 0 ? void 0 : _a.readFile) !== null && _b !== void 0 ? _b : (_c = globalThis.Blockbench) === null || _c === void 0 ? void 0 : _c.read;
+        if (typeof reader !== 'function') {
+            resolve(null);
+            return;
+        }
+        try {
+            const owner = ((_d = globalThis.Filesystem) === null || _d === void 0 ? void 0 : _d.readFile) ? globalThis.Filesystem : globalThis.Blockbench;
+            reader.call(owner, [path], { readtype: type }, (files) => { var _a; return resolve(files && files[0] ? { name: String((_a = files[0].name) !== null && _a !== void 0 ? _a : path), content: files[0].content } : null); });
+        }
+        catch (_e) {
+            resolve(null);
+        }
+    });
+}
+/** Every preset of every registered folder, and what was wrong with the folders and entries that could not be used */
+async function loadPresets(folders) {
+    const presets = [];
+    const problems = [];
+    for (const folder of folders) {
+        const file = await readFile(`${folder}/${PRESET_INDEX}`, 'text');
+        if (!file || typeof file.content !== 'string') {
+            problems.push(`${folder}: no ${PRESET_INDEX} could be read there`);
+            continue;
+        }
+        const index = parsePresetIndex(file.content, folder);
+        presets.push(...index.presets);
+        problems.push(...index.problems);
+    }
+    return { presets, problems };
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/prettyName.ts":
+/*!********************************!*\
+  !*** ./ts/stage/prettyName.ts ***!
+  \********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   prettyName: () => (/* binding */ prettyName)
+/* harmony export */ });
+/**
+ * A name for people from the name of an actor's group: the {@code @} left off, words split at underscores, dashes, dots and where a lower case letter meets a capital,
+ * and each word started with a capital ({@code @bee_girl} and {@code @BeeGirl} are both {@code Bee Girl}). Capitals already there are kept ({@code NPC} stays)
+ */
+function prettyName(label) {
+    const words = label
+        .replace(/^@+/, '')
+        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .split(/[\s_\-./]+/)
+        .filter(word => word !== '');
+    return words.map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/scenePanel.ts":
+/*!********************************!*\
+  !*** ./ts/stage/scenePanel.ts ***!
+  \********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   createScenePanel: () => (/* binding */ createScenePanel),
+/* harmony export */   deleteScenePanel: () => (/* binding */ deleteScenePanel)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../constants */ "./ts/constants.ts");
+/* harmony import */ var _stageProject__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./stageProject */ "./ts/stage/stageProject.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+let panel = null;
+let styles = null;
+const CSS = `
+    .strut_scene { padding: 6px; }
+    .strut_scene .strut_scene_head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .strut_scene .strut_scene_title { flex: 1; min-width: 0; }
+    .strut_scene .strut_scene_name { font-weight: bold; }
+    .strut_scene .strut_scene_kind { color: var(--color-subtle_text); font-size: 0.85em; }
+    .strut_scene h4 { margin: 10px 0 4px 0; font-size: 0.9em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-subtle_text); }
+    .strut_scene .strut_row { display: flex; align-items: center; gap: 4px; padding: 4px 6px; margin-bottom: 4px; background: var(--color-back); border: 1px solid var(--color-border); border-radius: 3px; }
+    .strut_scene .strut_row.empty { border-style: dashed; }
+    .strut_scene .strut_row.hidden_actor { opacity: 0.55; }
+    .strut_scene .strut_text { flex: 1; min-width: 0; line-height: 1.25; }
+    .strut_scene .strut_title { font-weight: bold; }
+    .strut_scene .strut_note { color: var(--color-subtle_text); font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .strut_scene .strut_wrap { white-space: normal; }
+    .strut_scene .strut_bad { color: var(--color-error, #e06c75); }
+    .strut_scene .strut_ok { color: var(--color-accent, #98c379); }
+    .strut_scene .strut_button { cursor: pointer; padding: 2px 3px; border-radius: 3px; }
+    .strut_scene .strut_button:hover { background: var(--color-button); color: var(--color-light); }
+    .strut_scene .strut_chip { display: inline-block; cursor: pointer; margin: 2px 4px 0 0; padding: 0 6px; border-radius: 9px; background: var(--color-button); font-size: 0.85em; }
+    .strut_scene .strut_chip:hover { filter: brightness(1.2); }
+    .strut_scene .strut_wide { display: inline-block; cursor: pointer; padding: 4px 10px; margin: 2px 6px 0 0; background: var(--color-button); border-radius: 3px; }
+    .strut_scene .strut_wide:hover { filter: brightness(1.15); }
+    .strut_scene .strut_primary { background: var(--color-accent, #3a7bd5); color: var(--color-light, #fff); }
+    .strut_scene .strut_empty { color: var(--color-subtle_text); padding: 4px 2px 8px; }
+    .strut_scene .strut_footer { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+    .strut_scene .strut_status { margin-bottom: 6px; }
+`;
+function createScenePanel(handlers) {
+    const Panel_ = globalThis.Panel;
+    if (!Panel_ || panel)
+        return;
+    styles = Blockbench.addCSS(CSS);
+    panel = new Panel_('strut_scene', {
+        name: 'Scene',
+        icon: 'theaters',
+        growable: true,
+        resizable: true,
+        condition: { formats: [_constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID], modes: ['animate'] },
+        default_position: { slot: 'left_bar', float_position: [0, 0], float_size: [320, 460], height: 460 },
+        component: {
+            data() {
+                return { overview: null };
+            },
+            created() {
+                this.refresh();
+                this.timer = setInterval(() => this.refresh(), 700);
+            },
+            beforeDestroy() {
+                clearInterval(this.timer);
+            },
+            computed: {
+                todo() {
+                    const o = this.overview;
+                    if (!o)
+                        return 0;
+                    return o.slots.filter(slot => slot.required && !slot.actor).length + o.phases.filter(phase => phase.missing.length > 0).length;
+                },
+            },
+            methods: {
+                refresh() {
+                    var _a;
+                    if (((_a = globalThis.Format) === null || _a === void 0 ? void 0 : _a.id) !== _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID) {
+                        this.overview = null;
+                        return;
+                    }
+                    const next = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.sceneOverview)();
+                    // only when something changed, so the panel does not redraw under the mouse
+                    if (JSON.stringify(next) !== JSON.stringify(this.overview))
+                        this.overview = next;
+                },
+                addCharacter(slotId) {
+                    handlers.addCharacter(slotId);
+                },
+                addOther() {
+                    handlers.addOther();
+                },
+                addFromFiles() {
+                    handlers.addFromFiles();
+                },
+                edit(row) {
+                    handlers.edit(row.role);
+                },
+                swap(row) {
+                    handlers.swap(row.role);
+                },
+                toggle(row) {
+                    (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.setActorVisible)(row.role, !row.visible);
+                    this.refresh();
+                },
+                remove(row) {
+                    Blockbench.showMessageBox({
+                        title: 'Remove character',
+                        message: `Remove ${row.role}? Its model, textures and keyframes go with it.`,
+                        buttons: ['Remove', 'Cancel'],
+                        confirm: 0,
+                        cancel: 1,
+                    }, (button) => {
+                        if (button === 0) {
+                            (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.removeActor)(row.role);
+                            this.refresh();
+                        }
+                    });
+                },
+                addClip(phaseId) {
+                    handlers.addClip(phaseId);
+                },
+                select(name) {
+                    var _a, _b, _c;
+                    (_c = ((_b = (_a = globalThis.Animation) === null || _a === void 0 ? void 0 : _a.all) !== null && _b !== void 0 ? _b : []).find(animation => animation.name === name)) === null || _c === void 0 ? void 0 : _c.select();
+                },
+                settings() {
+                    handlers.settings();
+                },
+                tour() {
+                    handlers.tour();
+                },
+                check() {
+                    handlers.check();
+                },
+                exportScene() {
+                    handlers.export();
+                },
+            },
+            template: `
+                <div class="strut_scene" v-if="overview">
+                    <div class="strut_scene_head">
+                        <div class="strut_scene_title">
+                            <div class="strut_scene_name">{{ overview.scene || 'unnamed scene' }}</div>
+                            <div class="strut_scene_kind">{{ overview.templateName || 'no kind of scene' }}{{ overview.namespace ? ' · ' + overview.namespace : '' }}</div>
+                        </div>
+                        <i class="material-icons strut_button" title="A tour of making a scene" @click="tour()">help_outline</i>
+                        <i class="material-icons strut_button" title="Kind of scene, name and namespace" @click="settings()">settings</i>
+                    </div>
+
+                    <h4>Characters</h4>
+                    <div v-for="slot in overview.slots" :key="slot.id" class="strut_row" :class="{empty: !slot.actor, hidden_actor: slot.actor && !slot.actor.visible}">
+                        <div class="strut_text">
+                            <div class="strut_title">{{ slot.actor ? slot.actor.label : slot.name }}<span v-if="slot.lead"> (lead)</span><span v-if="!slot.required"> (optional)</span></div>
+                            <div class="strut_note" :title="slot.actor ? slot.actor.skeleton : slot.description">{{ slot.actor ? slot.name + ' · ' + (slot.actor.model || slot.actor.skeleton) : (slot.description || (slot.skeleton ? 'on ' + slot.skeleton : 'nobody yet')) }}</div>
+                        </div>
+                        <template v-if="slot.actor">
+                            <i class="material-icons strut_button" title="Show or hide" @click="toggle(slot.actor)">{{ slot.actor.visible ? 'visibility' : 'visibility_off' }}</i>
+                            <i class="material-icons strut_button" title="Who this character is" @click="edit(slot.actor)">edit</i>
+                            <i class="material-icons strut_button" title="Give it another model" @click="swap(slot.actor)">swap_horiz</i>
+                            <i class="material-icons strut_button" title="Remove" @click="remove(slot.actor)">delete</i>
+                        </template>
+                        <span v-else class="strut_wide strut_primary" @click="addCharacter(slot.id)">Add</span>
+                    </div>
+                    <div v-for="row in overview.others" :key="row.role" class="strut_row" :class="{hidden_actor: !row.visible}">
+                        <div class="strut_text">
+                            <div class="strut_title">{{ row.label }}</div>
+                            <div class="strut_note" :title="row.skeleton">{{ row.model || row.skeleton }}</div>
+                        </div>
+                        <i class="material-icons strut_button" title="Show or hide" @click="toggle(row)">{{ row.visible ? 'visibility' : 'visibility_off' }}</i>
+                        <i class="material-icons strut_button" title="Who this character is" @click="edit(row)">edit</i>
+                        <i class="material-icons strut_button" title="Give it another model" @click="swap(row)">swap_horiz</i>
+                        <i class="material-icons strut_button" title="Remove" @click="remove(row)">delete</i>
+                    </div>
+                    <div v-if="overview.slots.length === 0 && overview.others.length === 0" class="strut_empty">Nobody yet. Add the characters this scene is animated with: their models and textures are loaded for you.</div>
+                    <div>
+                        <span class="strut_wide" @click="addOther()" title="A ready-made character: its model, texture, role and skeleton ID"><i class="material-icons" style="vertical-align: middle; font-size: 16px;">groups</i> {{ overview.slots.length ? 'Another from a preset' : 'From a preset' }}</span>
+                        <span class="strut_wide" @click="addFromFiles()" title="A model file and its textures"><i class="material-icons" style="vertical-align: middle; font-size: 16px;">person_add</i> {{ overview.slots.length ? 'Another from files' : 'From files' }}</span>
+                    </div>
+
+                    <h4>Clips</h4>
+                    <template v-if="!overview.free">
+                        <div v-for="phase in overview.phases" :key="phase.id" class="strut_row">
+                            <i class="material-icons" :class="phase.missing.length ? (phase.required || phase.clips.length ? 'strut_bad' : '') : 'strut_ok'" :title="phase.missing.join('; ')">{{ phase.missing.length ? (phase.required || phase.clips.length ? 'error_outline' : 'radio_button_unchecked') : 'check_circle' }}</i>
+                            <div class="strut_text">
+                                <div class="strut_title">{{ phase.name }}<span v-if="phase.required"> *</span></div>
+                                <div class="strut_note strut_wrap" v-if="phase.description && !phase.clips.length">{{ phase.description }}</div>
+                                <div class="strut_note strut_wrap strut_bad" v-if="phase.missing.length">{{ phase.missing.join('; ') }}</div>
+                                <div><span v-for="clip in phase.clips" :key="clip" class="strut_chip" :title="clip" @click="select(clip)">{{ clip.split('.').pop() }}</span></div>
+                            </div>
+                            <i class="material-icons strut_button" :title="'Add a ' + phase.name + ' clip'" @click="addClip(phase.id)">add_circle</i>
+                        </div>
+                    </template>
+                    <template v-else>
+                        <div v-if="!overview.clips.length" class="strut_empty">No clips yet.</div>
+                        <div><span v-for="clip in overview.clips" :key="clip" class="strut_chip" :title="clip" @click="select(clip)">{{ clip.split('.').pop() }}</span></div>
+                        <div style="margin-top: 4px;"><span class="strut_wide" @click="addClip()"><i class="material-icons" style="vertical-align: middle; font-size: 16px;">add</i> Add a clip</span></div>
+                    </template>
+
+                    <div class="strut_footer">
+                        <div class="strut_status" :class="todo ? '' : 'strut_ok'">{{ todo ? todo + (todo === 1 ? ' thing' : ' things') + ' still to do' : 'Nothing missing' }}</div>
+                        <span class="strut_wide" @click="check()">Check</span>
+                        <span class="strut_wide strut_primary" @click="exportScene()">Export</span>
+                    </div>
+                </div>
+                <div class="strut_scene" v-else><div class="strut_empty">This project is not a scene yet. Open Scene Settings to start one.</div><span class="strut_wide strut_primary" @click="settings()">Scene Settings</span></div>`,
+        },
+    });
+}
+function deleteScenePanel() {
+    var _a, _b;
+    (_a = panel === null || panel === void 0 ? void 0 : panel.delete) === null || _a === void 0 ? void 0 : _a.call(panel);
+    panel = null;
+    (_b = styles === null || styles === void 0 ? void 0 : styles.delete) === null || _b === void 0 ? void 0 : _b.call(styles);
+    styles = null;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/sceneTemplate.ts":
+/*!***********************************!*\
+  !*** ./ts/stage/sceneTemplate.ts ***!
+  \***********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   TEMPLATE_VERSION: () => (/* binding */ TEMPLATE_VERSION),
+/* harmony export */   checkAgainstTemplate: () => (/* binding */ checkAgainstTemplate),
+/* harmony export */   clipName: () => (/* binding */ clipName),
+/* harmony export */   identify: () => (/* binding */ identify),
+/* harmony export */   loopOf: () => (/* binding */ loopOf),
+/* harmony export */   parseTemplateList: () => (/* binding */ parseTemplateList),
+/* harmony export */   parseTemplates: () => (/* binding */ parseTemplates),
+/* harmony export */   phaseStatus: () => (/* binding */ phaseStatus)
+/* harmony export */ });
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
+
+/**
+ * Scene templates: what kind of scene is being made, who takes part in it, and which clips it has, in what form
+ * <p>
+ * Strut itself has no kinds of scene: a scene is roles that play clips. A mod has them (a scene on a bed, a scene with a player, a fight with two sides), each with its
+ * own roles, its own clips and its own rules for naming and timing them. A template says that once, so the person making a scene is told what is still missing instead
+ * of having to know it, and the export is checked against it. Templates are data: a mod, a pack tool or another plugin registers them ({@link ./templateRegistry})
+ * <pre>
+ * { "version": 1, "templates": [ {
+ *     "id": "mymod:on_bed", "name": "On a bed", "group": "Mymod", "description": "Two on a bed",
+ *     "roles": [ { "id": "host", "name": "Host", "skeleton": "mymod:humanoid", "lead": true, "presetGroup": "Characters" },
+ *                { "id": "guest", "name": "Guest", "required": false } ],
+ *     "clips": { "naming": "animation.{scene}.{phase}",
+ *                "phases": [ { "id": "intro", "name": "Intro", "loop": "loop", "required": true, "seconds": { "min": 1, "max": 10 } },
+ *                            { "id": "slow", "name": "Slow", "loop": "loop", "variants": { "min": 1, "max": 4 }, "sides": ["L", "R"] } ] },
+ *     "rules": { "keyedRoles": ["host"] } } ] }
+ * </pre>
+ * Pure: no Blockbench
+ */
+const TEMPLATE_VERSION = 1;
+const ID = /^[a-z0-9_.-]+(:[a-z0-9_./-]+)?$/;
+const ROLE = /^[a-z0-9_./-]+$/;
+const PHASE = /^[a-z0-9_]+$/;
+const LOOPS = ['once', 'loop', 'hold'];
+function text(value, fallback = '') {
+    return typeof value === 'string' ? value.trim() : fallback;
+}
+function range(value, fallback) {
+    const min = Number(value === null || value === void 0 ? void 0 : value.min);
+    const max = Number(value === null || value === void 0 ? void 0 : value.max);
+    return { min: Number.isFinite(min) ? min : fallback.min, max: Number.isFinite(max) ? max : fallback.max };
+}
+/** Reads a {@code templates.json}; a template that cannot be used is left out and reported, a part that can be mended is mended and reported */
+function parseTemplates(json, source) {
+    const problems = [];
+    let root;
+    try {
+        root = JSON.parse(json);
+    }
+    catch (_a) {
+        return { templates: [], problems: [`${source}: not valid JSON`] };
+    }
+    if (typeof (root === null || root === void 0 ? void 0 : root.version) === 'number' && root.version > TEMPLATE_VERSION)
+        return { templates: [], problems: [`${source}: templates of version ${root.version}, newer than this build reads (${TEMPLATE_VERSION})`] };
+    return parseTemplateList(Array.isArray(root === null || root === void 0 ? void 0 : root.templates) ? root.templates : [], source, problems);
+}
+/** The same for templates already as objects (a plugin handing them over) */
+function parseTemplateList(entries, source, problems = []) {
+    const templates = [];
+    const seen = new Set();
+    for (const entry of entries) {
+        const template = parseTemplate(entry, source, problems);
+        if (!template)
+            continue;
+        if (seen.has(template.id)) {
+            problems.push(`${source}: the template ${template.id} is listed twice; the first is kept`);
+            continue;
+        }
+        seen.add(template.id);
+        templates.push(template);
+    }
+    return { templates, problems };
+}
+function parseTemplate(entry, source, problems) {
+    var _a, _b;
+    const id = text(entry === null || entry === void 0 ? void 0 : entry.id);
+    if (!ID.test(id)) {
+        problems.push(`${source}: a template has no valid id ("${id}")`);
+        return null;
+    }
+    const where = `${source}: ${id}`;
+    const roles = [];
+    for (const role of Array.isArray(entry.roles) ? entry.roles : []) {
+        const roleId = text(role === null || role === void 0 ? void 0 : role.id);
+        if (!ROLE.test(roleId) || roles.some(each => each.id === roleId)) {
+            problems.push(`${where}: a role has no valid id, or the id is used twice ("${roleId}"); it is left out`);
+            continue;
+        }
+        const skeleton = text(role.skeleton);
+        if (skeleton !== '' && !(0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_0__.isValidSkeletonId)(skeleton)) {
+            problems.push(`${where}: the role ${roleId} names "${skeleton}", which is not a skeleton id; it is read as any`);
+        }
+        roles.push({
+            id: roleId,
+            name: text(role.name, roleId) || roleId,
+            description: text(role.description),
+            skeleton: skeleton !== '' && (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_0__.isValidSkeletonId)(skeleton) ? skeleton : '',
+            compatible: (Array.isArray(role.compatible) ? role.compatible : []).map((each) => text(each)).filter((each) => (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_0__.isValidSkeletonId)(each)),
+            required: role.required !== false,
+            lead: role.lead === true,
+            camera: text(role.camera),
+            presetGroup: text(role.presetGroup),
+        });
+    }
+    if (roles.length === 0) {
+        problems.push(`${where}: a template needs at least one role; it is left out`);
+        return null;
+    }
+    const clips = (_a = entry.clips) !== null && _a !== void 0 ? _a : {};
+    const naming = text(clips.naming, 'animation.{scene}.{phase}') || 'animation.{scene}.{phase}';
+    if (!naming.includes('{phase}'))
+        problems.push(`${where}: the naming has no {phase}, so two phases would have one name`);
+    const phases = [];
+    for (const phase of Array.isArray(clips.phases) ? clips.phases : []) {
+        const phaseId = text(phase === null || phase === void 0 ? void 0 : phase.id);
+        if (!PHASE.test(phaseId) || phases.some(each => each.id === phaseId)) {
+            problems.push(`${where}: a phase has no valid id, or the id is used twice ("${phaseId}"); it is left out`);
+            continue;
+        }
+        const loop = text(phase.loop, 'loop');
+        const sides = (Array.isArray(phase.sides) ? phase.sides : []).map((each) => text(each)).filter((each) => /^[A-Za-z0-9_]+$/.test(each));
+        const sidesRequired = Array.isArray(phase.sidesRequired) ? phase.sidesRequired.map((each) => text(each)).filter((each) => sides.includes(each)) : sides;
+        // a phase that is required has one clip at least, one that is not may have none, unless it says how many
+        const variants = range(phase.variants, { min: phase.required === true ? 1 : 0, max: 1 });
+        phases.push({
+            id: phaseId,
+            name: text(phase.name, phaseId) || phaseId,
+            description: text(phase.description),
+            loop: (LOOPS.includes(loop) ? loop : 'loop'),
+            loopAny: loop === 'any',
+            // asking for at least one variant is requiring the phase
+            required: phase.required === true || variants.min >= 1,
+            variants: { min: Math.max(0, Math.floor(variants.min)), max: Math.max(1, Math.floor(variants.max)) },
+            sides,
+            sidesOptional: phase.sidesOptional === true && sides.length > 0,
+            sidesRequired,
+            seconds: range(phase.seconds, { min: 0, max: 0 }),
+        });
+    }
+    const rules = (_b = entry.rules) !== null && _b !== void 0 ? _b : {};
+    return {
+        id,
+        name: text(entry.name, id) || id,
+        group: text(entry.group, source) || source,
+        description: text(entry.description),
+        roles,
+        naming,
+        phases,
+        freeClips: clips.freeClips !== false && phases.length === 0 || clips.freeClips === true,
+        keyedRoles: (Array.isArray(rules.keyedRoles) ? rules.keyedRoles : []).map((each) => text(each)).filter((each) => roles.some(role => role.id === each)),
+    };
+}
+// ===============================================================
+// Clip names
+// ===============================================================
+/** The name of the clip for a phase of a scene: {@code variant} from 1 (1 adds nothing), {@code side} one of the phase's sides or empty */
+function clipName(template, scene, phase, variant = 1, side = '') {
+    const base = template.naming.split('{scene}').join(scene).split('{phase}').join(phase);
+    return base + (side !== '' ? `_${side}` : '') + (variant > 1 ? `_${variant}` : '');
+}
+/** What a clip of this scene is, from its name and the template: null for a name that is no phase of it */
+function identify(template, scene, name) {
+    for (const phase of template.phases) {
+        const sides = phase.sides.length > 0 ? (phase.sidesOptional ? ['', ...phase.sides] : phase.sides) : [''];
+        for (const side of sides) {
+            for (let variant = 1; variant <= Math.max(phase.variants.max, 1) + 8; variant++) {
+                if (clipName(template, scene, phase.id, variant, side) === name)
+                    return { phase: phase.id, variant, side };
+            }
+        }
+    }
+    return null;
+}
+/** The loop mode name Blockbench and the stage use for a template's */
+function loopOf(loop) {
+    return loop === 'loop' ? 'LOOP' : loop === 'hold' ? 'HOLD_ON_LAST_FRAME' : 'PLAY_ONCE';
+}
+/** Each phase of the template against the scene's animations */
+function phaseStatus(template, scene, animations) {
+    return template.phases.map(phase => {
+        const mine = animations.filter(animation => { var _a; return ((_a = identify(template, scene, animation.name)) === null || _a === void 0 ? void 0 : _a.phase) === phase.id; });
+        const missing = [];
+        const variants = new Set();
+        const sides = new Map();
+        for (const animation of mine) {
+            const identity = identify(template, scene, animation.name);
+            variants.add(identity.variant);
+            if (!sides.has(identity.variant))
+                sides.set(identity.variant, new Set());
+            sides.get(identity.variant).add(identity.side);
+            if (!phase.loopAny && loopOf(phase.loop) !== animation.loop)
+                missing.push(`${animation.name} should be ${phase.loop === 'once' ? 'play once' : phase.loop === 'loop' ? 'looping' : 'hold on last frame'}`);
+            if (phase.seconds.min > 0 && animation.duration < phase.seconds.min - 1e-6)
+                missing.push(`${animation.name} is shorter than ${phase.seconds.min}s`);
+            if (phase.seconds.max > 0 && animation.duration > phase.seconds.max + 1e-6)
+                missing.push(`${animation.name} is longer than ${phase.seconds.max}s`);
+        }
+        const needed = Math.max(phase.variants.min, phase.required ? 1 : 0);
+        if (variants.size < needed)
+            missing.unshift(needed === 1 ? 'no clip yet' : `${variants.size} of at least ${needed} variants`);
+        if (variants.size > phase.variants.max)
+            missing.push(`${variants.size} variants, at most ${phase.variants.max}`);
+        for (const [variant, have] of sides) {
+            if (phase.sidesOptional && have.has('')) {
+                // one plain clip is a whole variant: it must not also have sided clips
+                if (have.size > 1)
+                    missing.push(`variant ${variant} has a plain clip and sided ones: use one or the other`);
+                continue;
+            }
+            for (const side of phase.sidesRequired) {
+                if (!have.has(side))
+                    missing.push(`variant ${variant} has no ${side} clip`);
+            }
+        }
+        return { phase, clips: mine.map(animation => animation.name), missing };
+    });
+}
+/** The template's own checks of a scene: who is missing, whose skeleton is wrong, which phases lack clips, which clips break a rule */
+function checkAgainstTemplate(template, stage) {
+    var _a, _b;
+    const problems = [];
+    const add = (severity, message) => void problems.push({ severity, message });
+    for (const role of template.roles) {
+        const actor = stage.actors.find(each => each.role === role.id);
+        if (!actor) {
+            if (role.required)
+                add('error', `the role ${role.name} (${role.id}) has no character yet`);
+            continue;
+        }
+        if (role.skeleton !== '' && actor.skeleton !== role.skeleton && !role.compatible.includes(actor.skeleton))
+            add('error', `${role.name} must be on the skeleton ${role.skeleton}${role.compatible.length > 0 ? ` (or ${role.compatible.join(', ')})` : ''}, not ${actor.skeleton}`);
+    }
+    for (const status of phaseStatus(template, stage.scene, stage.animations)) {
+        for (const message of status.missing)
+            add(status.phase.required || status.clips.length > 0 ? 'error' : 'warning', `${status.phase.name}: ${message}`);
+    }
+    for (const animation of stage.animations) {
+        if (identify(template, stage.scene, animation.name) === null && !template.freeClips)
+            add('warning', `${animation.name} is not a clip of this kind of scene (it should be named like ${clipName(template, stage.scene, (_b = (_a = template.phases[0]) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : 'phase')})`);
+        for (const role of template.keyedRoles) {
+            const track = animation.tracks[role];
+            if (stage.actors.some(actor => actor.role === role) && (!track || track.channels.length === 0))
+                add('warning', `${role} has no keys in ${animation.name}`);
+        }
+    }
+    return problems;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/stageExport.ts":
+/*!*********************************!*\
+  !*** ./ts/stage/stageExport.ts ***!
+  \*********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   clipFilePath: () => (/* binding */ clipFilePath),
+/* harmony export */   clipFor: () => (/* binding */ clipFor),
+/* harmony export */   exportStage: () => (/* binding */ exportStage),
+/* harmony export */   layoutText: () => (/* binding */ layoutText)
+/* harmony export */ });
+/* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../binary/animation */ "./ts/binary/animation.ts");
+/* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../binary/writer */ "./ts/binary/writer.ts");
+/* harmony import */ var _stageFold__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./stageFold */ "./ts/stage/stageFold.ts");
+/* harmony import */ var _stageFormat__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./stageFormat */ "./ts/stage/stageFormat.ts");
+
+
+
+
+const TICKS_PER_SECOND = 20;
+function exportStage(stage, options = {}) {
+    var _a, _b;
+    const problems = (0,_stageFormat__WEBPACK_IMPORTED_MODULE_0__.checkStage)(stage);
+    for (const actor of stage.actors) {
+        const character = (_a = options.characters) === null || _a === void 0 ? void 0 : _a[actor.role];
+        if (character !== undefined && !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(character))
+            problems.push({ severity: 'error', message: `${actor.role}: "${character}" is not a character id (a namespace, a colon and a path)` });
+    }
+    if (problems.some(problem => problem.severity === 'error'))
+        return { files: [], problems };
+    const files = [];
+    for (const actor of stage.actors) {
+        // an actor nobody animated has nothing to say: writing its file would replace the clips the pack already has for it (made before the scene editor, or in another project)
+        // with clips that hold nothing, and it would stand at rest in game
+        if (stage.animations.length > 0 && stage.animations.every(animation => {
+            const track = animation.tracks[actor.role];
+            return !track || track.channels.length === 0 && track.events.length === 0;
+        })) {
+            problems.push({ severity: 'warning', message: `${actor.role} has no keys in any clip, so its file was not written: the clips the pack already has for it are left as they are` });
+            continue;
+        }
+        const clips = stage.animations.map(animation => clipFor(actor, animation, problems));
+        files.push({ path: clipFilePath(stage, actor, (_b = options.characters) === null || _b === void 0 ? void 0 : _b[actor.role]), bytes: (0,_binary_animation__WEBPACK_IMPORTED_MODULE_1__.encodeAnimation)(animationFile(clips, actor.skeleton)) });
+    }
+    files.push({ path: `assets/${stage.namespace}/strut/scenes/${stage.scene}.strutscene`, text: layoutText(stage) });
+    return { files, problems };
+}
+/** One actor's clip for one animation: the track with its shift applied and its stage offset folded into the root */
+function clipFor(actor, animation, problems = []) {
+    var _a, _b, _c;
+    const track = animation.tracks[actor.role];
+    const shift = (_a = track === null || track === void 0 ? void 0 : track.shift) !== null && _a !== void 0 ? _a : 0;
+    const shifted = (time) => {
+        const moved = time + shift;
+        if (moved < 0) {
+            problems.push({ severity: 'warning', message: `${actor.role} has a key or event at ${time}s in "${animation.name}" that the ${shift}s shift moves before the start; it is put at 0` });
+            return 0;
+        }
+        return moved;
+    };
+    const channels = ((_b = track === null || track === void 0 ? void 0 : track.channels) !== null && _b !== void 0 ? _b : []).map(channel => (Object.assign(Object.assign({}, channel), { keys: channel.keys.map((key) => (Object.assign(Object.assign({}, key), { time: shifted(key.time) }))) })));
+    const events = ((_c = track === null || track === void 0 ? void 0 : track.events) !== null && _c !== void 0 ? _c : []).map(event => (Object.assign(Object.assign({}, event), { time: shifted(event.time) })));
+    const folded = (0,_stageFold__WEBPACK_IMPORTED_MODULE_2__.foldStageOffset)(channels, actor.roots, actor.offset);
+    for (const message of folded.problems)
+        problems.push({ severity: 'warning', message: `${animation.name}: ${message}` });
+    return { name: animation.name, duration: animation.duration, loop: animation.loop, channels: folded.channels, events };
+}
+/** A role's clips as a file made for {@code skeletonId} (matched by it in game, whichever model plays it) */
+function animationFile(clips, skeletonId) {
+    const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_3__.StringTable();
+    for (const clip of clips) {
+        strings.intern(clip.name);
+        for (const channel of clip.channels) {
+            strings.intern(channel.target);
+            for (const key of channel.keys) {
+                internValue(strings, key.value);
+                if (key.post !== null)
+                    internValue(strings, key.post);
+                if (key.easing !== null)
+                    strings.intern(key.easing);
+            }
+        }
+        for (const event of clip.events) {
+            strings.intern(event.kind);
+            strings.intern(event.payload);
+        }
+    }
+    strings.intern(skeletonId);
+    return { version: _binary_animation__WEBPACK_IMPORTED_MODULE_1__.ANIMATION_VERSION, flags: 0, skeletonFingerprint: 0, skeletonId, strings: strings.entries(), clips };
+}
+function internValue(strings, value) {
+    for (const expression of value.expressions) {
+        if (expression !== null)
+            strings.intern(expression);
+    }
+}
+function idPath(id) {
+    return id.slice(id.indexOf(':') + 1);
+}
+function idNamespace(id) {
+    return id.slice(0, id.indexOf(':'));
+}
+/** Where an actor's clips are written: its clip set's file for the skeleton (in the skeleton id's namespace), or for one character (in the character's) */
+function clipFilePath(stage, actor, character) {
+    const set = `scenes/${stage.scene}/${actor.role}`;
+    return character === undefined
+        ? `assets/${idNamespace(actor.skeleton)}/strut/animations/${set}/skeletons/${idPath(actor.skeleton)}.strutanim`
+        : `assets/${idNamespace(character)}/strut/animations/${set}/characters/${idPath(character)}.strutanim`;
+}
+const LAYOUT_LOOP = { PLAY_ONCE: 'once', LOOP: 'loop', HOLD_ON_LAST_FRAME: 'hold' };
+/** The scene's layout file ({@code strut/scenes/<scene>.strutscene}): its roles, who may fill them, and each clip's length and loop mode */
+function layoutText(stage) {
+    const roles = {};
+    for (const actor of stage.actors) {
+        roles[actor.role] = Object.assign(Object.assign(Object.assign(Object.assign({ clipSet: `scenes/${stage.scene}/${actor.role}`, skeleton: actor.skeleton }, (actor.compatible && actor.compatible.length > 0 ? { compatible: actor.compatible } : {})), (actor.required === false ? { required: false } : {})), (actor.camera ? { camera: actor.camera } : {})), (actor.lead ? { lead: true } : {}));
+    }
+    const clips = {};
+    for (const animation of stage.animations)
+        clips[animation.name] = Object.assign(Object.assign(Object.assign({ length: Math.round(animation.duration * TICKS_PER_SECOND), loop: LAYOUT_LOOP[animation.loop] }, (animation.phase ? { phase: animation.phase } : {})), (animation.variant ? { variant: animation.variant } : {})), (animation.side ? { side: animation.side } : {}));
+    return JSON.stringify({ roles, clips }, null, 2);
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/stageFold.ts":
+/*!*******************************!*\
+  !*** ./ts/stage/stageFold.ts ***!
+  \*******************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   eulerOf: () => (/* binding */ eulerOf),
+/* harmony export */   foldStageOffset: () => (/* binding */ foldStageOffset),
+/* harmony export */   isIdentityOffset: () => (/* binding */ isIdentityOffset)
+/* harmony export */ });
+/* harmony import */ var _physics_math__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../physics/math */ "./ts/physics/math.ts");
+
+const ZERO = [0, 0, 0];
+/** Whether the offset moves anything */
+function isIdentityOffset(offset) {
+    return offset.yaw === 0 && offset.position[0] === 0 && offset.position[1] === 0 && offset.position[2] === 0;
+}
+/**
+ * Folds {@code offset} into the channels that drive {@code rootBone} (a group bone), adding a position or rotation channel when the actor had none and the offset
+ * needs one. Channels of other bones are returned as they are
+ */
+function foldStageOffset(channels, roots, offset) {
+    if (isIdentityOffset(offset))
+        return { channels, problems: [] };
+    const problems = [];
+    const turn = (0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qaxisY)(offset.yaw * Math.PI / 180);
+    let result = [...channels];
+    for (const root of roots)
+        result = foldRoot(result, root, offset, turn, problems);
+    return { channels: result, problems };
+}
+function foldRoot(channels, root, offset, turn, problems) {
+    const rootBone = root.bone;
+    const pivot = root.pivot;
+    const result = [];
+    let hasPosition = false;
+    let hasRotation = false;
+    for (const channel of channels) {
+        if (channel.target !== rootBone || channel.targetKind !== 'GROUP_BONE') {
+            result.push(channel);
+            continue;
+        }
+        if (channel.property === 'POSITION') {
+            hasPosition = true;
+            result.push(Object.assign(Object.assign({}, channel), { keys: channel.keys.map(key => foldPositionKey(key, pivot, offset, turn, problems, rootBone)) }));
+        }
+        else if (channel.property === 'ROTATION') {
+            hasRotation = true;
+            result.push(Object.assign(Object.assign({}, channel), { keys: foldRotationKeys(channel.keys, turn, offset.yaw, problems, rootBone) }));
+        }
+        else {
+            result.push(channel);
+        }
+    }
+    // an actor that never moved its root still has to stand where the stage puts it
+    if (!hasPosition) {
+        const at = foldPosition(ZERO, pivot, offset, turn);
+        if (at[0] !== 0 || at[1] !== 0 || at[2] !== 0)
+            result.push(constantChannel(rootBone, 'POSITION', at));
+    }
+    if (!hasRotation && offset.yaw !== 0)
+        result.push(constantChannel(rootBone, 'ROTATION', [0, offset.yaw, 0]));
+    return result;
+}
+function foldPosition(pos, pivot, offset, turn) {
+    const pivotAt = [pivot[0], pivot[1], pivot[2]];
+    return tidy((0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.sub)((0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.add)((0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qrotate)(turn, (0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.add)(pivotAt, pos)), [offset.position[0], offset.position[1], offset.position[2]]), pivotAt));
+}
+/** Rounds away the 1e-15 left by turning a vector, so a clip does not hold 1.2e-15 where it means 0 */
+function tidy(v) {
+    return v.map(c => Math.round(c * 1e9) / 1e9 + 0);
+}
+function constantChannel(target, property, value) {
+    return {
+        target, targetKind: 'GROUP_BONE', property, interpolation: 'LINEAR',
+        keys: [{ time: 0, interpolation: 'LINEAR', value: { literals: value, expressions: [null, null, null] }, post: null, easing: null, easingArgs: [], bezier: null }],
+    };
+}
+function hasExpression(value) {
+    return value.expressions.some(expression => expression !== null);
+}
+function foldPositionKey(key, pivot, offset, turn, problems, bone) {
+    if (hasExpression(key.value) || key.post !== null && hasExpression(key.post)) {
+        problems.push(`${bone} has a position key at ${key.time}s that is a Molang expression; the stage offset cannot be folded into it, so it is left as it is`);
+        return key;
+    }
+    const at = (value) => ({ literals: foldPosition(value.literals, pivot, offset, turn), expressions: value.expressions });
+    const bezier = key.bezier === null ? null : {
+        leftTime: key.bezier.leftTime,
+        leftValue: (0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qrotate)(turn, key.bezier.leftValue),
+        rightTime: key.bezier.rightTime,
+        rightValue: (0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qrotate)(turn, key.bezier.rightValue),
+    };
+    return Object.assign(Object.assign({}, key), { value: at(key.value), post: key.post === null ? null : at(key.post), bezier });
+}
+function foldRotationKeys(keys, turn, yaw, problems, bone) {
+    if (yaw === 0)
+        return [...keys];
+    const folded = [];
+    let previous = null;
+    for (const key of keys) {
+        if (hasExpression(key.value) || key.post !== null && hasExpression(key.post)) {
+            problems.push(`${bone} has a rotation key at ${key.time}s that is a Molang expression; the stage turn cannot be folded into it, so it is left as it is`);
+            folded.push(key);
+            continue;
+        }
+        if (key.bezier !== null)
+            problems.push(`${bone} has a bezier rotation key at ${key.time}s; its handles are not turned with the stage, so check the curve`);
+        const literals = key.value.literals;
+        // the first key is put near the plain sum (a turn about y added to the angle about y), which is the answer when only y is turned: no needless 180s about x and z
+        const value = composeRotation(turn, literals, previous !== null && previous !== void 0 ? previous : [literals[0], literals[1] + yaw, literals[2]]);
+        previous = value;
+        const post = key.post === null ? null : { literals: composeRotation(turn, key.post.literals, value), expressions: key.post.expressions };
+        folded.push(Object.assign(Object.assign({}, key), { value: { literals: value, expressions: key.value.expressions }, post }));
+    }
+    return folded;
+}
+/** {@code turn} then the Euler rotation {@code euler}, as Euler angles near {@code near} (so a run of keys does not spin the long way round) */
+function composeRotation(turn, euler, near) {
+    return closest(eulerOf((0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qmul)(turn, (0,_physics_math__WEBPACK_IMPORTED_MODULE_0__.qfromEulerDegrees)(euler))), near);
+}
+/** The Euler angles (degrees, applied z then y then x) of a unit quaternion */
+function eulerOf(q) {
+    const [x, y, z, w] = q;
+    // the matrix elements of Rz Ry Rx
+    const m20 = 2 * (x * z - w * y);
+    const m21 = 2 * (y * z + w * x);
+    const m22 = 1 - 2 * (x * x + y * y);
+    const m10 = 2 * (x * y + w * z);
+    const m00 = 1 - 2 * (y * y + z * z);
+    const m11 = 1 - 2 * (x * x + z * z);
+    const m12 = 2 * (y * z - w * x);
+    const degrees = 180 / Math.PI;
+    if (Math.abs(m20) > 0.9999999) {
+        // looking straight up or down: x and z are one turn; give it all to x
+        return [Math.atan2(-m12, m11) * degrees, (m20 < 0 ? 90 : -90), 0];
+    }
+    return [Math.atan2(m21, m22) * degrees, Math.asin(-m20) * degrees, Math.atan2(m10, m00) * degrees];
+}
+/** Of the Euler triples that are the same turn (each angle plus whole turns, and the other way to reach the same pose), the one nearest {@code near} */
+function closest(euler, near) {
+    const candidates = [euler, [euler[0] + 180, 180 - euler[1], euler[2] + 180]];
+    let best = euler;
+    let bestDistance = Infinity;
+    for (const candidate of candidates) {
+        const unwrapped = candidate.map((angle, i) => angle + 360 * Math.round((near[i] - angle) / 360));
+        const distance = Math.abs(unwrapped[0] - near[0]) + Math.abs(unwrapped[1] - near[1]) + Math.abs(unwrapped[2] - near[2]);
+        if (distance < bestDistance) {
+            bestDistance = distance;
+            best = unwrapped;
+        }
+    }
+    return best;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/stageFormat.ts":
+/*!*********************************!*\
+  !*** ./ts/stage/stageFormat.ts ***!
+  \*********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   STAGE_EXTENSION: () => (/* binding */ STAGE_EXTENSION),
+/* harmony export */   STAGE_FORMAT: () => (/* binding */ STAGE_FORMAT),
+/* harmony export */   STAGE_VERSION: () => (/* binding */ STAGE_VERSION),
+/* harmony export */   checkStage: () => (/* binding */ checkStage),
+/* harmony export */   newStage: () => (/* binding */ newStage),
+/* harmony export */   parseStage: () => (/* binding */ parseStage),
+/* harmony export */   serializeStage: () => (/* binding */ serializeStage)
+/* harmony export */ });
+/* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../binary/animation */ "./ts/binary/animation.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
+
+
+/**
+ * The workspace file ({@code .strutstage}): a scene, or one skeleton's clips, authored on one timeline for every actor, separated per actor only when exported
+ * <p>
+ * Plain data, no Blockbench: the tracks are kept by actor and bone name (never by group UUID), in the same shape the binary animation format holds them, so a
+ * workspace does not depend on any one model and swapping an actor's preview model loses no keyframe. JSON on disk
+ */
+const STAGE_FORMAT = 'strut_stage';
+const STAGE_VERSION = 1;
+const STAGE_EXTENSION = 'strutstage';
+function newStage(scene, namespace) {
+    return { format: STAGE_FORMAT, version: STAGE_VERSION, scene, namespace, actors: [], animations: [] };
+}
+function serializeStage(stage) {
+    return JSON.stringify(stage, null, 2);
+}
+const PATH = /^[a-z0-9_./-]+$/;
+const NAMESPACE = /^[a-z0-9_.-]+$/;
+/** Reads a workspace file; throws an Error naming what is wrong with it, so a damaged file is never half loaded */
+function parseStage(text) {
+    var _a, _b;
+    let root;
+    try {
+        root = JSON.parse(text);
+    }
+    catch (error) {
+        throw new Error(`the workspace is not valid JSON: ${error.message}`);
+    }
+    if (typeof root !== 'object' || root === null || root.format !== STAGE_FORMAT)
+        throw new Error(`this is not a Strut workspace (its format is not "${STAGE_FORMAT}")`);
+    if (typeof root.version !== 'number' || root.version > STAGE_VERSION)
+        throw new Error(`this workspace is version ${root.version}, which is newer than this build reads (${STAGE_VERSION}); update the plugin`);
+    if (typeof root.scene !== 'string' || !PATH.test(root.scene))
+        throw new Error('the workspace has no valid scene path');
+    if (typeof root.namespace !== 'string' || !NAMESPACE.test(root.namespace))
+        throw new Error('the workspace has no valid namespace');
+    if (!Array.isArray(root.actors) || !Array.isArray(root.animations))
+        throw new Error('the workspace has no actors or animations list');
+    const roles = new Set();
+    for (const actor of root.actors) {
+        if (typeof (actor === null || actor === void 0 ? void 0 : actor.role) !== 'string' || actor.role === '' || !PATH.test(actor.role))
+            throw new Error('an actor has no valid role name');
+        if (roles.has(actor.role))
+            throw new Error(`two actors are the role "${actor.role}"`);
+        roles.add(actor.role);
+        if (typeof actor.skeleton !== 'string')
+            throw new Error(`the actor "${actor.role}" has no skeleton id`);
+        if (!Array.isArray(actor.roots) || actor.roots.some((root) => typeof (root === null || root === void 0 ? void 0 : root.bone) !== 'string' || !Array.isArray(root.pivot) || root.pivot.length !== 3))
+            throw new Error(`the actor "${actor.role}" has no root bones with pivots`);
+        if (typeof ((_a = actor.offset) === null || _a === void 0 ? void 0 : _a.yaw) !== 'number' || !Array.isArray(actor.offset.position) || actor.offset.position.length !== 3)
+            throw new Error(`the actor "${actor.role}" has no stage offset`);
+    }
+    const names = new Set();
+    for (const animation of root.animations) {
+        if (typeof (animation === null || animation === void 0 ? void 0 : animation.name) !== 'string' || animation.name === '')
+            throw new Error('an animation has no name');
+        if (names.has(animation.name))
+            throw new Error(`two animations are named "${animation.name}"`);
+        names.add(animation.name);
+        if (typeof animation.duration !== 'number' || !(animation.duration >= 0))
+            throw new Error(`the animation "${animation.name}" has no valid length`);
+        if (!(animation.loop in _binary_animation__WEBPACK_IMPORTED_MODULE_0__.LoopMode))
+            throw new Error(`the animation "${animation.name}" has the loop mode "${animation.loop}"`);
+        for (const role of Object.keys((_b = animation.tracks) !== null && _b !== void 0 ? _b : {})) {
+            if (!roles.has(role))
+                throw new Error(`the animation "${animation.name}" has a track for "${role}", who is not an actor`);
+        }
+    }
+    return root;
+}
+/**
+ * What is wrong with a workspace for export, the checks of the plan's section 4d. Errors stop an export; warnings are shown. A scene cannot check a role that has
+ * no skeleton id, and every actor is one clip on one clock, so the checks are about those
+ */
+function checkStage(stage) {
+    var _a, _b, _c;
+    const problems = [];
+    const error = (message) => void problems.push({ severity: 'error', message });
+    const warn = (message) => void problems.push({ severity: 'warning', message });
+    if (stage.actors.length === 0)
+        error('the workspace has no actors');
+    for (const actor of stage.actors) {
+        if (actor.skeleton === '')
+            error(`${actor.role} has no skeleton id, so a scene could not check who fills the role`);
+        else if (!(0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.isValidSkeletonId)(actor.skeleton))
+            error(`${actor.role}: "${actor.skeleton}" is not a skeleton id (a namespace, a colon and a path, such as mymod:creature)`);
+        for (const other of (_a = actor.compatible) !== null && _a !== void 0 ? _a : []) {
+            if (!(0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.isValidSkeletonId)(other))
+                error(`${actor.role}: the compatible skeleton "${other}" is not a skeleton id`);
+        }
+    }
+    if (stage.actors.filter(actor => actor.lead).length > 1)
+        warn('more than one role is the lead; the first is used');
+    for (const animation of stage.animations) {
+        if (animation.duration <= 0)
+            error(`the animation "${animation.name}" has no length`);
+        for (const actor of stage.actors) {
+            const track = animation.tracks[actor.role];
+            if (!track || track.channels.length === 0 && track.events.length === 0)
+                warn(`${actor.role} does nothing in "${animation.name}"; it is exported as an empty clip, so the role stands at rest`);
+            for (const channel of (_b = track === null || track === void 0 ? void 0 : track.channels) !== null && _b !== void 0 ? _b : []) {
+                const last = channel.keys.length === 0 ? 0 : channel.keys[channel.keys.length - 1].time + ((_c = track === null || track === void 0 ? void 0 : track.shift) !== null && _c !== void 0 ? _c : 0);
+                if (last > animation.duration + 1e-6)
+                    warn(`${actor.role} has a key at ${last.toFixed(3)}s in "${animation.name}", after its end at ${animation.duration}s`);
+            }
+        }
+    }
+    return problems;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/stageProject.ts":
+/*!**********************************!*\
+  !*** ./ts/stage/stageProject.ts ***!
+  \**********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ACTOR_PREFIX: () => (/* binding */ ACTOR_PREFIX),
+/* harmony export */   actorGroups: () => (/* binding */ actorGroups),
+/* harmony export */   actorRows: () => (/* binding */ actorRows),
+/* harmony export */   addActor: () => (/* binding */ addActor),
+/* harmony export */   addClipForPhase: () => (/* binding */ addClipForPhase),
+/* harmony export */   addFreeClip: () => (/* binding */ addFreeClip),
+/* harmony export */   exportWorkspaceFiles: () => (/* binding */ exportWorkspaceFiles),
+/* harmony export */   isUnder: () => (/* binding */ isUnder),
+/* harmony export */   metaOrNew: () => (/* binding */ metaOrNew),
+/* harmony export */   nextVariant: () => (/* binding */ nextVariant),
+/* harmony export */   offsetOf: () => (/* binding */ offsetOf),
+/* harmony export */   readMeta: () => (/* binding */ readMeta),
+/* harmony export */   readStage: () => (/* binding */ readStage),
+/* harmony export */   removeActor: () => (/* binding */ removeActor),
+/* harmony export */   sceneOverview: () => (/* binding */ sceneOverview),
+/* harmony export */   setActorVisible: () => (/* binding */ setActorVisible),
+/* harmony export */   swapActorModel: () => (/* binding */ swapActorModel),
+/* harmony export */   unlockGeometry: () => (/* binding */ unlockGeometry),
+/* harmony export */   writeMeta: () => (/* binding */ writeMeta)
+/* harmony export */ });
+/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
+/* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../binary/writer */ "./ts/binary/writer.ts");
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../constants */ "./ts/constants.ts");
+/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
+/* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../strutCodec */ "./ts/strutCodec.ts");
+/* harmony import */ var _prettyName__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./prettyName */ "./ts/stage/prettyName.ts");
+/* harmony import */ var _stageExport__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./stageExport */ "./ts/stage/stageExport.ts");
+/* harmony import */ var _stageFormat__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./stageFormat */ "./ts/stage/stageFormat.ts");
+/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+
+
+
+
+
+
+
+
+/**
+ * A workspace in Blockbench: an open Strut project whose top level groups named {@code @<role>} are actors
+ * <p>
+ * An actor is a copy of a preview model's bones under its {@code @role} group (the geometry is there to pose, not to edit: a scene has no edit mode), so every tool Blockbench has
+ * for animating groups works on it: the timeline, the graph editor, keyframes, onion skinning. Where the actor stands on the stage is the {@code @role} group's own
+ * move and turn, set with the normal gizmo in edit mode. What is not Blockbench's to keep (which skeleton an actor is, who may fill the role, the scene's name) is
+ * one JSON text in a project property ({@link PROPERTY_STAGE}), like the physics are
+ * <p>
+ * {@link readStage} reads the whole thing back as the plain {@link Stage} the exporter works on, so everything here is reading and writing the open project; what the
+ * export does with it is {@code stageExport.ts}, and is tested without Blockbench
+ */
+const ACTOR_PREFIX = '@';
+// ===============================================================
+// The metadata
+// ===============================================================
+function readMeta() {
+    var _a, _b, _c, _d, _e;
+    const text = String((_a = Project === null || Project === void 0 ? void 0 : Project[_constants__WEBPACK_IMPORTED_MODULE_0__.PROPERTY_STAGE]) !== null && _a !== void 0 ? _a : '');
+    if (text === '')
+        return null;
+    try {
+        const meta = JSON.parse(text);
+        return Object.assign(Object.assign({ scene: (_b = meta.scene) !== null && _b !== void 0 ? _b : '', namespace: (_c = meta.namespace) !== null && _c !== void 0 ? _c : '' }, (meta.template ? { template: meta.template } : {})), { actors: (_d = meta.actors) !== null && _d !== void 0 ? _d : {}, animations: (_e = meta.animations) !== null && _e !== void 0 ? _e : {} });
+    }
+    catch (_f) {
+        console.warn('[Strut] The workspace data of this project is damaged and was ignored.');
+        return null;
+    }
+}
+function writeMeta(meta) {
+    Project[_constants__WEBPACK_IMPORTED_MODULE_0__.PROPERTY_STAGE] = JSON.stringify(meta);
+}
+/** The metadata of the open project, started from {@code scene} and {@code namespace} if it has none */
+function metaOrNew(scene, namespace) {
+    var _a;
+    return (_a = readMeta()) !== null && _a !== void 0 ? _a : { scene, namespace, actors: {}, animations: {} };
+}
+// ===============================================================
+// The actors
+// ===============================================================
+/** Makes every element of the open scene selectable: scenes made before the geometry was left unlocked had it locked, and a locked element cannot be clicked in the viewport */
+function unlockGeometry() {
+    for (const element of [...Cube.all, ...Mesh.all]) {
+        if (element.locked)
+            element.locked = false;
+    }
+}
+/** A role name made from a group's label: lower case, anything else an underscore */
+function roleFromLabel(label) {
+    return label.toLowerCase().replace(/[^a-z0-9_./-]+/g, '_');
+}
+/**
+ * The actors of the open project: its top level groups named {@code @<label>}, by role
+ * <p>
+ * A group is an actor by its uuid, kept in the scene's data, so renaming it changes only its label. The role of an actor that fills a slot of the kind of scene stays the
+ * slot's; the role of any other actor follows the label (as lower case), so renaming it renames the actor. A group found by its name only (a scene from before the uuid was
+ * kept, or a group just made) is an actor of that role
+ */
+function actorGroups() {
+    var _a, _b;
+    const meta = readMeta();
+    const actors = new Map();
+    const slots = new Set(((_b = (_a = meta === null || meta === void 0 ? void 0 : meta.template) === null || _a === void 0 ? void 0 : _a.roles) !== null && _b !== void 0 ? _b : []).map(role => role.id));
+    let changed = false;
+    for (const node of Outliner.root) {
+        if (!(node instanceof Group) || typeof node.name !== 'string' || !node.name.startsWith(ACTOR_PREFIX) || node.name.length <= ACTOR_PREFIX.length)
+            continue;
+        const label = node.name.slice(ACTOR_PREFIX.length);
+        let role = meta ? Object.keys(meta.actors).find(key => meta.actors[key].group === node.uuid) : undefined;
+        if (meta && role !== undefined && !slots.has(role)) {
+            const wanted = roleFromLabel(label);
+            if (wanted !== role && wanted !== '' && !(wanted in meta.actors) && !actors.has(wanted)) {
+                meta.actors[wanted] = meta.actors[role];
+                delete meta.actors[role];
+                for (const animation of Object.values(meta.animations)) {
+                    if (animation.shifts && role in animation.shifts) {
+                        animation.shifts[wanted] = animation.shifts[role];
+                        delete animation.shifts[role];
+                    }
+                }
+                role = wanted;
+                changed = true;
+            }
+        }
+        if (role === undefined) {
+            role = label;
+            if ((meta === null || meta === void 0 ? void 0 : meta.actors[role]) && meta.actors[role].group === undefined) {
+                meta.actors[role].group = node.uuid;
+                changed = true;
+            }
+        }
+        if (!actors.has(role))
+            actors.set(role, node);
+    }
+    if (changed && meta)
+        writeMeta(meta);
+    return actors;
+}
+function isUnder(node, group) {
+    for (let at = node; at; at = at.parent) {
+        if (at === group)
+            return true;
+    }
+    return false;
+}
+/**
+ * Adds an actor: {@code model}'s bones under a new group {@code @role}, and the actor's data
+ * <p>
+ * The textures the format carries no pixels for are the usual magenta and black placeholders; the preview is for posing, not for looking nice
+ *
+ * @throws Error if the role is taken or the model's own skeleton id is not {@code skeleton}
+ */
+function addActor(role, skeleton, model, modelName, extra = {}, images) {
+    var _a, _b;
+    if (!/^[a-z0-9_./-]+$/.test(role))
+        throw new Error(`"${role}" is not a role name (lower case letters, digits, _ . / -)`);
+    if (actorGroups().has(role))
+        throw new Error(`there already is an actor called "${role}"`);
+    checkSkeleton(model, skeleton, modelName);
+    const group = new Group({ name: ACTOR_PREFIX + role, origin: [0, 0, 0] });
+    group.init().addTo();
+    const loaded = loadModelInto(group, model, images);
+    const meta = metaOrNew(String(Project.name || 'scene'), '');
+    meta.actors[role] = Object.assign({ skeleton, model: modelName, pivots: loaded.pivots, textures: loaded.textures, group: group.uuid }, extra);
+    meta.namespace = meta.namespace || skeleton.slice(0, skeleton.indexOf(':'));
+    meta.scene = meta.scene === 'scene' || meta.scene === '' ? sceneNameOf(String(Project.name || 'scene')) : meta.scene;
+    writeMeta(meta);
+    (_b = (_a = Canvas).updateAll) === null || _b === void 0 ? void 0 : _b.call(_a);
+    return group;
+}
+function checkSkeleton(model, skeleton, modelName) {
+    var _a;
+    const section = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.SKELETON_SECTION);
+    const modelId = section ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.decodeSkeletonId)(section) : null;
+    if (modelId !== null && modelId !== skeleton)
+        throw new Error(`${modelName} is on the skeleton ${modelId}, not ${skeleton}; a model can only play an actor of its own skeleton`);
+}
+/**
+ * Loads a model's bones under an actor group, and says which pivots and textures it brought. The geometry is not locked: a locked element cannot be selected, and a bone
+ * of a character is picked by clicking its geometry in the viewport, as in any animation (there is no edit mode in a scene to change the geometry in)
+ */
+function loadModelInto(group, model, images) {
+    const before = new Set(Texture.all.map(texture => texture.uuid));
+    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_2__.buildProjectFromModel)(model, group, images);
+    const pivots = {};
+    for (const child of group.children) {
+        if (child instanceof Group)
+            pivots[child.name] = [child.origin[0], child.origin[1], child.origin[2]];
+    }
+    return { pivots, textures: Texture.all.map(texture => texture.uuid).filter(uuid => !before.has(uuid)) };
+}
+/**
+ * Gives an actor another preview model of the same skeleton, keeping every keyframe: the tracks are read by bone name, the old bones and textures are taken out, the
+ * new model is loaded, and the tracks are put back on the new bones. Keys for a bone the new model does not have are dropped and counted
+ *
+ * @returns how many channels had no bone to go to
+ */
+function swapActorModel(role, model, modelName, images) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const group = actorGroups().get(role);
+    const meta = readMeta();
+    const data = meta === null || meta === void 0 ? void 0 : meta.actors[role];
+    if (!group || !meta || !data)
+        throw new Error(`there is no actor called "${role}"`);
+    checkSkeleton(model, data.skeleton, modelName);
+    const animations = (_a = Project.animations) !== null && _a !== void 0 ? _a : [];
+    const kept = animations.map(animation => ({ animation, clip: (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildClip)(animation, new _binary_writer__WEBPACK_IMPORTED_MODULE_4__.StringTable(), node => isUnder(node, group)) }));
+    // out with the old bones, their animators, their textures
+    for (const { animation } of kept) {
+        for (const uuid of Object.keys((_b = animation.animators) !== null && _b !== void 0 ? _b : {})) {
+            const node = (_c = OutlinerNode.uuids) === null || _c === void 0 ? void 0 : _c[uuid];
+            if (node && isUnder(node, group))
+                delete animation.animators[uuid];
+        }
+    }
+    for (const child of [...group.children])
+        child.remove(true);
+    for (const uuid of (_d = data.textures) !== null && _d !== void 0 ? _d : []) {
+        const old = Texture.all.find(texture => texture.uuid === uuid);
+        (_e = old === null || old === void 0 ? void 0 : old.remove) === null || _e === void 0 ? void 0 : _e.call(old, true);
+    }
+    const loaded = loadModelInto(group, model, images);
+    data.model = modelName;
+    data.pivots = loaded.pivots;
+    data.textures = loaded.textures;
+    writeMeta(meta);
+    let dropped = 0;
+    for (const { animation, clip } of kept) {
+        const bones = new Set();
+        for (const child of group.children)
+            collectNames(child, bones);
+        dropped += clip.channels.filter(channel => !bones.has(channel.target)).length;
+        (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.addChannelsToAnimation)(animation, Object.assign(Object.assign({}, clip), { events: [] }), group);
+    }
+    (_g = (_f = Canvas).updateAll) === null || _g === void 0 ? void 0 : _g.call(_f);
+    return dropped;
+}
+function collectNames(node, into) {
+    var _a;
+    into.add(node.name);
+    for (const child of (_a = node.children) !== null && _a !== void 0 ? _a : [])
+        collectNames(child, into);
+}
+/** Shows or hides an actor in the viewport (its keyframes are kept and exported either way) */
+function setActorVisible(role, visible) {
+    var _a, _b, _c;
+    const group = actorGroups().get(role);
+    if (!group)
+        return;
+    group.visibility = visible;
+    (_a = group.updateVisibility) === null || _a === void 0 ? void 0 : _a.call(group);
+    (_c = (_b = Canvas).updateVisibility) === null || _c === void 0 ? void 0 : _c.call(_b);
+}
+function actorRows() {
+    const meta = readMeta();
+    return [...actorGroups()].map(([role, group]) => {
+        var _a, _b, _c, _d, _e, _f;
+        return ({
+            role,
+            label: (0,_prettyName__WEBPACK_IMPORTED_MODULE_5__.prettyName)(String(group.name)) || role,
+            skeleton: (_b = (_a = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _a === void 0 ? void 0 : _a.skeleton) !== null && _b !== void 0 ? _b : '',
+            model: (_d = (_c = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _c === void 0 ? void 0 : _c.model) !== null && _d !== void 0 ? _d : '',
+            visible: group.visibility !== false,
+            lead: ((_e = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _e === void 0 ? void 0 : _e.lead) === true,
+            required: ((_f = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _f === void 0 ? void 0 : _f.required) !== false,
+        });
+    });
+}
+function removeActor(role) {
+    var _a, _b, _c, _d, _e;
+    const group = actorGroups().get(role);
+    const meta = readMeta();
+    if (group)
+        group.remove(true);
+    for (const uuid of (_b = (_a = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _a === void 0 ? void 0 : _a.textures) !== null && _b !== void 0 ? _b : [])
+        (_d = (_c = Texture.all.find(texture => texture.uuid === uuid)) === null || _c === void 0 ? void 0 : _c.remove) === null || _d === void 0 ? void 0 : _d.call(_c, true);
+    if (meta) {
+        delete meta.actors[role];
+        for (const animation of Object.values(meta.animations))
+            (_e = animation.shifts) === null || _e === void 0 ? true : delete _e[role];
+        writeMeta(meta);
+    }
+}
+/** A scene name from a project name: lower case, with anything else turned into an underscore */
+function sceneNameOf(name) {
+    return name.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'scene';
+}
+/**
+ * Where an actor's bones stand on the stage, from its {@code @role} group. The group is turned about its own pivot {@code O}, and moving it with the gizmo moves its
+ * children's pivots by {@code d} (the bones' pivots now against the ones the model was loaded with), so a point {@code x} of the model ends up at
+ * {@code O + Ry(x + d - O)}: a turn about the origin, then the move {@code O + Ry(d - O)}
+ */
+function offsetOf(group, shift = [0, 0, 0]) {
+    var _a, _b, _c, _d, _e, _f;
+    const origin = [group.origin[0], group.origin[1], group.origin[2]];
+    const yaw = Number((_b = (_a = group.rotation) === null || _a === void 0 ? void 0 : _a[1]) !== null && _b !== void 0 ? _b : 0);
+    const radians = yaw * Math.PI / 180;
+    const turn = (x, z) => [x * Math.cos(radians) + z * Math.sin(radians), -x * Math.sin(radians) + z * Math.cos(radians)];
+    const [tx, tz] = turn(shift[0] - origin[0], shift[2] - origin[2]);
+    return {
+        position: [origin[0] + tx, shift[1], origin[2] + tz],
+        yaw,
+        tilted: Math.abs(Number((_d = (_c = group.rotation) === null || _c === void 0 ? void 0 : _c[0]) !== null && _d !== void 0 ? _d : 0)) > 1e-6 || Math.abs(Number((_f = (_e = group.rotation) === null || _e === void 0 ? void 0 : _e[2]) !== null && _f !== void 0 ? _f : 0)) > 1e-6,
+    };
+}
+function readStage() {
+    var _a, _b, _c;
+    const meta = readMeta();
+    const problems = [];
+    if (!meta)
+        return { stage: null, problems: [{ severity: 'error', message: 'this project is not a scene yet: add a character first' }] };
+    const groups = actorGroups();
+    const actors = [];
+    for (const [role, group] of groups) {
+        const data = meta.actors[role];
+        if (!data) {
+            problems.push({ severity: 'error', message: `the group @${role} is not an actor (it has no workspace data); remove it or add the actor again` });
+            continue;
+        }
+        const loaded = group.children.filter(child => child instanceof Group);
+        // the game's pivots, which the clips are made for; an actor from before they were kept uses the bones' pivots as they are
+        const roots = loaded.map(child => { var _a, _b; return ({ bone: child.name, pivot: (_b = (_a = data.pivots) === null || _a === void 0 ? void 0 : _a[child.name]) !== null && _b !== void 0 ? _b : [child.origin[0], child.origin[1], child.origin[2]] }); });
+        const first = loaded[0];
+        const was = first ? (_a = data.pivots) === null || _a === void 0 ? void 0 : _a[first.name] : undefined;
+        const shift = first && was ? [first.origin[0] - was[0], first.origin[1] - was[1], first.origin[2] - was[2]] : [0, 0, 0];
+        const offset = offsetOf(group, shift);
+        for (const child of loaded) {
+            const had = (_b = data.pivots) === null || _b === void 0 ? void 0 : _b[child.name];
+            if (had && (Math.abs(child.origin[0] - had[0] - shift[0]) > 1e-4 || Math.abs(child.origin[1] - had[1] - shift[1]) > 1e-4 || Math.abs(child.origin[2] - had[2] - shift[2]) > 1e-4))
+                problems.push({ severity: 'warning', message: `the bones of @${role} were not all moved by the same amount; the stage offset follows ${first.name}` });
+        }
+        if (offset.tilted)
+            problems.push({ severity: 'error', message: `@${role} is turned about x or z; a stage turn is about the vertical axis only` });
+        if (roots.length === 0)
+            problems.push({ severity: 'error', message: `@${role} has no bones` });
+        actors.push(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({ role, skeleton: data.skeleton }, (data.model ? { model: data.model } : {})), { roots, offset: { position: offset.position, yaw: offset.yaw } }), (data.compatible && data.compatible.length > 0 ? { compatible: data.compatible } : {})), (data.required === false ? { required: false } : {})), (data.camera ? { camera: data.camera } : {})), (data.lead ? { lead: true } : {})));
+    }
+    for (const role of Object.keys(meta.actors)) {
+        if (!groups.has(role))
+            problems.push({ severity: 'warning', message: `the actor ${role} has data but no @${role} group; the data is ignored` });
+    }
+    const animations = ((_c = Project.animations) !== null && _c !== void 0 ? _c : []).map(animation => {
+        var _a, _b, _c;
+        // what a clip is comes from the kind of scene when it has one (its name says), and from what was typed for it when not
+        const known = meta.template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.identify)(meta.template, meta.scene, animation.name) : null;
+        const tags = Object.assign(Object.assign({}, (known ? { phase: known.phase, variant: known.variant, side: known.side } : {})), ((_a = meta.animations[animation.name]) !== null && _a !== void 0 ? _a : {}));
+        const tracks = {};
+        const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_4__.StringTable();
+        let first = true;
+        for (const [role, group] of groups) {
+            const clip = (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildClip)(animation, strings, node => isUnder(node, group));
+            // the effects of the animation (sounds, particles, instructions) are one list in Blockbench: they are given to the first actor
+            const events = first ? (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildEvents)((_b = animation.animators) === null || _b === void 0 ? void 0 : _b.effects, strings) : [];
+            first = false;
+            tracks[role] = Object.assign({ channels: clip.channels, events }, (((_c = tags.shifts) === null || _c === void 0 ? void 0 : _c[role]) ? { shift: tags.shifts[role] } : {}));
+        }
+        return Object.assign(Object.assign(Object.assign(Object.assign({ name: animation.name, duration: animation.length || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeFromLive)(animation.loop) }, (tags.phase ? { phase: tags.phase } : {})), (tags.variant ? { variant: tags.variant } : {})), (tags.side ? { side: tags.side } : {})), { tracks });
+    });
+    const stage = Object.assign(Object.assign({}, (0,_stageFormat__WEBPACK_IMPORTED_MODULE_8__.newStage)(meta.scene, meta.namespace)), { actors, animations });
+    if (stage.scene === '')
+        problems.push({ severity: 'error', message: 'the scene has no name' });
+    if (stage.namespace === '')
+        problems.push({ severity: 'error', message: 'the scene has no namespace' });
+    if (meta.template)
+        problems.push(...(0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.checkAgainstTemplate)(meta.template, stage));
+    return { stage, problems };
+}
+/** The files of the workspace as exported, with every problem found reading the project and exporting it */
+function exportWorkspaceFiles(options = {}) {
+    const read = readStage();
+    if (!read.stage || read.problems.some(problem => problem.severity === 'error'))
+        return { files: [], problems: read.problems };
+    const exported = (0,_stageExport__WEBPACK_IMPORTED_MODULE_9__.exportStage)(read.stage, options);
+    return { files: exported.files, problems: [...read.problems, ...exported.problems] };
+}
+/** A light reading of the scene for the panel: no keys are read, so it can be asked for often */
+function sceneOverview() {
+    var _a, _b, _c, _d;
+    const meta = readMeta();
+    if (!meta)
+        return null;
+    const rows = actorRows();
+    const animations = ((_a = Project.animations) !== null && _a !== void 0 ? _a : []).map(animation => ({ name: String(animation.name), duration: Number(animation.length) || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeFromLive)(animation.loop) }));
+    const template = (_b = meta.template) !== null && _b !== void 0 ? _b : null;
+    const slots = ((_c = template === null || template === void 0 ? void 0 : template.roles) !== null && _c !== void 0 ? _c : []).map(role => {
+        var _a;
+        return ({
+            id: role.id, name: role.name, description: role.description, required: role.required, lead: role.lead, skeleton: role.skeleton, presetGroup: role.presetGroup,
+            actor: (_a = rows.find(row => row.role === role.id)) !== null && _a !== void 0 ? _a : null,
+        });
+    });
+    const phases = template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.phaseStatus)(template, meta.scene, animations).map((status) => ({
+        id: status.phase.id, name: status.phase.name, description: status.phase.description, required: status.phase.required, loop: status.phase.loop,
+        sides: status.phase.sides, maxVariants: status.phase.variants.max, clips: status.clips, missing: status.missing,
+    })) : [];
+    return {
+        scene: meta.scene,
+        namespace: meta.namespace,
+        templateName: (_d = template === null || template === void 0 ? void 0 : template.name) !== null && _d !== void 0 ? _d : '',
+        free: !template || template.phases.length === 0,
+        slots,
+        others: rows.filter(row => !slots.some(slot => slot.id === row.role)),
+        phases,
+        clips: animations.map(animation => animation.name),
+    };
+}
+/** The first variant of a phase, for a side, whose clip is not taken yet */
+function nextVariant(template, scene, phase, side, taken) {
+    let variant = 1;
+    while (taken.has((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.clipName)(template, scene, phase.id, variant, side)))
+        variant++;
+    return variant;
+}
+/**
+ * Makes the clip a phase of the template asks for, named as the template names it and set as it says (loop mode, a length in its range), and selects it
+ *
+ * @returns its name, or null if the phase's variants are all made
+ */
+function addClipForPhase(phaseId, side = '') {
+    var _a;
+    const meta = readMeta();
+    const template = meta === null || meta === void 0 ? void 0 : meta.template;
+    const phase = template === null || template === void 0 ? void 0 : template.phases.find(each => each.id === phaseId);
+    if (!meta || !template || !phase)
+        return null;
+    const taken = new Set(((_a = Project.animations) !== null && _a !== void 0 ? _a : []).map(animation => String(animation.name)));
+    const variant = nextVariant(template, meta.scene, phase, side, taken);
+    if (variant > phase.variants.max)
+        return null;
+    const name = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.clipName)(template, meta.scene, phase.id, variant, side);
+    const length = phase.seconds.min > 0 ? phase.seconds.min : phase.seconds.max > 0 ? Math.min(2, phase.seconds.max) : 2;
+    const animation = new Animation({ name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeToLive)((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.loopOf)(phase.loop)), length }).add();
+    animation.select();
+    return name;
+}
+/** A clip of a scene with no kind, named as the person says */
+function addFreeClip(name) {
+    const animation = new Animation({ name, loop: 'loop', length: 2 }).add();
+    animation.select();
+    return name;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/stageUi.ts":
+/*!*****************************!*\
+  !*** ./ts/stage/stageUi.ts ***!
+  \*****************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   addActorDialog: () => (/* binding */ addActorDialog),
+/* harmony export */   addCharacterDialog: () => (/* binding */ addCharacterDialog),
+/* harmony export */   addClipDialog: () => (/* binding */ addClipDialog),
+/* harmony export */   addPresetDialog: () => (/* binding */ addPresetDialog),
+/* harmony export */   animationTagsDialog: () => (/* binding */ animationTagsDialog),
+/* harmony export */   checkWorkspace: () => (/* binding */ checkWorkspace),
+/* harmony export */   createStageMenuItems: () => (/* binding */ createStageMenuItems),
+/* harmony export */   editActorDialog: () => (/* binding */ editActorDialog),
+/* harmony export */   exportFiles: () => (/* binding */ exportFiles),
+/* harmony export */   exportWorkspace: () => (/* binding */ exportWorkspace),
+/* harmony export */   importScene: () => (/* binding */ importScene),
+/* harmony export */   loadStageUi: () => (/* binding */ loadStageUi),
+/* harmony export */   presetFoldersDialog: () => (/* binding */ presetFoldersDialog),
+/* harmony export */   startPracticeScene: () => (/* binding */ startPracticeScene),
+/* harmony export */   swapModelDialog: () => (/* binding */ swapModelDialog),
+/* harmony export */   toggleVariablePlaceholders: () => (/* binding */ toggleVariablePlaceholders),
+/* harmony export */   unloadStageUi: () => (/* binding */ unloadStageUi),
+/* harmony export */   workspaceSettingsDialog: () => (/* binding */ workspaceSettingsDialog)
+/* harmony export */ });
+/* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../binary/animation */ "./ts/binary/animation.ts");
+/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
+/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
+/* harmony import */ var _binary_model__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../binary/model */ "./ts/binary/model.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../utils */ "./ts/utils.ts");
+/* harmony import */ var _stageProject__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./stageProject */ "./ts/stage/stageProject.ts");
+/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
+/* harmony import */ var _templateRegistry__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./templateRegistry */ "./ts/stage/templateRegistry.ts");
+/* harmony import */ var _textureMatch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./textureMatch */ "./ts/stage/textureMatch.ts");
+/* harmony import */ var _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./workspaceFormat */ "./ts/stage/workspaceFormat.ts");
+/* harmony import */ var _scenePanel__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./scenePanel */ "./ts/stage/scenePanel.ts");
+/* harmony import */ var _tour_tourManager__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../tour/tourManager */ "./ts/tour/tourManager.ts");
+/* harmony import */ var _timelineGrouping__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./timelineGrouping */ "./ts/stage/timelineGrouping.ts");
+/* harmony import */ var _actorPresets__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./actorPresets */ "./ts/stage/actorPresets.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function problemsText(problems) {
+    return problems.map(problem => `${problem.severity === 'error' ? 'Error' : 'Warning'}: ${problem.message}`).join('\n');
+}
+function showProblems(title, problems) {
+    Blockbench.showMessageBox({
+        title,
+        message: problems.length === 0 ? 'Nothing is wrong.' : problemsText(problems),
+        buttons: ['OK'],
+    });
+}
+/** The "no side" choice of a phase whose sides are optional (a select has no empty option) */
+const NO_SIDE = '__none';
+function say(title, message) {
+    Blockbench.showMessageBox({ title, message, buttons: ['OK'] });
+}
+/** Asks for a {@code .strutmodel} and calls {@code then} with it decoded */
+function pickModel(then) {
+    Blockbench.import({
+        resource_id: 'strut_model',
+        type: 'Strut Binary Model',
+        extensions: [_binary_model__WEBPACK_IMPORTED_MODULE_0__.MODEL_EXTENSION],
+        readtype: 'binary',
+    }, (files) => {
+        var _a;
+        const file = files[0];
+        if (!file)
+            return;
+        try {
+            then((0,_binary_model__WEBPACK_IMPORTED_MODULE_0__.decodeModel)(new Uint8Array(file.content), file.name || 'model.strutmodel'), String((_a = file.name) !== null && _a !== void 0 ? _a : 'model'));
+        }
+        catch (error) {
+            say('Could not read the model', error.message);
+        }
+    });
+}
+/** Asks whether to choose the model's textures now, then for the image files; calls {@code then} with what was chosen (none if skipped) */
+function pickTextures(modelName, textureNames, then) {
+    if (textureNames.length === 0) {
+        then([]);
+        return;
+    }
+    Blockbench.showMessageBox({
+        title: 'Textures',
+        message: `${modelName} uses ${textureNames.length === 1 ? 'the texture' : 'the textures'} ${textureNames.map(name => `"${name}"`).join(', ')}. Choose the image files now? They are matched by name, and kept in the workspace.`,
+        buttons: ['Choose images...', 'Skip (placeholders)'],
+        confirm: 0,
+        cancel: 1,
+    }, (button) => {
+        if (button !== 0) {
+            then([]);
+            return;
+        }
+        Blockbench.import({
+            resource_id: 'strut_texture',
+            type: 'PNG Image',
+            extensions: ['png'],
+            readtype: 'image',
+            multiple: true,
+        }, (files) => void Promise.all(files.map(async (file) => { var _a, _b; return ({ name: String((_a = file.name) !== null && _a !== void 0 ? _a : ''), content: await (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.imageDataUrl)(String((_b = file.content) !== null && _b !== void 0 ? _b : '')) }); })).then(then));
+    });
+}
+function textureReport(model, files) {
+    const match = (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.matchTextures)(model.textures.map(texture => texture.name), files);
+    const notes = [];
+    if (match.missing.length > 0)
+        notes.push(`No image for ${match.missing.map(name => `"${name}"`).join(', ')}: it is drawn as a placeholder.`);
+    if (match.unused.length > 0)
+        notes.push(`Not used: ${match.unused.join(', ')}.`);
+    return { images: match.images, note: notes.join(' ') };
+}
+function list(text) {
+    return text.split(',').map(part => part.trim()).filter(part => part !== '');
+}
+// ===============================================================
+// Actors
+// ===============================================================
+/** What a role of the scene's template says about whoever fills it, for the actor's own data */
+function slotExtra(slot) {
+    var _a, _b;
+    const role = slot ? (_b = (_a = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)()) === null || _a === void 0 ? void 0 : _a.template) === null || _b === void 0 ? void 0 : _b.roles.find(each => each.id === slot.id) : undefined;
+    return role ? Object.assign(Object.assign(Object.assign(Object.assign({}, (role.compatible.length > 0 ? { compatible: [...role.compatible] } : {})), (!role.required ? { required: false } : {})), (role.lead ? { lead: true } : {})), (role.camera !== '' ? { camera: role.camera } : {})) : {};
+}
+/** Add Character from files: a model and its textures; for a role of the scene (a slot) it is the one the scene asks for */
+function addActorDialog(slot = null) {
+    pickModel((model, name) => pickTextures(name, model.textures.map(texture => texture.name), files => addActorDetails(model, name, files, slot)));
+}
+function addActorDetails(model, name, files, slot = null) {
+    var _a;
+    const report = textureReport(model, files);
+    const section = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get('strut:skeleton');
+    const own = section ? new TextDecoder().decode(section.subarray(2)) : '';
+    new Dialog({
+        id: 'strut_add_actor',
+        title: slot ? `Add ${slot.name} (${name})` : `Add Character (${name})`,
+        form: Object.assign(Object.assign(Object.assign(Object.assign({}, (report.note ? { textures: { label: 'Textures', type: 'info', text: report.note } } : {})), (slot ? {} : { role: { label: 'Role', type: 'text', value: '', placeholder: 'host', description: 'The scene role this character is exported as' } })), { skeleton: { label: 'Skeleton ID', type: 'text', value: slot && slot.skeleton !== '' ? slot.skeleton : own, placeholder: 'my_modid:creature', description: 'The skeleton this character is animated for; the model must be on it' } }), (slot ? {} : {
+            compatible: { label: 'Also fits', type: 'text', value: '', description: 'Other skeleton IDs that may fill the role, separated by commas' },
+            required: { label: 'Required', type: 'checkbox', value: true, description: 'The scene cannot start without this role' },
+            lead: { label: 'Lead role', type: 'checkbox', value: false },
+            camera: { label: 'Camera bone', type: 'text', value: '', description: 'The bone a player in this role looks out of' },
+        })),
+        onConfirm(form) {
+            var _a, _b;
+            try {
+                if (!(0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.isValidSkeletonId)(form.skeleton))
+                    throw new Error(`"${form.skeleton}" is not a skeleton ID (a namespace, a colon and a path, such as my_modid:creature)`);
+                const compatible = list(String((_a = form.compatible) !== null && _a !== void 0 ? _a : ''));
+                const extra = slot ? slotExtra(slot) : Object.assign(Object.assign(Object.assign(Object.assign({}, (compatible.length > 0 ? { compatible } : {})), (form.required === false ? { required: false } : {})), (form.lead ? { lead: true } : {})), (String((_b = form.camera) !== null && _b !== void 0 ? _b : '').trim() !== '' ? { camera: String(form.camera).trim() } : {}));
+                (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addActor)(slot ? slot.id : String(form.role).trim(), String(form.skeleton).trim(), model, name, extra, report.images);
+            }
+            catch (error) {
+                say('Could not add the character', error.message);
+                return false;
+            }
+        },
+    }).show();
+}
+// ===============================================================
+// Actor presets
+// ===============================================================
+function storage() {
+    var _a;
+    try {
+        return (_a = globalThis.localStorage) !== null && _a !== void 0 ? _a : null;
+    }
+    catch (_b) {
+        return null;
+    }
+}
+/** Add Character from a preset: one from the registered preset folders, loaded with its texture and its skeleton ID. For a role of the scene (a slot) only those that can fill it are offered */
+function addPresetDialog(slot = null) {
+    const folders = (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFolders)(storage());
+    if (folders.length === 0) {
+        say('Character presets', 'No preset folder is registered yet. A preset folder holds ready-made characters (a model, its texture, its role and skeleton ID). A tool that makes them registers its folder by itself; you can also add one by hand.');
+        presetFoldersDialog();
+        return;
+    }
+    void (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.loadPresets)(folders).then(({ presets, problems }) => {
+        var _a;
+        if (presets.length === 0) {
+            say('Character presets', `There is no usable preset in the registered folders.${problems.length > 0 ? `\n\n${problems.join('\n')}` : ''}`);
+            return;
+        }
+        const taken = new Set((0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.actorGroups)().keys());
+        const template = (_a = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)()) === null || _a === void 0 ? void 0 : _a.template;
+        const wanted = slot ? template === null || template === void 0 ? void 0 : template.roles.find(each => each.id === slot.id) : undefined;
+        // those that fit the role: its skeleton or one it also takes, else the heading the role asks for, else all of them
+        const fitting = wanted ? presets.filter(preset => wanted.skeleton === '' ? wanted.presetGroup === '' || preset.group === wanted.presetGroup : preset.skeleton === wanted.skeleton || wanted.compatible.includes(preset.skeleton)) : presets;
+        const offered = fitting.length > 0 ? fitting : presets;
+        new Dialog({
+            id: 'strut_add_preset',
+            title: slot ? `Add ${slot.name} from a preset` : 'Add Character from a preset',
+            form: Object.assign(Object.assign(Object.assign(Object.assign({}, (problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: problems.join(' ') } } : {})), (fitting.length === 0 && wanted ? { none: { label: 'Note', type: 'info', text: `No preset is on the skeleton ${wanted.skeleton || 'this role asks for'}, so all are listed.` } } : {})), { preset: { label: 'Character', type: 'select', options: Object.fromEntries(offered.map((preset, index) => [String(index), `${preset.group}: ${preset.name}`])), value: '0' } }), (slot ? {} : { role: { label: 'Role', type: 'text', value: '', placeholder: 'the preset\'s own', description: 'The scene role this character is exported as; left empty it is the preset\'s role' } })),
+            onConfirm(form) {
+                var _a;
+                const preset = offered[Number(form.preset)];
+                if (!preset)
+                    return false;
+                const named = String((_a = form.role) !== null && _a !== void 0 ? _a : '').trim();
+                const role = slot ? slot.id : named !== '' ? named : (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.freeRole)(preset.role, taken);
+                void addPresetActor(preset, role, slotExtra(slot));
+            },
+        }).show();
+    });
+}
+/** Loads the preset's model and textures and adds it as an actor */
+async function addPresetActor(preset, role, extra = {}) {
+    try {
+        const file = await (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFile)(preset.model, 'binary');
+        if (!file || !(file.content instanceof ArrayBuffer))
+            throw new Error(`the model ${preset.model} could not be read`);
+        const model = (0,_binary_model__WEBPACK_IMPORTED_MODULE_0__.decodeModel)(new Uint8Array(file.content), file.name || `${preset.id}.strutmodel`);
+        const images = [];
+        for (const path of preset.textures) {
+            const image = await (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFile)(path, 'image');
+            if (image && typeof image.content === 'string')
+                images.push({ name: path, content: await (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.imageDataUrl)(image.content) });
+        }
+        const report = textureReport(model, images);
+        (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addActor)(role, preset.skeleton, model, preset.name, Object.assign(Object.assign(Object.assign({}, (preset.compatible.length > 0 ? { compatible: [...preset.compatible] } : {})), (preset.camera !== '' ? { camera: preset.camera } : {})), extra), report.images);
+        if (report.note !== '')
+            say('Character added', report.note);
+    }
+    catch (error) {
+        say('Could not add the character', error.message);
+    }
+}
+/**
+ * Adds the character for a role of the scene: a preset when there are presets, else a file. One question: where does the character come from
+ */
+function addCharacterDialog(slotId) {
+    var _a, _b;
+    const slot = (_b = (_a = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.sceneOverview)()) === null || _a === void 0 ? void 0 : _a.slots.find(each => each.id === slotId)) !== null && _b !== void 0 ? _b : null;
+    if (!slot)
+        return;
+    const hasPresets = (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFolders)(storage()).length > 0;
+    if (!hasPresets) {
+        addActorDialog(slot);
+        return;
+    }
+    Blockbench.showMessageBox({
+        title: `Add ${slot.name}`,
+        message: `${slot.description !== '' ? `${slot.description}\n\n` : ''}Where does the character come from?${slot.skeleton !== '' ? `\nIt must be on the skeleton ${slot.skeleton}.` : ''}`,
+        buttons: ['A preset', 'A model file...', 'Cancel'],
+        confirm: 0,
+        cancel: 2,
+    }, (button) => {
+        if (button === 0)
+            addPresetDialog(slot);
+        else if (button === 1)
+            addActorDialog(slot);
+    });
+}
+/** The folders the presets are looked for in: add one, or forget them all */
+function presetFoldersDialog() {
+    const folders = (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFolders)(storage());
+    Blockbench.showMessageBox({
+        title: 'Character preset folders',
+        message: folders.length === 0 ? 'No folders are registered.' : `Registered folders:\n${folders.join('\n')}`,
+        buttons: ['Add a folder...', ...(folders.length > 0 ? ['Forget them all'] : []), 'Close'],
+        confirm: 0,
+        cancel: folders.length > 0 ? 2 : 1,
+    }, (button) => {
+        if (button === 0) {
+            if (!Blockbench.isApp || typeof Blockbench.pickDirectory !== 'function') {
+                say('Character preset folders', 'Folders can only be chosen in the desktop app.');
+                return;
+            }
+            const directory = Blockbench.pickDirectory({ title: 'A folder with a presets.json', resource_id: 'strut_actor_presets' });
+            if (directory)
+                (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.writeFolders)(storage(), [...folders, String(directory)]);
+        }
+        else if (button === 1 && folders.length > 0) {
+            (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.writeFolders)(storage(), []);
+        }
+    });
+}
+/** Swap Model: another model of the same skeleton for the actor; every keyframe stays */
+function swapModelDialog(role) {
+    pickModel((model, name) => pickTextures(name, model.textures.map(texture => texture.name), files => {
+        const report = textureReport(model, files);
+        try {
+            const dropped = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.swapActorModel)(role, model, name, report.images);
+            const notes = [report.note, dropped > 0 ? `${dropped} tracks were for bones the new model does not have, and were dropped.` : ''].filter(note => note !== '');
+            if (notes.length > 0)
+                say('Model swapped', notes.join('\n'));
+        }
+        catch (error) {
+            say('Could not swap the model', error.message);
+        }
+    }));
+}
+/** Edit Actor: who the actor is for the scene (which role it is is the name of its group); with no role, asks which actor */
+function editActorDialog(role) {
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)();
+    const roles = [...(0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.actorGroups)().keys()];
+    if (role !== undefined && (meta === null || meta === void 0 ? void 0 : meta.actors[role])) {
+        editActorDetails(meta, role);
+        return;
+    }
+    if (!meta || roles.length === 0) {
+        say('Edit Character', 'The scene has no characters yet.');
+        return;
+    }
+    new Dialog({
+        id: 'strut_edit_actor',
+        title: 'Edit Character',
+        form: {
+            role: { label: 'Character', type: 'select', options: Object.fromEntries(roles.map(each => [each, each])), value: roles[0] },
+        },
+        onConfirm(pick) {
+            setTimeout(() => editActorDetails(meta, String(pick.role)), 0);
+        },
+    }).show();
+}
+function editActorDetails(meta, role) {
+    var _a, _b;
+    const actor = meta.actors[role];
+    if (!actor)
+        return;
+    new Dialog({
+        id: 'strut_edit_actor_details',
+        title: `Character ${role}`,
+        form: {
+            skeleton: { label: 'Skeleton ID', type: 'text', value: actor.skeleton },
+            compatible: { label: 'Also fits', type: 'text', value: ((_a = actor.compatible) !== null && _a !== void 0 ? _a : []).join(', ') },
+            required: { label: 'Required', type: 'checkbox', value: actor.required !== false },
+            lead: { label: 'Lead role', type: 'checkbox', value: actor.lead === true },
+            camera: { label: 'Camera bone', type: 'text', value: (_b = actor.camera) !== null && _b !== void 0 ? _b : '' },
+            remove: { label: 'Remove this character', type: 'checkbox', value: false, description: 'Takes the character, its model, its textures and its keyframes out of the scene' },
+        },
+        onConfirm(form) {
+            if (form.remove) {
+                (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.removeActor)(role);
+                return;
+            }
+            if (!(0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.isValidSkeletonId)(form.skeleton)) {
+                say('Not saved', `"${form.skeleton}" is not a skeleton ID`);
+                return false;
+            }
+            actor.skeleton = String(form.skeleton).trim();
+            actor.compatible = list(String(form.compatible));
+            actor.required = form.required !== false;
+            actor.lead = form.lead === true;
+            actor.camera = String(form.camera).trim();
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
+        },
+    }).show();
+}
+// ===============================================================
+// The scene
+// ===============================================================
+/** Scene Settings: what kind of scene it is, its name and the namespace its files are written under; also what a new scene asks first */
+function workspaceSettingsDialog() {
+    void sceneSettings();
+}
+async function sceneSettings() {
+    var _a;
+    // the templates other tools keep in folders are read now, so a scene can be made of one the moment it is registered
+    await _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.refreshFolders(storage());
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(String(Project.name || 'scene'), '');
+    const entries = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.list();
+    const options = Object.fromEntries(entries.map(entry => [entry.template.id, `${entry.template.group}: ${entry.template.name}`]));
+    const current = meta.template && options[meta.template.id] ? meta.template.id : meta.template ? '' : 'strut:free';
+    // a scene made from a template that is no longer registered keeps the template it was made with
+    const withKept = meta.template && !options[meta.template.id] ? Object.assign(Object.assign({}, options), { [meta.template.id]: `${meta.template.group}: ${meta.template.name} (kept with the scene)` }) : options;
+    const notes = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.problems.join(' ') } } : {};
+    new Dialog({
+        id: 'strut_scene_settings',
+        title: meta.template || Object.keys(meta.actors).length > 0 ? 'Scene Settings' : 'New Strut Scene',
+        form: Object.assign(Object.assign({}, notes), { template: { label: 'Kind of scene', type: 'select', options: withKept, value: current || ((_a = meta.template) === null || _a === void 0 ? void 0 : _a.id) || 'strut:free', description: 'What roles it has and which clips it needs. The scene is checked against it, and the panel lists what is missing' }, scene: { label: 'Scene', type: 'text', value: meta.scene, placeholder: 'tango', description: 'The scene\'s name: it names the layout and the clip sets' }, namespace: { label: 'Namespace', type: 'text', value: meta.namespace, placeholder: 'my_modid', description: 'The namespace the scene layout is written under' } }),
+        onConfirm(form) {
+            var _a, _b;
+            const chosen = (_a = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.get(String(form.template))) !== null && _a !== void 0 ? _a : (((_b = meta.template) === null || _b === void 0 ? void 0 : _b.id) === form.template ? meta.template : undefined);
+            if (chosen)
+                meta.template = chosen;
+            meta.scene = String(form.scene).trim().toLowerCase().replace(/[^a-z0-9_/-]+/g, '_');
+            meta.namespace = String(form.namespace).trim().toLowerCase();
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
+            animateOnly();
+        },
+    }).show();
+}
+/** A free scene named practice, made without asking: what the tour of making a scene follows along in */
+async function startPracticeScene() {
+    _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.new();
+    await new Promise(resolve => setTimeout(resolve, 600));
+    const dialog = Dialog.open;
+    // the new scene's own questions are answered for the person
+    if ((dialog === null || dialog === void 0 ? void 0 : dialog.id) === 'strut_scene_settings') {
+        dialog.setFormValues({ template: 'strut:free', scene: 'practice', namespace: 'practice' });
+        await dialog.confirm();
+        await new Promise(resolve => setTimeout(resolve, 600));
+    }
+}
+/** Add a clip: for a phase of the scene's kind it is made as the kind names and sets it; a scene with no phases is asked for a name */
+function addClipDialog(phaseId) {
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)();
+    const template = meta === null || meta === void 0 ? void 0 : meta.template;
+    const phase = template === null || template === void 0 ? void 0 : template.phases.find(each => each.id === phaseId);
+    if (!meta)
+        return;
+    if (phase && phase.sides.length === 0) {
+        if ((0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addClipForPhase)(phase.id) === null)
+            say('Add a clip', `${phase.name} already has all its ${phase.variants.max} variants.`);
+        return;
+    }
+    if (phase) {
+        new Dialog({
+            id: 'strut_add_clip_side',
+            title: `Add a clip: ${phase.name}`,
+            form: {
+                side: {
+                    label: 'Side',
+                    type: 'select',
+                    options: Object.assign(Object.assign({}, (phase.sidesOptional ? { [NO_SIDE]: 'No side (one plain clip)' } : {})), Object.fromEntries(phase.sides.map(side => [side, side]))),
+                    value: phase.sidesOptional ? NO_SIDE : phase.sides[0],
+                    description: phase.sidesOptional
+                        ? `Only some scenes have sides: leave it at "no side" for one plain clip, or make the clips for ${phase.sidesRequired.join(' and ')}${phase.sides.length > phase.sidesRequired.length ? ` (and ${phase.sides.filter(side => !phase.sidesRequired.includes(side)).join(', ')} if the scene has them)` : ''}`
+                        : 'Each variant of this phase has one clip for each side',
+                },
+            },
+            onConfirm(form) {
+                const side = String(form.side) === NO_SIDE ? '' : String(form.side);
+                if ((0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addClipForPhase)(phase.id, side) === null)
+                    say('Add a clip', `${phase.name} already has all its ${phase.variants.max} variants${side !== '' ? ` for ${side}` : ''}.`);
+            },
+        }).show();
+        return;
+    }
+    new Dialog({
+        id: 'strut_add_free_clip',
+        title: 'Add a clip',
+        form: {
+            name: { label: 'Name', type: 'text', value: `animation.${meta.scene || 'scene'}.`, description: 'The clip\'s name; every character of the scene plays the clip of this name from its own file' },
+        },
+        onConfirm(form) {
+            var _a;
+            const name = String(form.name).trim();
+            if (name === '' || ((_a = Project.animations) !== null && _a !== void 0 ? _a : []).some(animation => animation.name === name)) {
+                say('Add a clip', name === '' ? 'A clip needs a name.' : `There already is a clip called ${name}.`);
+                return false;
+            }
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addFreeClip)(name);
+        },
+    }).show();
+}
+/** Animation Tags: what the selected animation is called in the layout (a mod's own words), and each actor's shift in time */
+function animationTagsDialog() {
+    var _a, _b, _c, _d, _e, _f;
+    const animation = Animation.selected;
+    const roles = [...(0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.actorGroups)().keys()];
+    if (!animation) {
+        say('Animation Tags', 'Select an animation first.');
+        return;
+    }
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(String(Project.name || 'scene'), '');
+    const tags = (_a = meta.animations[animation.name]) !== null && _a !== void 0 ? _a : {};
+    const form = {
+        phase: { label: 'Phase', type: 'text', value: (_b = tags.phase) !== null && _b !== void 0 ? _b : '', description: 'What part of the scene this clip is, in the mod\'s own words; written to the layout and never worked out from the name' },
+        variant: { label: 'Variant', type: 'number', value: (_c = tags.variant) !== null && _c !== void 0 ? _c : 0, min: 0, step: 1, description: 'Which of several clips of the phase this is, counting from 1; 0 for none' },
+        side: { label: 'Side', type: 'text', value: (_d = tags.side) !== null && _d !== void 0 ? _d : '' },
+    };
+    for (const role of roles)
+        form[`shift_${role}`] = { label: `${role} shift (s)`, type: 'number', value: (_f = (_e = tags.shifts) === null || _e === void 0 ? void 0 : _e[role]) !== null && _f !== void 0 ? _f : 0, step: 0.05, description: 'Seconds this actor\'s keys and events are moved later (or earlier) against the others on export' };
+    new Dialog({
+        id: 'strut_animation_tags',
+        title: `Animation Tags: ${animation.name}`,
+        form,
+        onConfirm(values) {
+            const shifts = {};
+            for (const role of roles) {
+                const shift = Number(values[`shift_${role}`]) || 0;
+                if (shift !== 0)
+                    shifts[role] = shift;
+            }
+            meta.animations[animation.name] = Object.assign(Object.assign(Object.assign(Object.assign({}, (String(values.phase).trim() ? { phase: String(values.phase).trim() } : {})), (Number(values.variant) > 0 ? { variant: Math.floor(Number(values.variant)) } : {})), (String(values.side).trim() ? { side: String(values.side).trim() } : {})), (Object.keys(shifts).length > 0 ? { shifts } : {}));
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
+        },
+    }).show();
+}
+function checkWorkspace() {
+    const { files, problems } = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.exportWorkspaceFiles)();
+    showProblems(files.length > 0 ? 'Scene Check' : 'Scene Check: it cannot be exported yet', problems);
+}
+/** Writes the exported files: into a folder when Blockbench has a file system (the app), else as one zip */
+function exportWorkspace() {
+    var _a, _b;
+    const { files, problems } = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.exportWorkspaceFiles)();
+    if (files.length === 0) {
+        showProblems('The scene cannot be exported yet', problems);
+        return;
+    }
+    const done = (where) => {
+        say('Scene exported', `${files.length} files written to ${where}.` + (problems.length > 0 ? `\n\n${problemsText(problems)}` : ''));
+    };
+    if (Blockbench.isApp && typeof Blockbench.pickDirectory === 'function') {
+        const directory = Blockbench.pickDirectory({ title: 'Export the scene into the pack folder', resource_id: 'strut_workspace' });
+        if (!directory)
+            return;
+        for (const file of files) {
+            const content = file.bytes !== undefined ? file.bytes.buffer.slice(file.bytes.byteOffset, file.bytes.byteOffset + file.bytes.byteLength) : file.text;
+            Blockbench.writeFile(`${directory}/${file.path}`, { content, savetype: file.bytes !== undefined ? 'buffer' : 'text', custom_writer: null }, undefined);
+        }
+        done(String(directory));
+        return;
+    }
+    // the web version has no folders: one zip, with the same paths inside
+    const zip = new globalThis.JSZip();
+    for (const file of files)
+        zip.file(file.path, (_b = (_a = file.bytes) !== null && _a !== void 0 ? _a : file.text) !== null && _b !== void 0 ? _b : '');
+    zip.generateAsync({ type: 'blob' }).then((blob) => {
+        var _a, _b;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `${(_b = (_a = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readStage)().stage) === null || _a === void 0 ? void 0 : _a.scene) !== null && _b !== void 0 ? _b : 'scene'}.zip`;
+        link.click();
+        done('a zip download');
+    });
+}
+// ===============================================================
+// Wiring
+// ===============================================================
+/** Sets the Strut Scenes project type up: its Scene panel, and the API other plugins add templates through */
+function loadStageUi() {
+    Blockbench.on('select_project', animateOnly);
+    Blockbench.on('load_project', animateOnly);
+    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_5__.installApi)();
+    globalThis.StrutScenes.importScene = importScene;
+    globalThis.StrutScenes.exportFiles = exportFiles;
+    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_7__.loadTimelineGrouping)();
+    void _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.refreshFolders(storage());
+    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_8__.createScenePanel)({
+        addCharacter: addCharacterDialog,
+        addOther: () => addPresetDialog(),
+        addFromFiles: () => addActorDialog(),
+        edit: editActorDialog,
+        swap: swapModelDialog,
+        addClip: addClipDialog,
+        settings: workspaceSettingsDialog,
+        tour: () => (0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_9__.startTour)('scenes'),
+        check: checkWorkspace,
+        export: exportWorkspace,
+    });
+}
+/**
+ * The Variable Placeholders panel is for Molang a scene does not use: it is not shown in a scene unless the person asks for it (Strut Scenes: Show or Hide Variable
+ * Placeholders, in the View menu). It is hidden by taking it out of the panels that are shown, so the person's own layout of it in other projects is left as it was
+ */
+let originalVariablesCondition = null;
+let variablesShown = false;
+function applyVariablesVisibility() {
+    var _a, _b, _c, _d;
+    const panel = (_a = globalThis.Panels) === null || _a === void 0 ? void 0 : _a.variable_placeholders;
+    if (!panel)
+        return;
+    if (originalVariablesCondition === null)
+        originalVariablesCondition = (_b = panel.condition) !== null && _b !== void 0 ? _b : true;
+    const original = originalVariablesCondition;
+    panel.condition = () => globalThis.Condition(original) && (!(0,_utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace)() || variablesShown);
+    (_d = (_c = globalThis).updateInterface) === null || _d === void 0 ? void 0 : _d.call(_c);
+}
+function restoreVariables() {
+    var _a, _b, _c;
+    const panel = (_a = globalThis.Panels) === null || _a === void 0 ? void 0 : _a.variable_placeholders;
+    if (panel && originalVariablesCondition !== null) {
+        panel.condition = originalVariablesCondition;
+        originalVariablesCondition = null;
+        (_c = (_b = globalThis).updateInterface) === null || _c === void 0 ? void 0 : _c.call(_b);
+    }
+}
+function toggleVariablePlaceholders() {
+    variablesShown = !variablesShown;
+    applyVariablesVisibility();
+}
+/** A texture that was saved as a path to its image (an earlier build did, on the desktop) is made a real image again, from the file if it is still there */
+async function repairTextures() {
+    var _a;
+    for (const texture of Texture.all) {
+        const source = String((_a = texture.source) !== null && _a !== void 0 ? _a : '');
+        if (source === '' || source.startsWith('data:'))
+            continue;
+        const data = await (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.imageDataUrl)(source);
+        if (data.startsWith('data:'))
+            texture.fromDataURL(data);
+    }
+}
+/** A scene is for animating only: it is opened in Animate mode (a scene has no Edit mode to start in) */
+function animateOnly() {
+    var _a;
+    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace)())
+        return;
+    (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.unlockGeometry)();
+    void repairTextures();
+    applyVariablesVisibility();
+    if (((_a = Mode.selected) === null || _a === void 0 ? void 0 : _a.id) !== 'animate')
+        Modes.options.animate.select();
+}
+function unloadStageUi() {
+    Blockbench.removeListener('select_project', animateOnly);
+    Blockbench.removeListener('load_project', animateOnly);
+    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_7__.unloadTimelineGrouping)();
+    restoreVariables();
+    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_8__.deleteScenePanel)();
+    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_5__.uninstallApi)();
+    _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.delete();
+}
+/** The actions, for the Tools menu */
+function createStageMenuItems() {
+    const item = (id, name, icon, description, click) => ({
+        action: new Action(id, { name, icon, description, category: 'edit', condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace, click }),
+        menuCategory: 'tools',
+    });
+    return [
+        item('strut_workspace_add_actor', 'Strut Scenes: Add Character from a File...', 'person_add', 'Add a model and its textures as a character of this scene: it is loaded for you, animated with the normal tools, and exported character by character', () => addActorDialog()),
+        item('strut_workspace_add_preset', 'Strut Scenes: Add Character from a Preset...', 'groups', 'Add a ready-made character (its model, texture, role and skeleton ID) from the registered preset folders', () => addPresetDialog()),
+        item('strut_workspace_preset_folders', 'Strut Scenes: Character Preset Folders...', 'folder_open', 'The folders ready-made characters are looked for in', presetFoldersDialog),
+        item('strut_workspace_edit_actor', 'Strut Scenes: Edit Character...', 'manage_accounts', 'Change who a character is for the scene, or remove it', () => editActorDialog()),
+        item('strut_workspace_add_clip', 'Strut Scenes: Add Clip...', 'movie', 'Add a clip to the scene, named and set as the kind of scene asks', () => addClipDialog()),
+        item('strut_workspace_settings', 'Strut Scenes: Scene Settings...', 'settings', 'The kind of scene, its name and the namespace its files are written under', workspaceSettingsDialog),
+        item('strut_workspace_animation_tags', 'Strut Scenes: Animation Tags...', 'label', 'The selected animation\'s phase, variant and side for the layout (filled in for you in a scene of a kind that names them), and each character\'s shift in time', animationTagsDialog),
+        {
+            action: new Action('strut_workspace_toggle_variables', {
+                name: 'Strut Scenes: Show or Hide Variable Placeholders',
+                icon: 'data_object',
+                description: 'The Variable Placeholders panel is hidden in a scene, which has no use for it; this shows it or hides it again',
+                category: 'view',
+                condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace,
+                click: toggleVariablePlaceholders,
+            }),
+            menuCategory: 'view',
+        },
+        item('strut_workspace_check', 'Strut Scenes: Check the Scene', 'fact_check', 'Check the scene for what would stop an export or make it wrong', checkWorkspace),
+        {
+            action: new Action('strut_workspace_export', {
+                name: 'Export Strut Scene...',
+                icon: 'save',
+                description: 'Export every character\'s clips into its clip set, and the scene\'s layout',
+                category: 'file',
+                condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace,
+                click: exportWorkspace,
+            }),
+            menuCategory: 'file.export',
+        },
+    ];
+}
+function bytesOfBase64(text) {
+    const raw = atob(text);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++)
+        bytes[i] = raw.charCodeAt(i);
+    return bytes;
+}
+/**
+ * Opens a scene that was exported (or written by hand) as a scene in Strut Scenes: a new scene named and in the namespace of the layout, an actor for each role with its model and
+ * texture, and every clip of every role on the one timeline (the clips of the roles that share a name are one clip: each actor's keys). The phase, variant and side the layout
+ * gives a clip are kept with it, so exporting again writes them back
+ *
+ * @returns {@code ok}, or why it could not be done
+ */
+async function importScene(data) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    try {
+        if (!data || typeof data.layout !== 'string' || !Array.isArray(data.actors) || data.actors.length === 0)
+            return { ok: false, problem: 'there is nothing to open: the scene needs a layout and at least one actor' };
+        let layout;
+        try {
+            layout = JSON.parse(data.layout);
+        }
+        catch (_j) {
+            return { ok: false, problem: 'the layout is not valid JSON' };
+        }
+        const namespace = (data.actors[0].skeleton.split(':')[0] || 'scene').replace(/[^a-z0-9_.-]/g, '');
+        _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.new();
+        await new Promise(resolve => setTimeout(resolve, 600));
+        const dialog = Dialog.open;
+        if ((dialog === null || dialog === void 0 ? void 0 : dialog.id) === 'strut_scene_settings') {
+            dialog.setFormValues({ template: 'strut:free', scene: data.scene, namespace });
+            await dialog.confirm();
+            await new Promise(resolve => setTimeout(resolve, 600));
+        }
+        /* The scene's kind is made from its layout: the roles it has (not the free scene's Actor 1 to 3), so each actor fills a role of its own. */
+        const roles = Object.entries((_a = layout.roles) !== null && _a !== void 0 ? _a : {}).map(([id, each]) => ({
+            id,
+            name: id.charAt(0).toUpperCase() + id.slice(1),
+            skeleton: typeof (each === null || each === void 0 ? void 0 : each.skeleton) === 'string' ? each.skeleton : '',
+            compatible: Array.isArray(each === null || each === void 0 ? void 0 : each.compatible) ? each.compatible.map(String) : [],
+            required: (each === null || each === void 0 ? void 0 : each.required) !== false,
+            lead: (each === null || each === void 0 ? void 0 : each.lead) === true || id === 'host',
+            camera: typeof (each === null || each === void 0 ? void 0 : each.camera) === 'string' ? each.camera : '',
+        }));
+        const kind = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_11__.parseTemplateList)([{ id: `import:${data.scene}`, name: data.scene, group: 'Opened', description: 'A scene opened from its layout', roles, clips: { naming: 'animation.{scene}.{phase}', freeClips: true } }], 'import').templates[0];
+        if (kind) {
+            const opened = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(data.scene, namespace);
+            opened.template = kind;
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(opened);
+        }
+        const problems = [];
+        for (const actor of data.actors) {
+            const model = (0,_binary_model__WEBPACK_IMPORTED_MODULE_0__.decodeModel)(bytesOfBase64(actor.model.b64), actor.model.name);
+            const images = [];
+            if (actor.texture) {
+                const image = await (0,_actorPresets__WEBPACK_IMPORTED_MODULE_4__.readFile)(actor.texture, 'image');
+                if (image && typeof image.content === 'string')
+                    images.push({ name: actor.texture, content: await (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.imageDataUrl)(image.content) });
+            }
+            const report = textureReport(model, images);
+            const section = (_b = model.extensions) === null || _b === void 0 ? void 0 : _b.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.SKELETON_SECTION);
+            const own = section ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.decodeSkeletonId)(section) : null;
+            const role = (_d = (_c = layout.roles) === null || _c === void 0 ? void 0 : _c[actor.role]) !== null && _d !== void 0 ? _d : {};
+            (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addActor)(actor.role, own !== null && own !== void 0 ? own : actor.skeleton, model, actor.name, Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, (Array.isArray(role.compatible) && role.compatible.length > 0 ? { compatible: role.compatible.map(String) } : {})), (typeof role.camera === 'string' && role.camera !== '' ? { camera: role.camera } : {})), (role.required === true ? { required: true } : {})), (role.lead === true ? { lead: true } : {})), (typeof actor.character === 'string' && actor.character !== '' ? { character: actor.character } : {})), report.images);
+            if (report.note !== '')
+                problems.push(`${actor.name}: ${report.note}`);
+        }
+        const groups = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.actorGroups)();
+        const made = new Map();
+        for (const actor of data.actors) {
+            if (!actor.animation)
+                continue;
+            const group = groups.get(actor.role);
+            const raw = (0,_binary_animation__WEBPACK_IMPORTED_MODULE_12__.decodeAnimation)(bytesOfBase64(actor.animation.b64), actor.animation.name);
+            for (const clip of raw.clips) {
+                let animation = made.get(clip.name);
+                if (!animation) {
+                    animation = new Animation({ name: clip.name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_13__.loopModeToLive)(clip.loop), length: clip.duration }).add();
+                    made.set(clip.name, animation);
+                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.buildEffectsFromEvents)(animation, clip.events);
+                }
+                (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.addChannelsToAnimation)(animation, clip, group);
+                (_e = animation.calculateSnappingFromKeyframes) === null || _e === void 0 ? void 0 : _e.call(animation);
+            }
+        }
+        /* What the layout says about each clip is kept with it. */
+        const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(data.scene, namespace);
+        meta.scene = data.scene;
+        meta.namespace = namespace;
+        for (const [name, entry] of Object.entries((_f = layout.clips) !== null && _f !== void 0 ? _f : {})) {
+            if (!made.has(name))
+                problems.push(`the layout lists the clip ${name}, but no role's file has it`);
+            meta.animations[name] = Object.assign(Object.assign(Object.assign({}, (typeof entry.phase === 'string' ? { phase: entry.phase } : {})), (Number.isInteger(entry.variant) ? { variant: entry.variant } : {})), (typeof entry.side === 'string' ? { side: entry.side } : {}));
+        }
+        (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
+        for (const name of made.keys()) {
+            if (!(name in ((_g = layout.clips) !== null && _g !== void 0 ? _g : {})))
+                problems.push(`the clip ${name} is in a role's file, but the layout does not list it`);
+        }
+        (_h = [...made.values()][0]) === null || _h === void 0 ? void 0 : _h.select();
+        if (problems.length > 0)
+            say('Scene opened', problems.join('\n'));
+        return { ok: true };
+    }
+    catch (error) {
+        return { ok: false, problem: error.message };
+    }
+}
+/**
+ * What an export would write, as plain data: each file's path from the root of the pack (such as {@code assets/mymod/strut/scenes/tango.strutscene}) with its text or its bytes in
+ * base64, and what the check found. A tool that has the pack's folder writes them where they belong (the Pack Creator saves a scene it opened back into the pack this way). The
+ * clips of an actor that came from a character's file go back into that file
+ */
+function exportFiles() {
+    var _a, _b;
+    const characters = {};
+    for (const [role, actor] of Object.entries((_b = (_a = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)()) === null || _a === void 0 ? void 0 : _a.actors) !== null && _b !== void 0 ? _b : {})) {
+        if (actor.character)
+            characters[role] = actor.character;
+    }
+    const { files, problems } = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.exportWorkspaceFiles)({ characters });
+    return {
+        ok: files.length > 0,
+        files: files.map(file => {
+            var _a;
+            if (file.bytes === undefined)
+                return { path: file.path, text: (_a = file.text) !== null && _a !== void 0 ? _a : '' };
+            let binary = '';
+            for (let i = 0; i < file.bytes.length; i += 0x8000)
+                binary += String.fromCharCode(...file.bytes.subarray(i, i + 0x8000));
+            return { path: file.path, b64: btoa(binary) };
+        }),
+        problems: problems.map(problem => ({ severity: problem.severity, message: problem.message })),
+    };
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/templateRegistry.ts":
+/*!**************************************!*\
+  !*** ./ts/stage/templateRegistry.ts ***!
+  \**************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   API_VERSION: () => (/* binding */ API_VERSION),
+/* harmony export */   BUILT_IN: () => (/* binding */ BUILT_IN),
+/* harmony export */   PRESET_FOLDERS_KEY: () => (/* reexport safe */ _actorPresets__WEBPACK_IMPORTED_MODULE_1__.PRESET_FOLDERS_KEY),
+/* harmony export */   TEMPLATE_FOLDERS_KEY: () => (/* binding */ TEMPLATE_FOLDERS_KEY),
+/* harmony export */   TEMPLATE_INDEX: () => (/* binding */ TEMPLATE_INDEX),
+/* harmony export */   TemplateRegistry: () => (/* binding */ TemplateRegistry),
+/* harmony export */   createApi: () => (/* binding */ createApi),
+/* harmony export */   installApi: () => (/* binding */ installApi),
+/* harmony export */   readList: () => (/* binding */ readList),
+/* harmony export */   registry: () => (/* binding */ registry),
+/* harmony export */   uninstallApi: () => (/* binding */ uninstallApi)
+/* harmony export */ });
+/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
+/* harmony import */ var _actorPresets__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./actorPresets */ "./ts/stage/actorPresets.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+/**
+ * The scene templates Strut Scenes knows, and the API other plugins and tools use to add their own
+ * <p>
+ * Where templates come from, each with a source name so they can be taken away again:
+ * <ul>
+ * <li>the ones built in ({@code strut}): a free scene, and clips for one skeleton;</li>
+ * <li>a plugin, in code: {@code StrutScenes.registerTemplate(...)} (see {@link installApi});</li>
+ * <li>a folder with a {@code templates.json}, registered in the browser storage of Blockbench under {@link TEMPLATE_FOLDERS_KEY} (a JSON list of folder paths), so a
+ * tool that is not a Blockbench plugin (a pack editor) can add its templates by writing that one key; the folders are read when a scene is started or the list is
+ * refreshed. The actor preset folders ({@link PRESET_FOLDERS_KEY}) work the same way.</li>
+ * </ul>
+ */
+const TEMPLATE_FOLDERS_KEY = 'strut_scene_template_folders';
+const TEMPLATE_INDEX = 'templates.json';
+const API_VERSION = 1;
+const BUILT_IN = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_0__.parseTemplateList)([
+    {
+        id: 'strut:free', name: 'Free scene', group: 'Strut',
+        description: 'Characters that play clips together, with no rules about what the clips are called or how many there are.',
+        roles: [
+            { id: 'actor_1', name: 'Actor 1', lead: true },
+            { id: 'actor_2', name: 'Actor 2', required: false },
+            { id: 'actor_3', name: 'Actor 3', required: false },
+        ],
+        clips: { naming: 'animation.{scene}.{phase}', freeClips: true },
+    },
+    {
+        id: 'strut:skeleton_clips', name: 'Clips for one skeleton', group: 'Strut',
+        description: 'One character animated for its skeleton, so every model with that skeleton can play the clips (a walk, an idle, a gesture).',
+        roles: [{ id: 'actor', name: 'Character', lead: true }],
+        clips: { naming: 'animation.{scene}.{phase}', freeClips: true },
+    },
+], 'strut').templates;
+class TemplateRegistry {
+    constructor() {
+        this.bySource = new Map();
+        this.listeners = new Set();
+        /** What was wrong with what was registered, for showing */
+        this.problems = [];
+        this.bySource.set('strut', [...BUILT_IN]);
+    }
+    /** Sets everything {@code source} registered to {@code templates} (a source registering again replaces what it had) */
+    set(source, templates) {
+        this.bySource.set(source, [...templates]);
+        this.changed();
+    }
+    remove(source) {
+        if (this.bySource.delete(source))
+            this.changed();
+    }
+    /** Every template, built in first; a template id that two sources have is listed once, from the first source */
+    list() {
+        const seen = new Set();
+        const found = [];
+        for (const [source, templates] of this.bySource) {
+            for (const template of templates) {
+                if (!seen.has(template.id)) {
+                    seen.add(template.id);
+                    found.push({ template, source });
+                }
+            }
+        }
+        return found;
+    }
+    get(id) {
+        var _a;
+        return (_a = this.list().find(entry => entry.template.id === id)) === null || _a === void 0 ? void 0 : _a.template;
+    }
+    onChange(listener) {
+        this.listeners.add(listener);
+        return () => void this.listeners.delete(listener);
+    }
+    changed() {
+        for (const listener of [...this.listeners]) {
+            try {
+                listener();
+            }
+            catch (error) {
+                console.warn('[Strut Scenes] a template listener threw', error);
+            }
+        }
+    }
+    /** Reads the folders registered in {@code storage}, replacing what the folders gave before */
+    async refreshFolders(storage) {
+        const folders = readList(storage, TEMPLATE_FOLDERS_KEY);
+        for (const source of [...this.bySource.keys()]) {
+            if (source.startsWith('folder:') && !folders.includes(source.slice('folder:'.length)))
+                this.bySource.delete(source);
+        }
+        this.problems.length = 0;
+        for (const folder of folders) {
+            const file = await (0,_actorPresets__WEBPACK_IMPORTED_MODULE_1__.readFile)(`${folder}/${TEMPLATE_INDEX}`, 'text');
+            if (!file || typeof file.content !== 'string') {
+                this.problems.push(`${folder}: no ${TEMPLATE_INDEX} could be read there`);
+                continue;
+            }
+            const parsed = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_0__.parseTemplates)(file.content, folder);
+            this.problems.push(...parsed.problems);
+            this.bySource.set(`folder:${folder}`, [...parsed.templates]);
+        }
+        this.changed();
+    }
+}
+/** A list of strings kept under {@code key}, from a storage that may be missing or hold anything */
+function readList(storage, key) {
+    var _a;
+    try {
+        const value = JSON.parse((_a = storage === null || storage === void 0 ? void 0 : storage.getItem(key)) !== null && _a !== void 0 ? _a : '[]');
+        return Array.isArray(value) ? value.filter((each) => typeof each === 'string' && each !== '') : [];
+    }
+    catch (_b) {
+        return [];
+    }
+}
+const registry = new TemplateRegistry();
+function storage() {
+    var _a;
+    try {
+        return (_a = globalThis.localStorage) !== null && _a !== void 0 ? _a : null;
+    }
+    catch (_b) {
+        return null;
+    }
+}
+function createApi(target = registry) {
+    return {
+        apiVersion: API_VERSION,
+        registerTemplate(template, source = 'api') {
+            const parsed = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_0__.parseTemplateList)(Array.isArray(template) ? template : [template], `api:${source}`);
+            if (parsed.templates.length > 0) {
+                const name = `api:${source}`;
+                const existing = target.list().filter(entry => entry.source === name).map(entry => entry.template);
+                const ids = new Set(parsed.templates.map(each => each.id));
+                target.set(name, [...existing.filter(each => !ids.has(each.id)), ...parsed.templates]);
+            }
+            return { ok: parsed.problems.length === 0 && parsed.templates.length > 0, problems: [...parsed.problems] };
+        },
+        unregisterTemplates(source) {
+            target.remove(`api:${source}`);
+        },
+        templates() {
+            return target.list().map(entry => ({ id: entry.template.id, name: entry.template.name, group: entry.template.group, source: entry.source }));
+        },
+        registerPresetFolder(path) {
+            const folders = (0,_actorPresets__WEBPACK_IMPORTED_MODULE_1__.readFolders)(storage());
+            (0,_actorPresets__WEBPACK_IMPORTED_MODULE_1__.writeFolders)(storage(), [...folders, path]);
+        },
+        async registerTemplateFolder(path) {
+            const store = storage();
+            try {
+                const folders = readList(store, TEMPLATE_FOLDERS_KEY);
+                store === null || store === void 0 ? void 0 : store.setItem(TEMPLATE_FOLDERS_KEY, JSON.stringify([...new Set([...folders, path.split('\\').join('/')])]));
+            }
+            catch (_a) {
+                // no storage: the folder is not kept
+            }
+            await target.refreshFolders(store);
+        },
+        onTemplatesChanged(callback) {
+            return target.onChange(callback);
+        },
+    };
+}
+function installApi() {
+    globalThis.StrutScenes = createApi();
+}
+function uninstallApi() {
+    delete globalThis.StrutScenes;
+}
+
+
+
+/***/ }),
+
+/***/ "./ts/stage/textureMatch.ts":
+/*!**********************************!*\
+  !*** ./ts/stage/textureMatch.ts ***!
+  \**********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   imageDataUrl: () => (/* binding */ imageDataUrl),
+/* harmony export */   matchTextures: () => (/* binding */ matchTextures)
+/* harmony export */ });
+/**
+ * Which image is the texture of which model texture: by name first (the file {@code eve.png} for the model's texture {@code eve}, with a path or the extension
+ * left off either way), and a model with one texture given one image takes it whatever it is called. What is left over is reported, never guessed
+ */
+/** The last part of a path, lower case, with the extension cut off */
+function stem(name) {
+    var _a;
+    const last = (_a = name.split('\\').join('/').split('/').pop()) !== null && _a !== void 0 ? _a : name;
+    const dot = last.lastIndexOf('.');
+    return (dot > 0 ? last.slice(0, dot) : last).toLowerCase();
+}
+function matchTextures(textureNames, files) {
+    const images = new Map();
+    const taken = new Set();
+    for (const texture of textureNames) {
+        const wanted = stem(texture);
+        const found = files.find(file => !taken.has(file) && stem(file.name) === wanted);
+        if (found) {
+            images.set(texture, found.content);
+            taken.add(found);
+        }
+    }
+    // one texture and one image: that image is it
+    const left = textureNames.filter(texture => !images.has(texture));
+    const spare = files.filter(file => !taken.has(file));
+    if (left.length === 1 && spare.length === 1 && textureNames.length === 1) {
+        images.set(left[0], spare[0].content);
+        taken.add(spare[0]);
+    }
+    return {
+        images,
+        missing: textureNames.filter(texture => !images.has(texture)),
+        unused: files.filter(file => !taken.has(file)).map(file => file.name),
+    };
+}
+/**
+ * An image as a data URL, whatever Blockbench gave for it. Reading an image on the desktop gives its file path (or a file URL), not its pixels: a texture made from that is
+ * saved with the path as its source, and the scene opens without it where the file is not (or no longer) there. A data URL is kept in the project itself
+ */
+async function imageDataUrl(content) {
+    if (content.startsWith('data:') || content === '')
+        return content;
+    const bytes = await readBytes(content);
+    if (!bytes)
+        return content;
+    let binary = '';
+    for (let at = 0; at < bytes.length; at += 0x8000)
+        binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+    const lower = content.toLowerCase();
+    const type = lower.endsWith('.jpg') || lower.endsWith('.jpeg') ? 'image/jpeg' : 'image/png';
+    return `data:${type};base64,${btoa(binary)}`;
+}
+async function readBytes(source) {
+    var _a, _b;
+    const path = source.startsWith('file://') ? decodeURI(source.slice(source.startsWith('file:///') ? 8 : 7)) : source;
+    try {
+        // the desktop app: the file itself
+        const fs = (_b = (_a = globalThis).require) === null || _b === void 0 ? void 0 : _b.call(_a, 'fs');
+        if (fs && fs.existsSync(path))
+            return new Uint8Array(fs.readFileSync(path));
+    }
+    catch (_c) {
+        // not the desktop app, or not readable that way
+    }
+    try {
+        const response = await fetch(source);
+        return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+    }
+    catch (_d) {
+        return null;
+    }
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/timelineGrouping.ts":
+/*!**************************************!*\
+  !*** ./ts/stage/timelineGrouping.ts ***!
+  \**************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   characterOf: () => (/* binding */ characterOf),
+/* harmony export */   colourOf: () => (/* binding */ colourOf),
+/* harmony export */   loadTimelineGrouping: () => (/* binding */ loadTimelineGrouping),
+/* harmony export */   unloadTimelineGrouping: () => (/* binding */ unloadTimelineGrouping)
+/* harmony export */ });
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../utils */ "./ts/utils.ts");
+/* harmony import */ var _stageProject__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./stageProject */ "./ts/stage/stageProject.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+/**
+ * Groups the timeline of a scene by character
+ * <p>
+ * Blockbench's timeline lists the bones that are selected, one row each, by their bone name and in the order they were selected, so in a scene two characters that have a
+ * bone called {@code root} are two rows both called {@code root}, mixed together. This puts the rows of each character together (the list is sorted by character, in the
+ * outliner's order), under a heading with the character's name that can be folded away, and a coloured band down their left edge. Only the order of the list is
+ * changed, and data attributes are set on the rows the timeline makes (Vue owns their classes and content and would undo anything else); the style does the rest, so
+ * nothing is added to or taken out of what the timeline draws
+ */
+const PALETTE = ['#4fa3e0', '#e0735b', '#6cc17a', '#c98ae0', '#e0c24f', '#4fd0c0', '#e07fa6', '#a0a0a0'];
+const STYLE_ID = 'strut_timeline_grouping';
+const CSS = `
+    #timeline_body .animator[data-character] { border-left: 3px solid var(--strut-character-colour, #888); }
+    #timeline_body .animator[data-character-first]::before {
+        content: attr(data-chevron) "  " attr(data-character);
+        cursor: pointer;
+        display: block;
+        position: sticky;
+        left: 0;
+        padding: 1px 8px 1px 6px;
+        margin-left: -3px;
+        font-size: 0.78em;
+        font-weight: bold;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--strut-character-colour, #888);
+        background: var(--color-back);
+        border-left: 3px solid var(--strut-character-colour, #888);
+    }
+    #timeline_body .animator[data-character][data-collapsed]:not([data-character-first]) { display: none; }
+    #timeline_body .animator[data-character-first][data-collapsed] > * { display: none; }
+`;
+let observer = null;
+let style = null;
+let pending = false;
+let listeners = [];
+/** The characters whose rows are folded away */
+const collapsed = new Set();
+/** The role of the character whose bone {@code node} is, or null */
+function characterOf(node) {
+    for (let at = node; at; at = at.parent) {
+        if (typeof at.name === 'string' && at.name.startsWith(_stageProject__WEBPACK_IMPORTED_MODULE_0__.ACTOR_PREFIX) && at.name.length > _stageProject__WEBPACK_IMPORTED_MODULE_0__.ACTOR_PREFIX.length && (at.parent === undefined || at.parent === 'root'))
+            return at.name.slice(_stageProject__WEBPACK_IMPORTED_MODULE_0__.ACTOR_PREFIX.length);
+    }
+    return null;
+}
+/** The colour of the {@code index}th character */
+function colourOf(index) {
+    return PALETTE[index % PALETTE.length];
+}
+/** Where a character's rows come in the list: the order of the characters in the outliner; rows that are no character's (the effects) come first */
+function rankOf(animator, order) {
+    var _a, _b;
+    const node = (_b = (_a = globalThis.OutlinerNode) === null || _a === void 0 ? void 0 : _a.uuids) === null || _b === void 0 ? void 0 : _b[animator.uuid];
+    const role = node ? characterOf(node) : null;
+    return role === null ? -1 : order.indexOf(role);
+}
+/** Puts the rows of each character together, keeping their order inside it; true if the list had to be changed */
+function sortByCharacter() {
+    var _a, _b, _c;
+    const animators = (_a = globalThis.Timeline) === null || _a === void 0 ? void 0 : _a.animators;
+    if (!animators || animators.length < 2)
+        return false;
+    const order = ((_c = (_b = globalThis.Outliner) === null || _b === void 0 ? void 0 : _b.root) !== null && _c !== void 0 ? _c : []).filter(node => typeof (node === null || node === void 0 ? void 0 : node.name) === 'string' && node.name.startsWith(_stageProject__WEBPACK_IMPORTED_MODULE_0__.ACTOR_PREFIX)).map(node => node.name.slice(_stageProject__WEBPACK_IMPORTED_MODULE_0__.ACTOR_PREFIX.length));
+    const sorted = animators.map((animator, index) => ({ animator, index, rank: rankOf(animator, order) })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+    if (sorted.every((entry, index) => entry.animator === animators[index]))
+        return false;
+    animators.splice(0, animators.length, ...sorted.map(entry => entry.animator));
+    return true;
+}
+function decorate() {
+    var _a, _b, _c;
+    pending = false;
+    const body = document.getElementById('timeline_body');
+    if (!body)
+        return;
+    // the list changes, the timeline draws it again, and this runs again on what it drew
+    if ((0,_utils__WEBPACK_IMPORTED_MODULE_1__.isStrutWorkspace)() && sortByCharacter()) {
+        setTimeout(schedule, 60);
+        return;
+    }
+    const rows = [...body.querySelectorAll('li.animator[uuid]')];
+    const scene = (0,_utils__WEBPACK_IMPORTED_MODULE_1__.isStrutWorkspace)();
+    const roles = [];
+    let last = null;
+    for (const row of rows) {
+        const node = scene ? (_b = (_a = globalThis.OutlinerNode) === null || _a === void 0 ? void 0 : _a.uuids) === null || _b === void 0 ? void 0 : _b[(_c = row.getAttribute('uuid')) !== null && _c !== void 0 ? _c : ''] : null;
+        const role = node ? characterOf(node) : null;
+        if (role === null) {
+            clear(row);
+            last = null;
+            continue;
+        }
+        if (!roles.includes(role))
+            roles.push(role);
+        const first = role !== last;
+        row.setAttribute('data-character', role);
+        row.style.setProperty('--strut-character-colour', colourOf(roles.indexOf(role)));
+        if (collapsed.has(role))
+            row.setAttribute('data-collapsed', '');
+        else
+            row.removeAttribute('data-collapsed');
+        if (first) {
+            row.setAttribute('data-character-first', '');
+            row.setAttribute('data-chevron', collapsed.has(role) ? '\u25B8' : '\u25BE');
+        }
+        else {
+            row.removeAttribute('data-character-first');
+            row.removeAttribute('data-chevron');
+        }
+        last = role;
+    }
+}
+function clear(row) {
+    row.removeAttribute('data-character');
+    row.removeAttribute('data-character-first');
+    row.removeAttribute('data-collapsed');
+    row.removeAttribute('data-chevron');
+    row.style.removeProperty('--strut-character-colour');
+}
+/** A click on a character's heading (the top of its first row) folds the character's rows away, or opens them again */
+function onClick(event) {
+    var _a;
+    const row = event.target;
+    if (!row || row.tagName !== 'LI' || !row.hasAttribute('data-character-first'))
+        return;
+    const height = parseFloat(getComputedStyle(row, '::before').height) || 18;
+    if (event.offsetY > height)
+        return;
+    const role = (_a = row.getAttribute('data-character')) !== null && _a !== void 0 ? _a : '';
+    if (collapsed.has(role))
+        collapsed.delete(role);
+    else
+        collapsed.add(role);
+    event.stopPropagation();
+    event.preventDefault();
+    schedule();
+}
+function schedule() {
+    if (pending)
+        return;
+    pending = true;
+    // on the next frame, or soon after if frames are not being drawn (a hidden window): whichever comes first
+    const run = () => {
+        if (pending)
+            decorate();
+    };
+    requestAnimationFrame(run);
+    setTimeout(run, 50);
+}
+function loadTimelineGrouping() {
+    const body = document.getElementById('timeline_body');
+    if (!body || observer)
+        return;
+    style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = CSS;
+    document.head.append(style);
+    observer = new MutationObserver(schedule);
+    observer.observe(body, { childList: true, subtree: true });
+    body.addEventListener('click', onClick, true);
+    for (const event of ['select_project', 'select_mode', 'update_selection', 'finish_edit']) {
+        const listener = () => schedule();
+        globalThis.Blockbench.on(event, listener);
+        listeners.push([event, listener]);
+    }
+    schedule();
+}
+function unloadTimelineGrouping() {
+    var _a;
+    observer === null || observer === void 0 ? void 0 : observer.disconnect();
+    observer = null;
+    (_a = document.getElementById('timeline_body')) === null || _a === void 0 ? void 0 : _a.removeEventListener('click', onClick, true);
+    style === null || style === void 0 ? void 0 : style.remove();
+    style = null;
+    for (const [event, listener] of listeners)
+        globalThis.Blockbench.removeListener(event, listener);
+    listeners = [];
+    for (const row of document.querySelectorAll('#timeline_body li.animator[data-character]'))
+        clear(row);
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/workspaceFormat.ts":
+/*!*************************************!*\
+  !*** ./ts/stage/workspaceFormat.ts ***!
+  \*************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   workspaceFormat: () => (/* binding */ workspaceFormat)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../constants */ "./ts/constants.ts");
+
+/**
+ * The Strut Scenes project type: where a scene is animated
+ * <p>
+ * A project of this type has no model of its own and no modelling tools: no edit mode (nothing to move, add or reshape), no paint mode, no display settings. It holds
+ * the actors of a scene (their models and textures are loaded for it, see {@code stageProject.ts}) and the animations, so the person animating only animates.
+ * Everything that animates still works as in a model project: the timeline, the graph editor, the toolkit's easing, onion skinning. It is saved as a Blockbench
+ * project, which keeps the actors, their textures and every keyframe
+ */
+const workspaceFormat = new ModelFormat(_constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID, {
+    name: 'Strut Scenes',
+    category: 'minecraft',
+    description: "Make a scene, or the clips of one skeleton, for several characters on one timeline. The characters are loaded for you, the kind of scene says what clips it needs, and each character is exported for Strut by itself",
+    icon: 'groups',
+    show_on_start_screen: true,
+    // the actors are made of bones, cubes and meshes loaded from their models, never edited here
+    bone_rig: true,
+    meshes: true,
+    armature_rig: true,
+    per_texture_uv_size: true,
+    centered_grid: true,
+    animated_textures: true,
+    locators: true,
+    rotate_cubes: true,
+    box_uv: false,
+    codec: Codecs.project,
+    // animate only
+    animation_mode: true,
+    edit_mode: false,
+    paint_mode: false,
+    display_mode: false,
+});
+
+
+/***/ }),
+
 /***/ "./ts/strutAnimationCodec.ts":
 /*!***********************************!*\
   !*** ./ts/strutAnimationCodec.ts ***!
@@ -15315,16 +22337,22 @@ function openPhysicsDialog() {
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   addChannelsToAnimation: () => (/* binding */ addChannelsToAnimation),
 /* harmony export */   buildAnimationFile: () => (/* binding */ buildAnimationFile),
+/* harmony export */   buildClip: () => (/* binding */ buildClip),
+/* harmony export */   buildEffectsFromEvents: () => (/* binding */ buildEffectsFromEvents),
+/* harmony export */   buildEvents: () => (/* binding */ buildEvents),
 /* harmony export */   exportBinaryAnimations: () => (/* binding */ exportBinaryAnimations),
 /* harmony export */   importBinaryAnimations: () => (/* binding */ importBinaryAnimations)
 /* harmony export */ });
 /* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./binary/animation */ "./ts/binary/animation.ts");
 /* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./binary/writer */ "./ts/binary/writer.ts");
 /* harmony import */ var _binary_fingerprint__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./binary/fingerprint */ "./ts/binary/fingerprint.ts");
-/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./binary/animationMapping */ "./ts/binary/animationMapping.ts");
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
+/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./binary/animationMapping */ "./ts/binary/animationMapping.ts");
 /* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./strutCodec */ "./ts/strutCodec.ts");
-/* harmony import */ var _easing__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./easing */ "./ts/easing.ts");
+/* harmony import */ var _easing__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./easing */ "./ts/easing.ts");
+
 
 
 
@@ -15380,6 +22408,7 @@ function exportBinaryAnimations() {
  * Build a {@link RawBinaryAnimation} from a list of live `Animation` objects
  */
 function buildAnimationFile(animations) {
+    var _a;
     const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_1__.StringTable();
     // The skeleton fingerprint has to be computed from exactly the same bone lists
     // buildModel() would write, in exactly the same order, since the Java engine independently
@@ -15392,15 +22421,12 @@ function buildAnimationFile(animations) {
     const armatureBoneNames = model.armatures.map(armature => armature.bones.map(bone => bone.name));
     const fingerprint = (0,_binary_fingerprint__WEBPACK_IMPORTED_MODULE_3__.skeletonFingerprint)(groupBoneNames, armatureBoneNames);
     const clips = animations.map(animation => buildClip(animation, strings));
-    return {
-        version: _binary_animation__WEBPACK_IMPORTED_MODULE_0__.ANIMATION_VERSION,
-        flags: 0,
-        skeletonFingerprint: fingerprint,
-        strings: strings.entries(),
-        clips,
-    };
+    const skeletonId = String((_a = Project === null || Project === void 0 ? void 0 : Project[_constants__WEBPACK_IMPORTED_MODULE_4__.PROPERTY_SKELETON_ID]) !== null && _a !== void 0 ? _a : '').trim();
+    if (skeletonId !== '')
+        strings.intern(skeletonId);
+    return Object.assign(Object.assign({ version: _binary_animation__WEBPACK_IMPORTED_MODULE_0__.ANIMATION_VERSION, flags: 0, skeletonFingerprint: fingerprint }, (skeletonId !== '' ? { skeletonId } : {})), { strings: strings.entries(), clips });
 }
-function buildClip(animation, strings) {
+function buildClip(animation, strings, nodeFilter) {
     var _a, _b;
     strings.intern(animation.name);
     const channels = [];
@@ -15409,9 +22435,11 @@ function buildClip(animation, strings) {
         const targetKind = resolveTargetKind(node);
         if (targetKind === undefined)
             continue; // The effects animator, or any node this format doesn't animate
+        if (nodeFilter && !nodeFilter(node))
+            continue;
         strings.intern(node.name);
         for (const property of ['ROTATION', 'POSITION', 'SCALE']) {
-            const channelName = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.liveChannelName)(property);
+            const channelName = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.liveChannelName)(property);
             const keyframes = (animator.keyframes || [])
                 .filter(kf => kf.channel === channelName)
                 .sort((a, b) => a.time - b.time);
@@ -15427,7 +22455,7 @@ function buildClip(animation, strings) {
     return {
         name: animation.name,
         duration: animation.length || 0,
-        loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.loopModeFromLive)(animation.loop),
+        loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.loopModeFromLive)(animation.loop),
         channels,
         events: buildEvents((_b = animation.animators) === null || _b === void 0 ? void 0 : _b.effects, strings),
     };
@@ -15448,23 +22476,23 @@ function resolveTargetKind(node) {
  * as-is
  */
 function buildKey(kf, strings) {
-    const interpolation = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.interpolationFromLive)(kf.interpolation);
+    const interpolation = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.interpolationFromLive)(kf.interpolation);
     const value = valueFromKeyframe(kf, 0, strings);
     const hasPostSplit = interpolation !== 'BEZIER' && Array.isArray(kf.data_points) && kf.data_points.length > 1;
     const post = hasPostSplit ? valueFromKeyframe(kf, 1, strings) : null;
     const easingName = kf.easing;
-    const easing = easingName && easingName !== _easing__WEBPACK_IMPORTED_MODULE_5__.EASING_DEFAULT ? easingName : null;
+    const easing = easingName && easingName !== _easing__WEBPACK_IMPORTED_MODULE_6__.EASING_DEFAULT ? easingName : null;
     if (easing !== null)
         strings.intern(easing);
-    const easingArgs = easing !== null && (0,_easing__WEBPACK_IMPORTED_MODULE_5__.isArgsEasing)(easingName) && Array.isArray(kf.easingArgs)
+    const easingArgs = easing !== null && (0,_easing__WEBPACK_IMPORTED_MODULE_6__.isArgsEasing)(easingName) && Array.isArray(kf.easingArgs)
         ? [...kf.easingArgs]
         : [];
     const bezier = interpolation === 'BEZIER'
         ? {
-            leftTime: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.toVec3)(kf.bezier_left_time),
-            leftValue: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.toVec3)(kf.bezier_left_value),
-            rightTime: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.toVec3)(kf.bezier_right_time),
-            rightValue: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.toVec3)(kf.bezier_right_value),
+            leftTime: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.toVec3)(kf.bezier_left_time),
+            leftValue: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.toVec3)(kf.bezier_left_value),
+            rightTime: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.toVec3)(kf.bezier_right_time),
+            rightValue: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.toVec3)(kf.bezier_right_value),
         }
         : null;
     return { time: kf.time, interpolation, value, post, easing, easingArgs, bezier };
@@ -15474,7 +22502,7 @@ function valueFromKeyframe(kf, dataPoint, strings) {
     const expressions = [null, null, null];
     ['x', 'y', 'z'].forEach((axis, i) => {
         const raw = kf.get(axis, dataPoint);
-        if (typeof raw === 'string' && Object.prototype.hasOwnProperty.call(_easing__WEBPACK_IMPORTED_MODULE_5__.easingFunctions, raw)) {
+        if (typeof raw === 'string' && Object.prototype.hasOwnProperty.call(_easing__WEBPACK_IMPORTED_MODULE_6__.easingFunctions, raw)) {
             // An easing name is never a Molang expression. A project imported from older data can carry one in a data point's
             // x/y/z, and exporting it as an expression would make the game drop the whole clip. Written as 0 instead
             console.warn(`Strut export: keyframe at ${kf.time}s has the easing name "${raw}" as its ${axis} value; exporting 0`);
@@ -15556,11 +22584,17 @@ function importBinaryAnimations() {
         extensions: [_binary_animation__WEBPACK_IMPORTED_MODULE_0__.ANIMATION_EXTENSION],
         readtype: 'binary',
     }, (files) => {
+        var _a;
         const file = files[0];
         if (!file)
             return;
         const bytes = new Uint8Array(file.content);
         const raw = (0,_binary_animation__WEBPACK_IMPORTED_MODULE_0__.decodeAnimation)(bytes, file.name || 'imported.strutanim');
+        const mine = String((_a = Project === null || Project === void 0 ? void 0 : Project[_constants__WEBPACK_IMPORTED_MODULE_4__.PROPERTY_SKELETON_ID]) !== null && _a !== void 0 ? _a : '').trim();
+        if (raw.skeletonId && raw.skeletonId !== mine)
+            Blockbench.showQuickMessage(mine === ''
+                ? `These animations are made for the skeleton ${raw.skeletonId}; this model has no Skeleton ID set`
+                : `These animations are made for the skeleton ${raw.skeletonId}, and this model is ${mine}`, 4500);
         buildAnimationsFromFile(raw, file.path);
     });
 }
@@ -15570,7 +22604,7 @@ function buildAnimationsFromFile(raw, path) {
         const animation = new Animation({
             name: clip.name,
             path,
-            loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.loopModeToLive)(clip.loop),
+            loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.loopModeToLive)(clip.loop),
             length: clip.duration,
         }).add();
         addChannelsToAnimation(animation, clip);
@@ -15581,13 +22615,17 @@ function buildAnimationsFromFile(raw, path) {
     if (created.length > 0 && Animator.open)
         created[0].select();
 }
-function addChannelsToAnimation(animation, clip) {
+/**
+ * Puts the keys of {@code clip} on the animation's animators. With {@code within} only the bones under that group are looked for (a workspace actor: two actors
+ * may have bones of one name)
+ */
+function addChannelsToAnimation(animation, clip, within) {
     const animatorsByTarget = new Map();
     for (const channel of clip.channels) {
         const targetKey = `${channel.targetKind}:${channel.target}`;
         let animator = animatorsByTarget.get(targetKey);
         if (animator === undefined) {
-            const node = resolveTargetNode(channel.targetKind, channel.target);
+            const node = resolveTargetNode(channel.targetKind, channel.target, within);
             if (!node) {
                 console.warn(`[Strut] animation "${clip.name}" references ${channel.targetKind.toLowerCase()}`
                     + ` "${channel.target}", which does not exist in this project; its keyframes were skipped`);
@@ -15600,25 +22638,31 @@ function addChannelsToAnimation(animation, clip) {
         }
         if (!animator)
             continue;
-        const channelName = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.liveChannelName)(channel.property);
+        const channelName = (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.liveChannelName)(channel.property);
         for (const key of channel.keys) {
             animator.addKeyframe(keyframeOptionsFromRawKey(key, channelName));
         }
     }
 }
-function resolveTargetNode(targetKind, name) {
-    if (targetKind === 'GROUP_BONE')
-        return (Group.all || []).find((group) => group.name === name);
-    return (ArmatureBone.all || []).find((bone) => bone.name === name);
+function resolveTargetNode(targetKind, name, within) {
+    const under = (node) => {
+        for (let at = node; at; at = at.parent) {
+            if (at === within)
+                return true;
+        }
+        return false;
+    };
+    const all = targetKind === 'GROUP_BONE' ? (Group.all || []) : (ArmatureBone.all || []);
+    return all.find(node => node.name === name && (!within || under(node)));
 }
 function keyframeOptionsFromRawKey(key, channel) {
-    const dataPoints = [(0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.dataPointFromValue)(key.value)];
+    const dataPoints = [(0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.dataPointFromValue)(key.value)];
     if (key.post !== null)
-        dataPoints.push((0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.dataPointFromValue)(key.post));
+        dataPoints.push((0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.dataPointFromValue)(key.post));
     const options = {
         channel,
         time: key.time,
-        interpolation: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_4__.interpolationToLive)(key.interpolation),
+        interpolation: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_5__.interpolationToLive)(key.interpolation),
         data_points: dataPoints,
     };
     if (key.easing !== null) {
@@ -15683,11 +22727,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var _binary_model__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./binary/model */ "./ts/binary/model.ts");
 /* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./binary/writer */ "./ts/binary/writer.ts");
 /* harmony import */ var _binary_cubeUv__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./binary/cubeUv */ "./ts/binary/cubeUv.ts");
-/* harmony import */ var _binary_skinWeights__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./binary/skinWeights */ "./ts/binary/skinWeights.ts");
-/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
+/* harmony import */ var _binary_skinWeights__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./binary/skinWeights */ "./ts/binary/skinWeights.ts");
+/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
 /* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./binary/skeletonId */ "./ts/binary/skeletonId.ts");
 /* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./physics/config */ "./ts/physics/config.ts");
 /* harmony import */ var _boneColours__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./boneColours */ "./ts/boneColours.ts");
+
 
 
 
@@ -15805,7 +22851,7 @@ function exportSlotGroups(groups, name) {
  * @param unitsPerBlock The authoring grid the project was built on - Minecraft's own is 16
  */
 function buildModel(unitsPerBlock = _binary_model__WEBPACK_IMPORTED_MODULE_0__.DEFAULT_UNITS_PER_BLOCK, selection, modelIdOverride) {
-    var _a;
+    var _a, _b;
     const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_1__.StringTable();
     // By convention the model's own identifier is interned first, so it lands at string index 0 -
     // see RawBinaryModel#modelId's own doc comment on the Java side
@@ -16042,6 +23088,9 @@ function buildModel(unitsPerBlock = _binary_model__WEBPACK_IMPORTED_MODULE_0__.D
     const sections = new Map();
     if (physics !== null)
         sections.set(_physics_config__WEBPACK_IMPORTED_MODULE_4__.PHYSICS_SECTION, physics);
+    const skeletonId = String((_b = Project[_constants__WEBPACK_IMPORTED_MODULE_5__.PROPERTY_SKELETON_ID]) !== null && _b !== void 0 ? _b : '').trim();
+    if (skeletonId !== '')
+        sections.set(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_6__.SKELETON_SECTION, (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_6__.encodeSkeletonId)(skeletonId));
     if (colours !== null)
         sections.set(_boneColours__WEBPACK_IMPORTED_MODULE_3__.BONE_COLOUR_SECTION, colours);
     return Object.assign(Object.assign({}, (sections.size > 0 ? { extensions: sections } : {})), { version: 100, modelId,
@@ -16156,7 +23205,7 @@ function buildSkinForVertices(mesh, vkeys, liveBones, boneIndexByUuid) {
                 raw.push({ boneIndex: boneIndexByUuid.get(bone.uuid), weight });
             }
         }
-        return (0,_binary_skinWeights__WEBPACK_IMPORTED_MODULE_6__.normalizeInfluences)(raw);
+        return (0,_binary_skinWeights__WEBPACK_IMPORTED_MODULE_7__.normalizeInfluences)(raw);
     });
 }
 // ===============================================================
@@ -16192,18 +23241,24 @@ function placeholderTextureDataUrl(width, height) {
  * `js/formats/bedrock/bedrock.js`) - `addTo` before `init()`, since `init()`'s own root-parented
  * default only fires when `this.parent` is not already set
  */
-function buildProjectFromModel(model) {
-    var _a, _b, _c;
-    setupProject(_codec__WEBPACK_IMPORTED_MODULE_7__.format);
+function buildProjectFromModel(model, into, images) {
+    var _a, _b, _c, _d, _e;
+    // with {@code into} the model is added under that group of the open project (an actor of a workspace) and the project itself is left as it is
+    if (!into)
+        setupProject(_codec__WEBPACK_IMPORTED_MODULE_8__.format);
     // buildModel() reads Project.model_identifier first (falling back to Project.name) for
     // RawBinaryModel#modelId, which is written as string index 0 - the very first byte of the
     // string table. Without setting this back on import, a fresh ModelProject's own default
     // model_identifier would make a re-export produce a different modelId than the one just
     // decoded, breaking §5's round-trip byte-identity on the very first field
-    if (model.modelId)
+    if (model.modelId && !into)
         Project.model_identifier = model.modelId;
     const physicsSection = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get(_physics_config__WEBPACK_IMPORTED_MODULE_4__.PHYSICS_SECTION);
-    Project[_constants__WEBPACK_IMPORTED_MODULE_5__.PROPERTY_PHYSICS] = physicsSection ? (0,_physics_config__WEBPACK_IMPORTED_MODULE_4__.decodePhysicsSection)(physicsSection) : '';
+    if (!into)
+        Project[_constants__WEBPACK_IMPORTED_MODULE_5__.PROPERTY_PHYSICS] = physicsSection ? (0,_physics_config__WEBPACK_IMPORTED_MODULE_4__.decodePhysicsSection)(physicsSection) : '';
+    const skeletonSection = (_b = model.extensions) === null || _b === void 0 ? void 0 : _b.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_6__.SKELETON_SECTION);
+    if (!into)
+        Project[_constants__WEBPACK_IMPORTED_MODULE_5__.PROPERTY_SKELETON_ID] = (_c = (skeletonSection ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_6__.decodeSkeletonId)(skeletonSection) : null)) !== null && _c !== void 0 ? _c : '';
     // Texture.load() (called internally by fromDataURL) reads a canvas-generated data URL's real
     // pixel dimensions into texture.width/height - this happens through the browser's own Image
     // decode, which is not necessarily synchronous. Unverified without a live session: whether
@@ -16211,10 +23266,12 @@ function buildProjectFromModel(model) {
     // Explicitly set uv_width/uv_height beforehand regardless, since those come from the decoded
     // model directly rather than depending on image decode timing
     const liveTextures = model.textures.map(texture => {
+        var _a;
         const live = new Texture({ name: texture.name });
         live.uv_width = texture.uvWidth;
         live.uv_height = texture.uvHeight;
-        live.fromDataURL(placeholderTextureDataUrl(texture.width, texture.height));
+        // a real image for the texture when one was given (by the texture's name), else the placeholder
+        live.fromDataURL((_a = images === null || images === void 0 ? void 0 : images.get(texture.name)) !== null && _a !== void 0 ? _a : placeholderTextureDataUrl(texture.width, texture.height));
         live.add(false);
         return live;
     });
@@ -16228,11 +23285,11 @@ function buildProjectFromModel(model) {
     // read `liveGroups[bone.parentIndex]` from an array that does not exist yet for every
     // non-root bone
     const liveGroups = [];
-    const colourSection = (_b = model.extensions) === null || _b === void 0 ? void 0 : _b.get(_boneColours__WEBPACK_IMPORTED_MODULE_3__.BONE_COLOUR_SECTION);
+    const colourSection = (_d = model.extensions) === null || _d === void 0 ? void 0 : _d.get(_boneColours__WEBPACK_IMPORTED_MODULE_3__.BONE_COLOUR_SECTION);
     const boneColours = colourSection ? (0,_boneColours__WEBPACK_IMPORTED_MODULE_3__.decodeBoneColours)(colourSection, model.groupBones.length) : [];
     for (const [boneIndex, bone] of model.groupBones.entries()) {
-        const parent = bone.parentIndex >= 0 ? liveGroups[bone.parentIndex] : undefined;
-        const marker = (0,_boneColours__WEBPACK_IMPORTED_MODULE_3__.markerOf)((_c = boneColours[boneIndex]) !== null && _c !== void 0 ? _c : 0);
+        const parent = bone.parentIndex >= 0 ? liveGroups[bone.parentIndex] : into;
+        const marker = (0,_boneColours__WEBPACK_IMPORTED_MODULE_3__.markerOf)((_e = boneColours[boneIndex]) !== null && _e !== void 0 ? _e : 0);
         const group = new Group(Object.assign(Object.assign({ name: bone.name }, (marker !== undefined ? { color: marker } : {})), { origin: bone.pivot, rotation: bone.rotation }));
         if (marker !== undefined)
             group.color = marker;
@@ -16246,7 +23303,7 @@ function buildProjectFromModel(model) {
     const liveArmatures = [];
     const liveArmatureBones = [];
     for (const armature of model.armatures) {
-        const parent = armature.parentGroupBone >= 0 ? liveGroups[armature.parentGroupBone] : undefined;
+        const parent = armature.parentGroupBone >= 0 ? liveGroups[armature.parentGroupBone] : into;
         const liveArmature = new Armature({ name: armature.name, origin: armature.origin });
         liveArmature.addTo(parent);
         liveArmature.init();
@@ -16306,6 +23363,7 @@ function buildProjectFromModel(model) {
             }
         }
     });
+    return liveGroups;
 }
 function addMeshToProject(mesh, parent, textureFor, liveArmatures, liveArmatureBones, boneName) {
     const vertexKeys = [];
@@ -16480,6 +23538,796 @@ function createStrutJsonAnimationCodec() {
 
 /***/ }),
 
+/***/ "./ts/tour/tourEngine.ts":
+/*!*******************************!*\
+  !*** ./ts/tour/tourEngine.ts ***!
+  \*******************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   TourRunner: () => (/* binding */ TourRunner),
+/* harmony export */   TourStore: () => (/* binding */ TourStore)
+/* harmony export */ });
+/**
+ * The guided tours: what a tour is, and the runner that walks a person through one
+ * <p>
+ * A tour is a list of steps. Each step points at a part of the screen (or at nothing, for a plain card), says what it is for in a few short paragraphs, and may offer one
+ * button that does something for the person (open a panel, start a practice scene). The runner knows nothing about the screen: it asks a view to show a step, and the
+ * person's presses come back as {@link TourRunner#next}, {@link TourRunner#back}, {@link TourRunner#skip} and {@link TourRunner#finish}. A tour can be left at any
+ * step, and started again from any of its menus. Pure: no Blockbench and no DOM, so it is tested without either
+ */
+const DONE = 'strut_tour_done:';
+const DISMISSED = 'strut_tour_dismissed:';
+/** Which tours have been taken or turned away, so they are offered once and never pushed */
+class TourStore {
+    constructor(storage) {
+        this.storage = storage;
+    }
+    read(key) {
+        var _a;
+        try {
+            return ((_a = this.storage) === null || _a === void 0 ? void 0 : _a.getItem(key)) === '1';
+        }
+        catch (_b) {
+            return false;
+        }
+    }
+    write(key, value) {
+        var _a;
+        try {
+            (_a = this.storage) === null || _a === void 0 ? void 0 : _a.setItem(key, value ? '1' : '0');
+        }
+        catch (_b) {
+            // no storage: it is offered again next time, which is harmless
+        }
+    }
+    /** Taken to the end, or skipped */
+    isDone(id) {
+        return this.read(DONE + id);
+    }
+    markDone(id) {
+        this.write(DONE + id, true);
+    }
+    /** "Do not ask again" */
+    isDismissed(id) {
+        return this.read(DISMISSED + id);
+    }
+    dismiss(id) {
+        this.write(DISMISSED + id, true);
+    }
+    /** Whether it is time to offer the tour: not taken, not skipped, not turned away */
+    shouldOffer(id) {
+        return !this.isDone(id) && !this.isDismissed(id);
+    }
+    reset(id) {
+        this.write(DONE + id, false);
+        this.write(DISMISSED + id, false);
+    }
+}
+class TourRunner {
+    constructor(view, store) {
+        this.view = view;
+        this.store = store;
+        this.tour = null;
+        this.steps = [];
+        this.index = 0;
+        this.busy = false;
+    }
+    get running() {
+        return this.tour !== null;
+    }
+    get current() {
+        var _a;
+        return this.tour ? (_a = this.steps[this.index]) !== null && _a !== void 0 ? _a : null : null;
+    }
+    get tourId() {
+        var _a, _b;
+        return (_b = (_a = this.tour) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : null;
+    }
+    /** Starts {@code tour} at its first step (or step {@code at} of those that are shown); a tour already running is left */
+    async start(tour, at = 0) {
+        if (this.tour)
+            this.close();
+        this.tour = tour;
+        this.steps = tour.steps.filter(step => { var _a; return ((_a = step.when) === null || _a === void 0 ? void 0 : _a.call(step)) !== false; });
+        this.index = Math.max(0, Math.min(at, this.steps.length - 1));
+        if (this.steps.length === 0) {
+            this.tour = null;
+            return;
+        }
+        await this.render();
+    }
+    async next() {
+        if (!this.tour || this.busy)
+            return;
+        if (this.index >= this.steps.length - 1) {
+            this.finish();
+            return;
+        }
+        this.index++;
+        await this.render();
+    }
+    async back() {
+        if (!this.tour || this.busy || this.index === 0)
+            return;
+        this.index--;
+        await this.render();
+    }
+    /** Leaves the tour now. It counts as seen: a person who skips is not offered it again, but can start it from its menu whenever they like */
+    skip() {
+        this.end();
+    }
+    /** The last step's button */
+    finish() {
+        this.end();
+    }
+    /** Leaves without remembering anything (the tour was replaced, or Blockbench is closing) */
+    close() {
+        this.tour = null;
+        this.steps = [];
+        this.view.hide();
+    }
+    /** Runs a step's own button, if it has one, and shows the step again: what it did may have changed what is on the screen */
+    async runAction() {
+        const step = this.current;
+        if (!(step === null || step === void 0 ? void 0 : step.action) || this.busy)
+            return;
+        this.busy = true;
+        try {
+            await step.action.run();
+        }
+        finally {
+            this.busy = false;
+        }
+        // the action may have made steps that were left out meaningful: they are looked at again, staying on the same step
+        if (this.tour) {
+            const id = step.id;
+            const was = this.index;
+            this.steps = this.tour.steps.filter(each => { var _a; return ((_a = each.when) === null || _a === void 0 ? void 0 : _a.call(each)) !== false; });
+            const found = this.steps.findIndex(each => each.id === id);
+            // a step that did its job and is now left out (a practice scene was started) leaves the tour at the step that follows it
+            this.index = found >= 0 ? found : Math.max(0, Math.min(was, this.steps.length - 1));
+            await this.render();
+        }
+    }
+    end() {
+        var _a;
+        const id = (_a = this.tour) === null || _a === void 0 ? void 0 : _a.id;
+        this.close();
+        if (id)
+            this.store.markDone(id);
+    }
+    async render() {
+        var _a;
+        const step = this.steps[this.index];
+        this.busy = true;
+        try {
+            await ((_a = step.before) === null || _a === void 0 ? void 0 : _a.call(step));
+        }
+        catch (error) {
+            console.warn(`[Strut tour] the step "${step.id}" could not be prepared`, error);
+        }
+        finally {
+            this.busy = false;
+        }
+        // the tour may have been left while the step was being prepared
+        if (this.tour && this.steps[this.index] === step)
+            this.view.show(step, { index: this.index, total: this.steps.length, first: this.index === 0, last: this.index === this.steps.length - 1 });
+    }
+}
+
+
+/***/ }),
+
+/***/ "./ts/tour/tourManager.ts":
+/*!********************************!*\
+  !*** ./ts/tour/tourManager.ts ***!
+  \********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   createTourMenuItems: () => (/* binding */ createTourMenuItems),
+/* harmony export */   loadTours: () => (/* binding */ loadTours),
+/* harmony export */   startTour: () => (/* binding */ startTour),
+/* harmony export */   unloadTours: () => (/* binding */ unloadTours)
+/* harmony export */ });
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../utils */ "./ts/utils.ts");
+/* harmony import */ var _tourEngine__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./tourEngine */ "./ts/tour/tourEngine.ts");
+/* harmony import */ var _tours__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./tours */ "./ts/tour/tours.ts");
+/* harmony import */ var _tourUi__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./tourUi */ "./ts/tour/tourUi.ts");
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+
+
+/**
+ * The tours as the plugin uses them: one runner, the Help menu entries that start each tour, and the one-time offer when someone first opens a project of a kind a tour is
+ * about. A tour is offered once and never pushed: "Not now" asks again next time, "Do not ask again" and finishing or skipping do not
+ */
+function storage() {
+    var _a;
+    try {
+        return (_a = globalThis.localStorage) !== null && _a !== void 0 ? _a : null;
+    }
+    catch (_b) {
+        return null;
+    }
+}
+const store = new _tourEngine__WEBPACK_IMPORTED_MODULE_0__.TourStore(storage());
+let runner = null;
+let tours = [];
+let startPractice = async () => undefined;
+let offeredThisSession = new Set();
+function theRunner() {
+    if (!runner)
+        runner = new _tourEngine__WEBPACK_IMPORTED_MODULE_0__.TourRunner((0,_tourUi__WEBPACK_IMPORTED_MODULE_1__.createTourView)(theRunner), store);
+    return runner;
+}
+function startTour(id) {
+    const tour = tours.find(each => each.id === id);
+    if (tour)
+        void theRunner().start(tour);
+}
+/** What an opened project makes worth offering */
+function offerFor() {
+    if ((0,_utils__WEBPACK_IMPORTED_MODULE_2__.isStrutWorkspace)())
+        return _tours__WEBPACK_IMPORTED_MODULE_3__.SCENES_TOUR;
+    return (0,_utils__WEBPACK_IMPORTED_MODULE_2__.isStrutModelProject)() ? _tours__WEBPACK_IMPORTED_MODULE_3__.TOOLKIT_TOUR : null;
+}
+function maybeOffer() {
+    const id = offerFor();
+    if (id === null || offeredThisSession.has(id) || !store.shouldOffer(id) || theRunner().running)
+        return;
+    const tour = tours.find(each => each.id === id);
+    if (!tour)
+        return;
+    offeredThisSession.add(id);
+    // a moment after the project is on the screen, so the offer does not cover what is still being drawn
+    window.setTimeout(() => {
+        if (offerFor() !== id || theRunner().running)
+            return;
+        (0,_tourUi__WEBPACK_IMPORTED_MODULE_1__.showOffer)({
+            title: id === _tours__WEBPACK_IMPORTED_MODULE_3__.SCENES_TOUR ? 'New to Strut Scenes?' : 'New to the Strut Toolkit?',
+            text: id === _tours__WEBPACK_IMPORTED_MODULE_3__.SCENES_TOUR ? 'A short tour shows how to make a scene: characters, clips, checking and exporting.' : 'A short tour shows what the Toolkit adds to Blockbench and how it fits together.',
+            start: () => startTour(id),
+            never: () => store.dismiss(id),
+        });
+    }, 1200);
+}
+function loadTours(options) {
+    startPractice = options.startPracticeScene;
+    offeredThisSession = new Set();
+    tours = (0,_tours__WEBPACK_IMPORTED_MODULE_3__.createTours)({
+        inScene: () => (0,_utils__WEBPACK_IMPORTED_MODULE_2__.isStrutWorkspace)(),
+        startPracticeScene: () => startPractice(),
+        showAnimate: () => {
+            var _a;
+            if ((0,_utils__WEBPACK_IMPORTED_MODULE_2__.isStrutWorkspace)() && ((_a = Mode.selected) === null || _a === void 0 ? void 0 : _a.id) !== 'animate')
+                Modes.options.animate.select();
+        },
+        start: startTour,
+    });
+    Blockbench.on('select_project', maybeOffer);
+}
+function unloadTours() {
+    Blockbench.removeListener('select_project', maybeOffer);
+    runner === null || runner === void 0 ? void 0 : runner.close();
+    runner = null;
+    (0,_tourUi__WEBPACK_IMPORTED_MODULE_1__.dismissOffer)();
+}
+/** The Help menu entries: each tour can be played at any time, whether or not it was taken */
+function createTourMenuItems() {
+    const item = (id, name, icon, description, tour) => ({
+        action: new Action(id, { name, icon, description, category: 'help', click: () => startTour(tour) }),
+        menuCategory: 'help',
+    });
+    return [
+        item('strut_tour_toolkit', 'Strut Toolkit Tour', 'school', 'A short guided tour of what the Strut Toolkit adds to Blockbench. It can be skipped at any step and played again at any time', _tours__WEBPACK_IMPORTED_MODULE_3__.TOOLKIT_TOUR),
+        item('strut_tour_scenes', 'Strut Scenes Tour', 'theaters', 'A guided tour of making a scene for several characters, with a practice scene to follow along. It can be skipped at any step and played again at any time', _tours__WEBPACK_IMPORTED_MODULE_3__.SCENES_TOUR),
+    ];
+}
+
+
+/***/ }),
+
+/***/ "./ts/tour/tourUi.ts":
+/*!***************************!*\
+  !*** ./ts/tour/tourUi.ts ***!
+  \***************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   cardPosition: () => (/* binding */ cardPosition),
+/* harmony export */   createTourView: () => (/* binding */ createTourView),
+/* harmony export */   dismissOffer: () => (/* binding */ dismissOffer),
+/* harmony export */   findTarget: () => (/* binding */ findTarget),
+/* harmony export */   showOffer: () => (/* binding */ showOffer)
+/* harmony export */ });
+/**
+ * Draws a tour on the screen: the part of the screen a step is about is lit and the rest dimmed, with a card beside it that says what it is for
+ * <p>
+ * The card has Back, Next (Done on the last step) and Skip tour, and the keys do the same (Right and Enter go on, Left goes back, Escape skips), so a tour can be left
+ * at any step in one press. A step whose target is not on the screen is a card in the middle. The lit part follows the target while the card is up, so a panel that
+ * moves or a window that is resized does not leave it behind
+ */
+const STYLE_ID = 'strut_tour_style';
+const Z = 100000;
+const CSS = `
+    .strut_tour_dim { position: fixed; inset: 0; z-index: ${Z}; background: rgba(0, 0, 0, 0.6); }
+    .strut_tour_spot { position: fixed; z-index: ${Z + 1}; border-radius: 6px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--color-accent, #3a7bd5), 0 0 14px 2px var(--color-accent, #3a7bd5); transition: left 0.18s, top 0.18s, width 0.18s, height 0.18s; }
+    .strut_tour_card { position: fixed; z-index: ${Z + 2}; width: 340px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 8px;
+        background: var(--color-ui, #2b2e35); color: var(--color-text, #ddd); border: 1px solid var(--color-border, #444); box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55); font-size: 0.95em; line-height: 1.4; }
+    .strut_tour_card h3 { margin: 0 0 8px 0; font-size: 1.15em; }
+    .strut_tour_card p { margin: 0 0 8px 0; }
+    .strut_tour_card .strut_tour_action { display: inline-block; margin: 2px 0 8px 0; padding: 5px 12px; cursor: pointer; border-radius: 4px; background: var(--color-accent, #3a7bd5); color: var(--color-light, #fff); }
+    .strut_tour_card .strut_tour_foot { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .strut_tour_card .strut_tour_count { flex: 1; color: var(--color-subtle_text, #999); font-size: 0.85em; }
+    .strut_tour_button { padding: 4px 12px; cursor: pointer; border-radius: 4px; background: var(--color-button, #444); }
+    .strut_tour_button:hover { filter: brightness(1.2); }
+    .strut_tour_button.primary { background: var(--color-accent, #3a7bd5); color: var(--color-light, #fff); }
+    .strut_tour_button.quiet { background: transparent; color: var(--color-subtle_text, #999); }
+    .strut_tour_button.disabled { opacity: 0.4; pointer-events: none; }
+    .strut_tour_card .strut_tour_dots { display: flex; gap: 4px; margin-top: 10px; }
+    .strut_tour_card .strut_tour_dot { width: 6px; height: 6px; border-radius: 3px; background: var(--color-border, #555); }
+    .strut_tour_card .strut_tour_dot.on { background: var(--color-accent, #3a7bd5); }
+    .strut_tour_offer { position: fixed; right: 16px; bottom: 16px; z-index: ${Z}; width: 320px; box-sizing: border-box; padding: 12px 14px; border-radius: 8px;
+        background: var(--color-ui, #2b2e35); color: var(--color-text, #ddd); border: 1px solid var(--color-border, #444); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font-size: 0.95em; line-height: 1.4; }
+    .strut_tour_offer h3 { margin: 0 0 6px 0; font-size: 1.1em; }
+    .strut_tour_offer p { margin: 0 0 8px 0; }
+    .strut_tour_offer .row { display: flex; gap: 6px; flex-wrap: wrap; }
+`;
+let dim = null;
+let spot = null;
+let card = null;
+let follow;
+let keys = null;
+let current = null;
+let offer = null;
+function ensureStyle() {
+    if (document.getElementById(STYLE_ID))
+        return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = CSS;
+    document.head.append(style);
+}
+function element(tag, className = '', text = '') {
+    const node = document.createElement(tag);
+    if (className)
+        node.className = className;
+    if (text)
+        node.textContent = text;
+    return node;
+}
+/** The first element on the screen that a selector finds; a selector may also be {@code text:<tag>:<words>} for the first element of a kind that holds those words */
+function findTarget(selector) {
+    var _a;
+    if (!selector)
+        return null;
+    try {
+        if (selector.startsWith('text:')) {
+            const [, tag, words] = selector.split(':');
+            return (_a = [...document.querySelectorAll(tag)].find(node => { var _a; return node.getBoundingClientRect().width > 0 && ((_a = node.textContent) !== null && _a !== void 0 ? _a : '').trim().toLowerCase().startsWith(words.toLowerCase()); })) !== null && _a !== void 0 ? _a : null;
+        }
+        const found = document.querySelector(selector);
+        const box = found === null || found === void 0 ? void 0 : found.getBoundingClientRect();
+        // on the screen if it has a size (an element in a fixed or flex parent has no offsetParent, and is still there)
+        return found && box && box.width > 0 && box.height > 0 ? found : null;
+    }
+    catch (_b) {
+        return null;
+    }
+}
+/** Where the card goes beside {@code rect}, kept inside the window */
+function cardPosition(rect, cardSize, view, placement = 'right') {
+    const gap = 14;
+    const clamp = (value, size, limit) => Math.max(10, Math.min(value, limit - size - 10));
+    if (!rect || placement === 'center')
+        return { left: (view.width - cardSize.width) / 2, top: Math.max(10, (view.height - cardSize.height) / 2) };
+    const order = [placement, 'right', 'left', 'bottom', 'top'];
+    for (const side of order) {
+        let left;
+        let top;
+        if (side === 'right') {
+            left = rect.left + rect.width + gap;
+            top = rect.top;
+        }
+        else if (side === 'left') {
+            left = rect.left - cardSize.width - gap;
+            top = rect.top;
+        }
+        else if (side === 'bottom') {
+            left = rect.left;
+            top = rect.top + rect.height + gap;
+        }
+        else {
+            left = rect.left;
+            top = rect.top - cardSize.height - gap;
+        }
+        const fits = left >= 10 && top >= 10 && left + cardSize.width <= view.width - 10 && top + cardSize.height <= view.height - 10;
+        // right and left may hang off the bottom: they slide up, which keeps them beside the target
+        if (fits || ((side === 'right' || side === 'left') && left >= 10 && left + cardSize.width <= view.width - 10))
+            return { left: clamp(left, cardSize.width, view.width), top: clamp(top, cardSize.height, view.height) };
+        if (fits)
+            return { left, top };
+    }
+    // nowhere beside it: over the middle of it, which at least keeps the card on the screen
+    return { left: clamp(rect.left, cardSize.width, view.width), top: clamp(rect.top + rect.height / 2 - cardSize.height / 2, cardSize.height, view.height) };
+}
+function place() {
+    if (!card || !current)
+        return;
+    const target = findTarget(current.step.target);
+    const rect = target ? target.getBoundingClientRect() : null;
+    if (spot) {
+        if (rect && rect.width > 0 && rect.height > 0) {
+            spot.style.display = 'block';
+            spot.style.left = `${rect.left - 5}px`;
+            spot.style.top = `${rect.top - 5}px`;
+            spot.style.width = `${rect.width + 10}px`;
+            spot.style.height = `${rect.height + 10}px`;
+        }
+        else {
+            spot.style.display = 'none';
+        }
+    }
+    if (dim)
+        dim.style.display = rect ? 'none' : 'block';
+    const size = { width: card.offsetWidth, height: card.offsetHeight };
+    const where = cardPosition(rect && rect.width > 0 ? rect : null, size, { width: window.innerWidth, height: window.innerHeight }, current.step.placement);
+    card.style.left = `${where.left}px`;
+    card.style.top = `${where.top}px`;
+}
+function detach() {
+    dim === null || dim === void 0 ? void 0 : dim.remove();
+    spot === null || spot === void 0 ? void 0 : spot.remove();
+    card === null || card === void 0 ? void 0 : card.remove();
+    dim = spot = card = null;
+    current = null;
+    if (follow !== undefined) {
+        clearInterval(follow);
+        follow = undefined;
+    }
+    if (keys) {
+        document.removeEventListener('keydown', keys, true);
+        keys = null;
+    }
+    window.removeEventListener('resize', place);
+}
+function createTourView(getRunner) {
+    return {
+        show(step, position) {
+            ensureStyle();
+            dismissOffer();
+            if (!card) {
+                dim = element('div', 'strut_tour_dim');
+                spot = element('div', 'strut_tour_spot');
+                card = element('div', 'strut_tour_card');
+                document.body.append(dim, spot, card);
+                window.addEventListener('resize', place);
+                follow = window.setInterval(place, 250);
+                keys = event => {
+                    const runner = getRunner();
+                    if (!runner.running)
+                        return;
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        runner.skip();
+                    }
+                    else if (event.key === 'ArrowRight' || event.key === 'Enter') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        void runner.next();
+                    }
+                    else if (event.key === 'ArrowLeft') {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        void runner.back();
+                    }
+                };
+                document.addEventListener('keydown', keys, true);
+            }
+            current = { step, first: position.first, last: position.last };
+            card.replaceChildren();
+            card.append(element('h3', '', step.title));
+            for (const paragraph of step.body)
+                card.append(element('p', '', paragraph));
+            const runner = getRunner();
+            if (step.action) {
+                const action = element('div', 'strut_tour_action', step.action.label);
+                action.addEventListener('click', () => void runner.runAction());
+                card.append(action);
+            }
+            const foot = element('div', 'strut_tour_foot');
+            const skip = element('div', 'strut_tour_button quiet', position.last ? 'Close' : 'Skip tour');
+            const back = element('div', `strut_tour_button${position.first ? ' disabled' : ''}`, 'Back');
+            const next = element('div', 'strut_tour_button primary', position.last ? 'Done' : 'Next');
+            skip.addEventListener('click', () => runner.skip());
+            back.addEventListener('click', () => void runner.back());
+            next.addEventListener('click', () => void runner.next());
+            foot.append(element('div', 'strut_tour_count', `Step ${position.index + 1} of ${position.total}`), skip, back, next);
+            card.append(foot);
+            const dots = element('div', 'strut_tour_dots');
+            for (let i = 0; i < position.total; i++)
+                dots.append(element('div', `strut_tour_dot${i === position.index ? ' on' : ''}`));
+            card.append(dots);
+            place();
+            // the step may have opened a panel that is still drawing
+            window.setTimeout(place, 80);
+        },
+        hide() {
+            detach();
+        },
+    };
+}
+// ===============================================================
+// The invitation
+// ===============================================================
+function dismissOffer() {
+    offer === null || offer === void 0 ? void 0 : offer.remove();
+    offer = null;
+}
+/** A small card in the corner that offers a tour once: start it, not now, or never */
+function showOffer(options) {
+    ensureStyle();
+    dismissOffer();
+    offer = element('div', 'strut_tour_offer');
+    offer.append(element('h3', '', options.title), element('p', '', options.text));
+    const row = element('div', 'row');
+    const start = element('div', 'strut_tour_button primary', 'Take the tour');
+    const later = element('div', 'strut_tour_button', 'Not now');
+    const never = element('div', 'strut_tour_button quiet', 'Do not ask again');
+    start.addEventListener('click', () => {
+        dismissOffer();
+        options.start();
+    });
+    later.addEventListener('click', dismissOffer);
+    never.addEventListener('click', () => {
+        dismissOffer();
+        options.never();
+    });
+    row.append(start, later, never);
+    offer.append(row);
+    document.body.append(offer);
+}
+
+
+/***/ }),
+
+/***/ "./ts/tour/tours.ts":
+/*!**************************!*\
+  !*** ./ts/tour/tours.ts ***!
+  \**************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   SCENES_TOUR: () => (/* binding */ SCENES_TOUR),
+/* harmony export */   TOOLKIT_TOUR: () => (/* binding */ TOOLKIT_TOUR),
+/* harmony export */   createTours: () => (/* binding */ createTours)
+/* harmony export */ });
+const TOOLKIT_TOUR = 'toolkit';
+const SCENES_TOUR = 'scenes';
+function createTours(context) {
+    return [
+        {
+            id: TOOLKIT_TOUR,
+            name: 'Strut Toolkit: the basics',
+            description: 'What the Toolkit adds to Blockbench, from a model to a file the game reads',
+            steps: [
+                {
+                    id: 'welcome',
+                    title: 'Welcome to the Strut Toolkit',
+                    body: [
+                        'Strut is a mod that animates and simulates models. This plugin is where those models and their animations are made: it exports the files Strut reads.',
+                        'This tour takes a couple of minutes. You can skip it at any step with Skip tour or Escape, and play it again from the Help menu whenever you like.',
+                    ],
+                },
+                {
+                    id: 'projects',
+                    title: 'Two kinds of project',
+                    body: [
+                        'A Strut Animated Model is one character, block or item: its bones (groups), its cubes and meshes, its animations and its physics.',
+                        'Strut Scenes is for scenes that several characters take part in, animated together on one timeline. The second tour is about that.',
+                        'Both are in File, New.',
+                    ],
+                    target: 'text:li:file',
+                    placement: 'bottom',
+                },
+                {
+                    id: 'skeleton',
+                    title: 'The skeleton ID',
+                    body: [
+                        'Models that share a rig share a skeleton ID, such as my_mod:humanoid. Set it in File, Project (the Skeleton ID field).',
+                        'It is written into the model and into every animation exported from it. An animation made for a skeleton plays on every model with that ID, and a scene only lets a character fill a role made for its skeleton.',
+                        'Leave it empty for a model that is not used in scenes.',
+                    ],
+                },
+                {
+                    id: 'physics',
+                    title: 'Physics',
+                    body: [
+                        'The Physics mode (beside Edit, Paint and Animate) makes bones springs or chains, meshes cloth or flesh, and fits collision shapes. Simulate runs the real solvers on your model.',
+                        'The physics is saved with the model. Tools, Physics as JSON shows the same data as text.',
+                    ],
+                },
+                {
+                    id: 'animate',
+                    title: 'Animating',
+                    body: [
+                        'Animate as usual. Strut adds easing to keyframes (the Keyframe panel), expressions, and sounds, particles and events on the timeline.',
+                        'Animations are exported in one file for the model, and carry its skeleton ID.',
+                    ],
+                },
+                {
+                    id: 'armour',
+                    title: 'Armour',
+                    body: [
+                        'Armour is its own model, made on top of a character\'s skeleton. Mark the groups that hold a piece with Armour slot, and export a slot model from them. Armour that sits on a bone with flesh moves with it.',
+                    ],
+                },
+                {
+                    id: 'export',
+                    title: 'Exporting',
+                    body: [
+                        'File, Export has Export Strut Model (Binary) and Export Strut Animations (Binary), plus the armour exports. The files go into your mod\'s assets, or a pack made with the Pack Creator.',
+                    ],
+                    target: 'text:li:file',
+                    placement: 'bottom',
+                },
+                {
+                    id: 'to-scenes',
+                    title: 'Next: Strut Scenes',
+                    body: ['Making a scene for several characters works differently. The next tour shows how, with a practice scene you can throw away.'],
+                    action: { label: 'Take the Strut Scenes tour', run: () => context.start(SCENES_TOUR) },
+                },
+                {
+                    id: 'help',
+                    title: 'Find this again',
+                    body: ['Help, Strut Toolkit Tour plays this tour, and Help, Strut Scenes Tour the other. The plugin\'s documentation is in its repository, in the docs folder.'],
+                    target: 'text:li:help',
+                    placement: 'bottom',
+                },
+            ],
+        },
+        {
+            id: SCENES_TOUR,
+            name: 'Strut Scenes: making a scene',
+            description: 'Several characters, one timeline: roles, characters, clips, checking and exporting',
+            steps: [
+                {
+                    id: 'welcome',
+                    title: 'Making a scene',
+                    body: [
+                        'A scene is a few characters playing clips together. You animate all of them on one timeline, and the export splits it: each character gets its own file of clips, and the scene gets a layout that says who takes part and what the clips are.',
+                        'You can skip at any step and replay the tour from Help.',
+                    ],
+                },
+                {
+                    id: 'practice',
+                    title: 'A practice scene',
+                    body: ['No scene is open. Start a practice scene to follow along; it is an ordinary project you can close without saving.'],
+                    action: { label: 'Start a practice scene', run: () => context.startPracticeScene() },
+                    when: () => !context.inScene(),
+                },
+                {
+                    id: 'panel',
+                    title: 'The Scene panel',
+                    body: [
+                        'Everything about the scene is here: its name and kind at the top, then its characters, its clips, and Check and Export at the foot.',
+                        'The line above Check says how many things are still to do.',
+                    ],
+                    target: '#panel_strut_scene',
+                    placement: 'right',
+                    before: () => context.showAnimate(),
+                },
+                {
+                    id: 'kind',
+                    title: 'The kind of scene',
+                    body: [
+                        'A scene has a kind. A kind says who takes part, which skeleton each role needs, and which clips there are: what they are called, whether they loop, how long they may be.',
+                        'The gear at the top of the panel opens Scene Settings, where you choose the kind, name the scene and set its namespace (your mod\'s id). A free scene has no rules; a mod or a tool that knows your game adds the real kinds.',
+                    ],
+                    target: '#panel_strut_scene',
+                    placement: 'right',
+                },
+                {
+                    id: 'characters',
+                    title: 'Characters',
+                    body: [
+                        'Each role of the kind is a row with an Add button. Press it and pick the character: a ready-made one from a preset, or a model file with its texture. Its model and texture are loaded for you.',
+                        'A role can ask for a skeleton, and a character on another skeleton is refused. Roles marked optional can stay empty.',
+                        'Use the buttons on a row to show or hide the character, change who it is, give it another model of the same skeleton (your keyframes stay), or remove it.',
+                    ],
+                    target: '#panel_strut_scene',
+                    placement: 'right',
+                },
+                {
+                    id: 'viewport',
+                    title: 'Posing and standing',
+                    body: [
+                        'Click a character in the viewport to pick the bone you clicked, as in any animation. Rotate and move it, and key it.',
+                        'Where a character stands is its own move and turn: select its group (the one with an @ in the Outliner) and move or turn it. That position is built into its clips when you export, so in the game every character plays at the scene\'s origin.',
+                    ],
+                    target: '#preview',
+                    placement: 'left',
+                },
+                {
+                    id: 'clips',
+                    title: 'Clips',
+                    body: [
+                        'The Clips section lists what the kind of scene needs. Each row says what is missing, with a red mark for what is required.',
+                        'The plus button makes the next clip of that phase with the right name, loop mode and a length in range, and writes its phase, variant and side into the layout for you. In a free scene you name the clips yourself.',
+                        'Every character plays the clip of the same name from its own file, so key all of them in every clip.',
+                    ],
+                    target: '#panel_strut_scene',
+                    placement: 'right',
+                },
+                {
+                    id: 'animations',
+                    title: 'The clip list',
+                    body: ['Clips are the animations in this list. Select one to animate it. Animation, Animation Properties changes its length and loop mode, which a kind of scene may check.'],
+                    target: '#panel_animations',
+                    placement: 'right',
+                },
+                {
+                    id: 'timeline',
+                    title: 'The timeline',
+                    body: [
+                        'The timeline shows the bones you have selected, grouped by character: each character has a heading and a coloured band. Click a heading to fold that character\'s rows away or open them again.',
+                        'Everything you know from Blockbench works: keyframes, the graph editor, and the easing Strut adds.',
+                    ],
+                    target: '#panel_timeline',
+                    placement: 'top',
+                },
+                {
+                    id: 'tags',
+                    title: 'Tags and timing',
+                    body: [
+                        'Tools, Strut Scenes: Animation Tags sets a clip\'s phase, variant and side by hand when its kind does not name them, and moves one character\'s keys and events later or earlier than the others (a reaction a moment behind).',
+                    ],
+                    target: 'text:li:tools',
+                    placement: 'bottom',
+                },
+                {
+                    id: 'check',
+                    title: 'Check and Export',
+                    body: [
+                        'Check lists what is wrong. Errors stop an export (a required role with nobody in it, a character on the wrong skeleton, a clip that does not loop as its phase says); warnings are shown with it.',
+                        'Export writes each character\'s clips into its own clip set, made for its skeleton, and the scene\'s layout, into the pack folder you choose (a zip in the web version).',
+                    ],
+                    target: '#panel_strut_scene',
+                    placement: 'right',
+                },
+                {
+                    id: 'saving',
+                    title: 'Saving',
+                    body: ['A scene is saved as an ordinary Blockbench project (File, Save Project): the characters, their textures, the keyframes and the kind of scene all come back when you open it.'],
+                },
+                {
+                    id: 'done',
+                    title: 'That is the whole scene',
+                    body: [
+                        'Add the characters, make the clips, key them, Check, Export.',
+                        'To play this again: the ? at the top of the Scene panel, or Help, Strut Scenes Tour. View, Strut Scenes: Show or Hide Variable Placeholders brings back the panel that is hidden in scenes.',
+                    ],
+                },
+            ],
+        },
+    ];
+}
+
+
+/***/ }),
+
 /***/ "./ts/utils.ts":
 /*!*********************!*\
   !*** ./ts/utils.ts ***!
@@ -16496,10 +24344,13 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   hasModelDisplaySettings: () => (/* binding */ hasModelDisplaySettings),
 /* harmony export */   isEmpty: () => (/* binding */ isEmpty),
 /* harmony export */   isGeckoLibModel: () => (/* binding */ isGeckoLibModel),
+/* harmony export */   isStrutModelProject: () => (/* binding */ isStrutModelProject),
+/* harmony export */   isStrutWorkspace: () => (/* binding */ isStrutWorkspace),
 /* harmony export */   isValidNamespace: () => (/* binding */ isValidNamespace),
 /* harmony export */   isValidPath: () => (/* binding */ isValidPath),
 /* harmony export */   make: () => (/* binding */ make),
 /* harmony export */   onlyIfGeckoLib: () => (/* binding */ onlyIfGeckoLib),
+/* harmony export */   onlyIfStrutModel: () => (/* binding */ onlyIfStrutModel),
 /* harmony export */   removeCodecCallback: () => (/* binding */ removeCodecCallback),
 /* harmony export */   removeEventListener: () => (/* binding */ removeEventListener),
 /* harmony export */   removeMonkeypatches: () => (/* binding */ removeMonkeypatches)
@@ -16543,6 +24394,13 @@ const removeMonkeypatches = () => {
 /**
  * Wrap a callback object with a conditional check on the project being a GeckoLib project, for safety
  */
+/** Calls {@code callback} only while a Strut model project is focussed: what reads or writes a model's own properties does not run for a scene */
+const onlyIfStrutModel = (callback) => {
+    return e => {
+        if (isStrutModelProject())
+            callback(e);
+    };
+};
 const onlyIfGeckoLib = (callback) => {
     return e => {
         if (isGeckoLibModel())
@@ -16605,16 +24463,79 @@ const isValidNamespace = (namespace) => {
  */
 const isEmpty = (object = {}) => Object.keys(object).length === 0;
 /**
- * Whether the currently focussed model is a GeckoLib model
+ * Whether the focussed project is a Strut one, a model or a workspace: what the animation tools (easing, keyframe overrides, the animation export) work for
  */
-const isGeckoLibModel = () => Format.id === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_MODEL_ID;
+const isGeckoLibModel = () => Format.id === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_MODEL_ID || Format.id === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID;
+/** Whether the focussed project is a Strut model project: what the model tools (export a model, armour, physics, the model's own properties) work for */
+const isStrutModelProject = () => Format.id === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_MODEL_ID;
+/** Whether the focussed project is a workspace */
+const isStrutWorkspace = () => Format.id === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID;
 /**
  * Whether the current project is a GeckoLib model that has or uses item render perspective transforms
  */
 // settings[x].value is typed SettingsValue (string | number | boolean); this setting is a
 // checkbox and is always boolean at runtime, but the cast keeps this function's own return type
 // boolean rather than widening to `boolean | SettingsValue`
-const hasModelDisplaySettings = () => Boolean(isGeckoLibModel() && Project && ((Project[_constants__WEBPACK_IMPORTED_MODULE_0__.PROPERTY_MODEL_TYPE] === _constants__WEBPACK_IMPORTED_MODULE_0__.GeckoModelType.ITEM || !isEmpty(Project.display_settings)) || settings[_constants__WEBPACK_IMPORTED_MODULE_0__.SETTING_ALWAYS_SHOW_DISPLAY].value));
+// a model project only: a scene has no model, so no display settings; and the setting may not exist (it is read as off)
+const hasModelDisplaySettings = () => { var _a; return Boolean(isStrutModelProject() && Project && ((Project[_constants__WEBPACK_IMPORTED_MODULE_0__.PROPERTY_MODEL_TYPE] === _constants__WEBPACK_IMPORTED_MODULE_0__.GeckoModelType.ITEM || !isEmpty(Project.display_settings)) || ((_a = settings[_constants__WEBPACK_IMPORTED_MODULE_0__.SETTING_ALWAYS_SHOW_DISPLAY]) === null || _a === void 0 ? void 0 : _a.value))); };
+
+
+/***/ }),
+
+/***/ "./ts/uvBoxSelectFix.ts":
+/*!******************************!*\
+  !*** ./ts/uvBoxSelectFix.ts ***!
+  \******************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   loadUvBoxSelectFix: () => (/* binding */ loadUvBoxSelectFix),
+/* harmony export */   unloadUvBoxSelectFix: () => (/* binding */ unloadUvBoxSelectFix)
+/* harmony export */ });
+/* eslint-disable @typescript-eslint/no-explicit-any */
+let patched = null;
+/** Whether the selection is a mesh and no cube: what is being edited has face UVs, so there are no box UVs to be selecting by */
+function onlyMeshesSelected() {
+    var _a, _b, _c, _d, _e, _f;
+    const scope = globalThis;
+    return ((_c = (_b = (_a = scope.Mesh) === null || _a === void 0 ? void 0 : _a.selected) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0 && ((_f = (_e = (_d = scope.Cube) === null || _d === void 0 ? void 0 : _d.selected) === null || _e === void 0 ? void 0 : _e.length) !== null && _f !== void 0 ? _f : 0) === 0;
+}
+function loadUvBoxSelectFix() {
+    if (patched)
+        return;
+    const editor = globalThis.UVEditor;
+    const vue = editor === null || editor === void 0 ? void 0 : editor.vue;
+    if (!vue || typeof vue.onPointerDown !== 'function' || typeof editor.isBoxUV !== 'function') {
+        console.warn('[Strut Toolkit] The UV editor was not found, so the box selection fix was not installed.');
+        return;
+    }
+    const original = vue.onPointerDown;
+    const wrapper = function (...args) {
+        if (!onlyMeshesSelected())
+            return original.apply(this, args);
+        const isBoxUV = editor.isBoxUV;
+        editor.isBoxUV = () => false;
+        try {
+            // the handler reads it as the box selection begins, before anything is dragged
+            return original.apply(this, args);
+        }
+        finally {
+            editor.isBoxUV = isBoxUV;
+        }
+    };
+    vue.onPointerDown = wrapper;
+    patched = { vue, original, wrapper };
+}
+function unloadUvBoxSelectFix() {
+    if (!patched)
+        return;
+    // only if nothing else has wrapped it since: another plugin's wrapper is not ours to remove
+    if (patched.vue.onPointerDown === patched.wrapper)
+        patched.vue.onPointerDown = patched.original;
+    patched = null;
+}
 
 
 /***/ }),
@@ -16765,18 +24686,26 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var semver_functions_satisfies__WEBPACK_IMPORTED_MODULE_1___default = /*#__PURE__*/__webpack_require__.n(semver_functions_satisfies__WEBPACK_IMPORTED_MODULE_1__);
 /* harmony import */ var _package_json__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../package.json */ "./package.json");
 /* harmony import */ var _animationUi__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./animationUi */ "./ts/animationUi.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./utils */ "./ts/utils.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! ./binary/skeletonId */ "./ts/binary/skeletonId.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./utils */ "./ts/utils.ts");
 /* harmony import */ var _keyframe__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./keyframe */ "./ts/keyframe.ts");
-/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
-/* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./strutCodec */ "./ts/strutCodec.ts");
-/* harmony import */ var _armourUi__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./armourUi */ "./ts/armourUi.ts");
-/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
-/* harmony import */ var _strutJsonAnimationCodec__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./strutJsonAnimationCodec */ "./ts/strutJsonAnimationCodec.ts");
-/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
+/* harmony import */ var _codec__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./codec */ "./ts/codec.ts");
+/* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_17__ = __webpack_require__(/*! ./strutCodec */ "./ts/strutCodec.ts");
+/* harmony import */ var _armourUi__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./armourUi */ "./ts/armourUi.ts");
+/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_18__ = __webpack_require__(/*! ./strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
+/* harmony import */ var _strutJsonAnimationCodec__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./strutJsonAnimationCodec */ "./ts/strutJsonAnimationCodec.ts");
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
 /* harmony import */ var _events__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./events */ "./ts/events.ts");
-/* harmony import */ var _physicsUi__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ./physicsUi */ "./ts/physicsUi.ts");
+/* harmony import */ var _physicsUi__WEBPACK_IMPORTED_MODULE_19__ = __webpack_require__(/*! ./physicsUi */ "./ts/physicsUi.ts");
 /* harmony import */ var _physicsTab__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./physicsTab */ "./ts/physicsTab.ts");
 /* harmony import */ var _armaturePasteFix__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./armaturePasteFix */ "./ts/armaturePasteFix.ts");
+/* harmony import */ var _uvBoxSelectFix__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./uvBoxSelectFix */ "./ts/uvBoxSelectFix.ts");
+/* harmony import */ var _stage_stageUi__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./stage/stageUi */ "./ts/stage/stageUi.ts");
+/* harmony import */ var _tour_tourManager__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./tour/tourManager */ "./ts/tour/tourManager.ts");
+
+
+
+
 
 
 
@@ -16816,15 +24745,18 @@ if (!semver_functions_satisfies__WEBPACK_IMPORTED_MODULE_1___default()(semver_fu
             (0,_keyframe__WEBPACK_IMPORTED_MODULE_5__.loadKeyframeOverrides)();
             (0,_physicsTab__WEBPACK_IMPORTED_MODULE_6__.loadPhysicsTab)();
             (0,_armaturePasteFix__WEBPACK_IMPORTED_MODULE_7__.loadArmaturePasteFix)();
+            (0,_uvBoxSelectFix__WEBPACK_IMPORTED_MODULE_8__.loadUvBoxSelectFix)();
+            (0,_stage_stageUi__WEBPACK_IMPORTED_MODULE_9__.loadStageUi)();
+            (0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_10__.loadTours)({ startPracticeScene: _stage_stageUi__WEBPACK_IMPORTED_MODULE_9__.startPracticeScene });
             // Fixes GeckoLib .animation.json import - live-verified that Blockbench's own "Import
             // Animations" panel button dispatches through AnimationCodec.getCodec(), which falls
             // back to Blockbench's generic, GeckoLib-unaware `bedrock` codec whenever a format (like
             // Strut, until now) has none of its own. See strutJsonAnimationCodec.ts's own top
             // comment for the full investigation
-            _codec__WEBPACK_IMPORTED_MODULE_8__.format.animation_codec = (0,_strutJsonAnimationCodec__WEBPACK_IMPORTED_MODULE_9__.createStrutJsonAnimationCodec)();
+            _codec__WEBPACK_IMPORTED_MODULE_11__.format.animation_codec = (0,_strutJsonAnimationCodec__WEBPACK_IMPORTED_MODULE_12__.createStrutJsonAnimationCodec)();
             pluginSettings = createPluginSettings();
-            pluginProperties = [...createPluginProperties(), ...(0,_armourUi__WEBPACK_IMPORTED_MODULE_10__.createArmourProperties)()];
-            pluginMenuItems = [...createPluginMenuItems(), ...(0,_armourUi__WEBPACK_IMPORTED_MODULE_10__.createArmourMenuItems)()];
+            pluginProperties = [...createPluginProperties(), ...(0,_armourUi__WEBPACK_IMPORTED_MODULE_13__.createArmourProperties)()];
+            pluginMenuItems = [...createPluginMenuItems(), ...(0,_armourUi__WEBPACK_IMPORTED_MODULE_13__.createArmourMenuItems)(), ...(0,_stage_stageUi__WEBPACK_IMPORTED_MODULE_9__.createStageMenuItems)(), ...(0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_10__.createTourMenuItems)()];
             for (const menuItem of pluginMenuItems) {
                 MenuBar.addAction(menuItem.action, menuItem.menuCategory);
             }
@@ -16840,17 +24772,20 @@ if (!semver_functions_satisfies__WEBPACK_IMPORTED_MODULE_1___default()(semver_fu
             for (const menuItem of pluginMenuItems) {
                 menuItem.action.delete();
             }
+            (0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_10__.unloadTours)();
+            (0,_stage_stageUi__WEBPACK_IMPORTED_MODULE_9__.unloadStageUi)();
+            (0,_uvBoxSelectFix__WEBPACK_IMPORTED_MODULE_8__.unloadUvBoxSelectFix)();
             (0,_armaturePasteFix__WEBPACK_IMPORTED_MODULE_7__.unloadArmaturePasteFix)();
             (0,_physicsTab__WEBPACK_IMPORTED_MODULE_6__.unloadPhysicsTab)();
             (0,_keyframe__WEBPACK_IMPORTED_MODULE_5__.unloadKeyframeOverrides)();
             (0,_animationUi__WEBPACK_IMPORTED_MODULE_4__.unloadAnimationUI)();
             (0,_events__WEBPACK_IMPORTED_MODULE_3__.removeEventListeners)();
-            if (_codec__WEBPACK_IMPORTED_MODULE_8__.format.animation_codec) {
-                delete AnimationCodec.codecs[_codec__WEBPACK_IMPORTED_MODULE_8__.format.animation_codec.id];
-                _codec__WEBPACK_IMPORTED_MODULE_8__.format.animation_codec = undefined;
+            if (_codec__WEBPACK_IMPORTED_MODULE_11__.format.animation_codec) {
+                delete AnimationCodec.codecs[_codec__WEBPACK_IMPORTED_MODULE_11__.format.animation_codec.id];
+                _codec__WEBPACK_IMPORTED_MODULE_11__.format.animation_codec = undefined;
             }
-            _codec__WEBPACK_IMPORTED_MODULE_8__.format.delete();
-            delete Formats[_constants__WEBPACK_IMPORTED_MODULE_11__.LEGACY_MODEL_ID];
+            _codec__WEBPACK_IMPORTED_MODULE_11__.format.delete();
+            delete Formats[_constants__WEBPACK_IMPORTED_MODULE_14__.LEGACY_MODEL_ID];
             console.clear();
         },
     }));
@@ -16862,31 +24797,31 @@ if (!semver_functions_satisfies__WEBPACK_IMPORTED_MODULE_1___default()(semver_fu
  */
 function createPluginSettings() {
     return [
-        new Setting(_constants__WEBPACK_IMPORTED_MODULE_11__.SETTING_AUTO_PARTICLE_TEXTURE, {
+        new Setting(_constants__WEBPACK_IMPORTED_MODULE_14__.SETTING_AUTO_PARTICLE_TEXTURE, {
             value: true,
             category: "export",
             name: "Auto-compute block/item particle texture",
             description: "Attempt to auto-compute the particle texture for a Strut block/item model if one isn't already specified when exporting the display settings json"
         }),
-        new Setting(_constants__WEBPACK_IMPORTED_MODULE_11__.BAKE_IN_BEZIER_KEYFRAMES, {
+        new Setting(_constants__WEBPACK_IMPORTED_MODULE_14__.BAKE_IN_BEZIER_KEYFRAMES, {
             value: false,
             category: "export",
             name: "Bake in bezier keyframes",
             description: "When true Blockbench makes a ton of linear keyframes to form the illusion of a bezier easing, rather than properly setting the easing to bezier."
         }),
-        new Setting(_constants__WEBPACK_IMPORTED_MODULE_11__.SETTING_ALWAYS_SHOW_DISPLAY, {
+        new Setting(_constants__WEBPACK_IMPORTED_MODULE_14__.SETTING_ALWAYS_SHOW_DISPLAY, {
             value: false,
             category: "edit",
             name: "Always show display tab",
             description: "Force the Display tab to always show, even when not an Item type model"
         }),
-        new Setting(_constants__WEBPACK_IMPORTED_MODULE_11__.SETTING_REMEMBER_EXPORT_LOCATIONS, {
+        new Setting(_constants__WEBPACK_IMPORTED_MODULE_14__.SETTING_REMEMBER_EXPORT_LOCATIONS, {
             value: true,
             category: "export",
             name: "Remember file export locations",
             description: "Remember where you export model/display/animation files to for re-use. Stores the file paths in the bbmodel project file."
         }),
-        (0,_utils__WEBPACK_IMPORTED_MODULE_12__.make)(new Setting(_constants__WEBPACK_IMPORTED_MODULE_11__.SETTING_DEFAULT_MODID, {
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Setting(_constants__WEBPACK_IMPORTED_MODULE_14__.SETTING_DEFAULT_MODID, {
             // The below is absolutely disgusting, but I have no choice because this is a bug in Blockbench's API
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment
             // @ts-ignore
@@ -16912,45 +24847,66 @@ function createPluginSettings() {
  */
 function createPluginProperties() {
     return [
-        (0,_utils__WEBPACK_IMPORTED_MODULE_12__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_11__.PROPERTY_MODID, {
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_MODID, {
             label: "Mod ID",
             condition: {
-                formats: [_constants__WEBPACK_IMPORTED_MODULE_11__.STRUT_MODEL_ID]
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_MODEL_ID]
             },
             values: [],
-            merge_validation: _utils__WEBPACK_IMPORTED_MODULE_12__.isValidNamespace
+            merge_validation: _utils__WEBPACK_IMPORTED_MODULE_15__.isValidNamespace
         }), property => {
             property['placeholder'] = 'my_modid';
             property['description'] = 'The modid of the mod this model is for';
             property.getDefault = function () {
-                return String(settings[_constants__WEBPACK_IMPORTED_MODULE_11__.SETTING_DEFAULT_MODID].value);
+                return String(settings[_constants__WEBPACK_IMPORTED_MODULE_14__.SETTING_DEFAULT_MODID].value);
             };
         }),
-        (0,_utils__WEBPACK_IMPORTED_MODULE_12__.make)(new Property(ModelProject, "enum", _constants__WEBPACK_IMPORTED_MODULE_11__.PROPERTY_MODEL_TYPE, {
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "enum", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_MODEL_TYPE, {
             label: "Model Type",
             condition: {
-                formats: [_constants__WEBPACK_IMPORTED_MODULE_11__.STRUT_MODEL_ID]
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_MODEL_ID]
             },
             exposed: false,
-            options: _constants__WEBPACK_IMPORTED_MODULE_11__.GeckoModelType,
-            values: Object.values(_constants__WEBPACK_IMPORTED_MODULE_11__.GeckoModelType)
+            options: _constants__WEBPACK_IMPORTED_MODULE_14__.GeckoModelType,
+            values: Object.values(_constants__WEBPACK_IMPORTED_MODULE_14__.GeckoModelType)
         }), property => {
             property['description'] = 'The type of Strut object this model is for. Leave as the default value if unsure';
         }),
-        (0,_utils__WEBPACK_IMPORTED_MODULE_12__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_11__.PROPERTY_PHYSICS, {
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_SKELETON_ID, {
+            label: "Skeleton ID",
+            condition: {
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_MODEL_ID]
+            },
+            values: [],
+            merge_validation: (id) => id === '' || (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_16__.isValidSkeletonId)(id)
+        }), property => {
+            property['placeholder'] = 'my_modid:creature';
+            property['description'] = 'The rig this model is built on. A scene only lets a model fill a role made for its skeleton ID, and animations exported from this project carry it. Leave empty if the model is not used in scenes';
+        }),
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_STAGE, {
+            label: "Strut Workspace",
+            condition: {
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_WORKSPACE_ID]
+            },
+            exposed: false,
+            values: []
+        }), property => {
+            property['description'] = 'The workspace data of the project as JSON (use the Workspace actions under Tools)';
+        }),
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "string", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_PHYSICS, {
             label: "Strut Physics",
             condition: {
-                formats: [_constants__WEBPACK_IMPORTED_MODULE_11__.STRUT_MODEL_ID]
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_MODEL_ID]
             },
             exposed: false,
             values: []
         }), property => {
             property['description'] = 'The physics of the model as JSON (edit it under Tools, Strut Physics)';
         }),
-        (0,_utils__WEBPACK_IMPORTED_MODULE_12__.make)(new Property(ModelProject, "instance", _constants__WEBPACK_IMPORTED_MODULE_11__.PROPERTY_FILEPATH_CACHE, {
+        (0,_utils__WEBPACK_IMPORTED_MODULE_15__.make)(new Property(ModelProject, "instance", _constants__WEBPACK_IMPORTED_MODULE_14__.PROPERTY_FILEPATH_CACHE, {
             label: "Strut Filepath Cache",
             condition: {
-                formats: [_constants__WEBPACK_IMPORTED_MODULE_11__.STRUT_MODEL_ID]
+                formats: [_constants__WEBPACK_IMPORTED_MODULE_14__.STRUT_MODEL_ID]
             },
             exposed: false,
             values: []
@@ -16975,9 +24931,9 @@ function createPluginMenuItems() {
                 icon: "save",
                 description: "Export your model geometry as a .strutmodel binary file for Strut.",
                 category: "file",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)(),
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)(),
                 click: function () {
-                    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_13__.exportBinaryModel)();
+                    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_17__.exportBinaryModel)();
                 },
             }),
             menuCategory: 'file.export'
@@ -16988,9 +24944,9 @@ function createPluginMenuItems() {
                 icon: "shield",
                 description: "Select the bones (groups) that hold an armour piece in the outliner first, then pick its slot: exports only their geometry, on top of the bones above them, so it is worn by bone name.",
                 category: "file",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)(),
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)(),
                 click: function () {
-                    (0,_armourUi__WEBPACK_IMPORTED_MODULE_10__.exportSelectedSlot)();
+                    (0,_armourUi__WEBPACK_IMPORTED_MODULE_13__.exportSelectedSlot)();
                 },
             }),
             menuCategory: 'file.export'
@@ -17004,7 +24960,7 @@ function createPluginMenuItems() {
                 description: "Open a .strutmodel binary file as a new Strut project.",
                 category: "file",
                 click: function () {
-                    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_13__.importBinaryModel)();
+                    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_17__.importBinaryModel)();
                 },
             }),
             menuCategory: 'file.import'
@@ -17015,8 +24971,8 @@ function createPluginMenuItems() {
                 icon: "icon-bb_interface",
                 description: "Export your item/block display settings for Strut.",
                 category: "file",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)() && (0,_utils__WEBPACK_IMPORTED_MODULE_12__.hasModelDisplaySettings)(),
-                click: _codec__WEBPACK_IMPORTED_MODULE_8__.buildDisplaySettingsJson,
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)() && (0,_utils__WEBPACK_IMPORTED_MODULE_15__.hasModelDisplaySettings)(),
+                click: _codec__WEBPACK_IMPORTED_MODULE_11__.buildDisplaySettingsJson,
             }),
             menuCategory: 'file.export'
         },
@@ -17039,9 +24995,9 @@ function createPluginMenuItems() {
                 icon: "save",
                 description: "Export your model animations as a .strutanim binary file for Strut.",
                 category: "file",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)() && !(0,_utils__WEBPACK_IMPORTED_MODULE_12__.isEmpty)(AnimationItem.all),
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)() && !(0,_utils__WEBPACK_IMPORTED_MODULE_15__.isEmpty)(AnimationItem.all),
                 click: function () {
-                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.exportBinaryAnimations)();
+                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_18__.exportBinaryAnimations)();
                 },
             }),
             menuCategory: 'file.export'
@@ -17052,9 +25008,9 @@ function createPluginMenuItems() {
                 icon: "waves",
                 description: "Edit the model's physics as JSON, check it and preview the response curves. The Physics tab is the visual way.",
                 category: "edit",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)(),
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)(),
                 click: function () {
-                    (0,_physicsUi__WEBPACK_IMPORTED_MODULE_15__.openPhysicsDialog)();
+                    (0,_physicsUi__WEBPACK_IMPORTED_MODULE_19__.openPhysicsDialog)();
                 },
             }),
             menuCategory: 'tools'
@@ -17067,9 +25023,9 @@ function createPluginMenuItems() {
                 icon: "movie",
                 description: "Import a .strutanim binary file's animations into the current project.",
                 category: "file",
-                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_12__.isGeckoLibModel)(),
+                condition: () => (0,_utils__WEBPACK_IMPORTED_MODULE_15__.isStrutModelProject)(),
                 click: function () {
-                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.importBinaryAnimations)();
+                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_18__.importBinaryAnimations)();
                 },
             }),
             menuCategory: 'file.import'

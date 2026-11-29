@@ -45,7 +45,12 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf> {
 
     if let (Ok(real), Ok(base)) = (anchor.canonicalize(), root.canonicalize()) {
         if !real.starts_with(&base) {
-            return Err(Error::Outside(rel.to_string()));
+            /* The one exception: the view of the mod (see `modview`) links its folders to the mod's own, and those are the project. */
+            let inside_mod = crate::project::mod_source(root).and_then(|resources| resources.canonicalize().ok()).is_some_and(|resources| real.starts_with(resources));
+
+            if !inside_mod {
+                return Err(Error::Outside(rel.to_string()));
+            }
         }
     }
 
@@ -93,7 +98,8 @@ pub fn list_dir(root: &Path, rel: &str) -> Result<Vec<Entry>> {
             continue;
         }
 
-        let meta = entry.metadata().map_err(|e| Error::io(entry.path(), e))?;
+        /* What a link points to is what it is (the mod's folders are linked into its view). */
+        let meta = fs::metadata(entry.path()).map_err(|e| Error::io(entry.path(), e))?;
         let child = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
 
         entries.push(Entry { kind: if meta.is_dir() { FileKind::Other } else { locate(&child).kind }, name, rel: child, is_dir: meta.is_dir(), size: meta.len() });
@@ -202,6 +208,10 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<()> {
     let source = resolve(root, from)?;
     let target = resolve(root, to)?;
 
+    if crate::modview::is_link(&source) {
+        return Err(Error::invalid(format!("{from} is a folder of the mod linked into this view, so it cannot be renamed or moved here: rename the folder in the mod itself.")));
+    }
+
     check_new(&target, to)?;
 
     if let Some(parent) = target.parent() {
@@ -209,6 +219,223 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<()> {
     }
 
     fs::rename(&source, &target).map_err(|e| Error::io(&source, e))
+}
+
+/// What a merging move did.
+#[derive(Debug, Default, Clone, serde::Serialize, PartialEq)]
+pub struct Merged {
+    pub moved: usize,
+    pub replaced: usize,
+    pub skipped: usize,
+    /// The target already existed, so what was moved went inside it (and the move cannot be undone as a rename).
+    pub merged: bool,
+}
+
+/// The files a move of `from` to `to` would overwrite: when `to` already exists and both are folders, every file of `from` that has a file of the same name at the same place in
+/// `to` (a folder is merged, as Windows does); when both are files, `to` itself. Paths are relative to the pack, as they would be after the move. Empty when nothing is in the way.
+pub fn move_conflicts(root: &Path, from: &str, to: &str) -> Result<Vec<String>> {
+    let source = resolve(root, from)?;
+    let target = resolve(root, to)?;
+    let mut found = Vec::new();
+
+    if !target.exists() {
+        return Ok(found);
+    }
+
+    match (source.is_dir(), target.is_dir()) {
+        (true, true) => collect_conflicts(&source, &target, to, &mut found)?,
+        (false, false) => found.push(to.to_string()),
+        (true, false) => return Err(Error::invalid(format!("{to} is a file, so the folder {from} cannot be put there."))),
+        (false, true) => return Err(Error::invalid(format!("{to} is a folder, so the file {from} cannot be put there."))),
+    }
+
+    Ok(found)
+}
+
+fn collect_conflicts(source: &Path, target: &Path, prefix: &str, found: &mut Vec<String>) -> Result<()> {
+    for entry in fs::read_dir(source).map_err(|e| Error::io(source, e))?.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let there = target.join(&name);
+        let rel = format!("{prefix}/{name}");
+
+        if !there.exists() {
+            continue;
+        }
+
+        match (entry.path().is_dir(), there.is_dir()) {
+            (true, true) => collect_conflicts(&entry.path(), &there, &rel, found)?,
+            (false, false) => found.push(rel),
+            _ => return Err(Error::invalid(format!("{rel} is a folder in one place and a file in the other, so they cannot be merged."))),
+        }
+    }
+
+    Ok(())
+}
+
+/// Moves `from` to `to`, merging when `to` is a folder that already exists: what is in `from` goes inside it, folder by folder, and a file that is already there is replaced
+/// (`replace`) or left as it is and the one being moved stays where it was (not `replace`). The folders that are emptied are removed.
+pub fn merge_move(root: &Path, from: &str, to: &str, replace: bool) -> Result<Merged> {
+    let source = resolve(root, from)?;
+    let target = resolve(root, to)?;
+    let mut done = Merged::default();
+
+    if !target.exists() {
+        rename(root, from, to)?;
+        done.moved = 1;
+        return Ok(done);
+    }
+
+    if target.starts_with(&source) && target != source {
+        return Err(Error::invalid(format!("{from} cannot be moved into itself.")));
+    }
+
+    done.merged = true;
+    merge_into(&source, &target, replace, &mut done)?;
+    Ok(done)
+}
+
+fn merge_into(source: &Path, target: &Path, replace: bool, done: &mut Merged) -> Result<()> {
+    if source.is_file() {
+        if target.exists() && !replace {
+            done.skipped += 1;
+            return Ok(());
+        }
+
+        if target.exists() {
+            fs::remove_file(target).map_err(|e| Error::io(target, e))?;
+            done.replaced += 1;
+        } else {
+            done.moved += 1;
+        }
+
+        return fs::rename(source, target).map_err(|e| Error::io(source, e));
+    }
+
+    fs::create_dir_all(target).map_err(|e| Error::io(target, e))?;
+
+    for entry in fs::read_dir(source).map_err(|e| Error::io(source, e))?.flatten() {
+        merge_into(&entry.path(), &target.join(entry.file_name()), replace, done)?;
+    }
+
+    /* Only an emptied folder goes: what was skipped stays where it was. */
+    let _ = fs::remove_dir(source);
+    Ok(())
+}
+
+/// What copying from another pack did.
+#[derive(Debug, Default, Clone, serde::Serialize, PartialEq)]
+pub struct Copied {
+    pub copied: usize,
+    pub replaced: usize,
+    pub skipped: usize,
+    /// The path in this pack of what was copied (the file, or the folder), for opening it.
+    pub rel: String,
+}
+
+/// Where a file or folder of another pack lands in this one: the folder it is dropped on, with its own name.
+fn landing(target_folder: &str, source_rel: &str) -> Result<String> {
+    let name = source_rel.rsplit('/').next().filter(|n| !n.is_empty()).ok_or_else(|| Error::invalid("The pack's own folder cannot be copied as one entry."))?;
+
+    Ok(if target_folder.is_empty() { name.to_string() } else { format!("{target_folder}/{name}") })
+}
+
+fn copy_conflicts_in(source: &Path, target: &Path, prefix: &str, found: &mut Vec<String>) -> Result<()> {
+    if source.is_file() {
+        if target.exists() {
+            found.push(prefix.to_string());
+        }
+
+        return Ok(());
+    }
+
+    for entry in fs::read_dir(source).map_err(|e| Error::io(source, e))?.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+
+        if name == crate::project::META_DIR {
+            continue;
+        }
+
+        copy_conflicts_in(&entry.path(), &target.join(&name), &format!("{prefix}/{name}"), found)?;
+    }
+
+    Ok(())
+}
+
+/// The files that copying `source_rel` of the pack at `source_root` into `target_folder` of this pack would overwrite, as paths of this pack. The pack the entry comes from is not
+/// changed: this is a copy.
+pub fn copy_from_conflicts(source_root: &Path, source_rel: &str, root: &Path, target_folder: &str) -> Result<Vec<String>> {
+    let source = resolve(source_root, source_rel)?;
+    let to = landing(target_folder, source_rel)?;
+    let target = resolve(root, &to)?;
+    let mut found = Vec::new();
+
+    if !source.exists() {
+        return Err(Error::invalid(format!("{source_rel} is no longer in the other pack.")));
+    }
+
+    if source.is_dir() != target.is_dir() && target.exists() {
+        return Err(Error::invalid(format!("{to} is a {} here, so the {} cannot be put there.", if target.is_dir() { "folder" } else { "file" }, if source.is_dir() { "folder" } else { "file" })));
+    }
+
+    copy_conflicts_in(&source, &target, &to, &mut found)?;
+    Ok(found)
+}
+
+fn copy_into(source: &Path, target: &Path, replace: bool, done: &mut Copied) -> Result<()> {
+    if source.is_file() {
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|e| Error::io(parent, e))?;
+        }
+
+        if target.exists() {
+            if !replace {
+                done.skipped += 1;
+                return Ok(());
+            }
+
+            done.replaced += 1;
+        } else {
+            done.copied += 1;
+        }
+
+        fs::copy(source, target).map_err(|e| Error::io(source, e))?;
+        return Ok(());
+    }
+
+    fs::create_dir_all(target).map_err(|e| Error::io(target, e))?;
+
+    for entry in fs::read_dir(source).map_err(|e| Error::io(source, e))?.flatten() {
+        if entry.file_name().to_string_lossy() == crate::project::META_DIR {
+            continue;
+        }
+
+        copy_into(&entry.path(), &target.join(entry.file_name()), replace, done)?;
+    }
+
+    Ok(())
+}
+
+/// Copies a file or folder of another pack into `target_folder` of this one ('' is the top of the pack), merging with a folder of the same name as Windows does: a file that is
+/// already there is replaced (`replace`) or left as it is.
+pub fn copy_from_pack(source_root: &Path, source_rel: &str, root: &Path, target_folder: &str, replace: bool) -> Result<Copied> {
+    let source = resolve(source_root, source_rel)?;
+    let to = landing(target_folder, source_rel)?;
+    let target = resolve(root, &to)?;
+
+    if !source.exists() {
+        return Err(Error::invalid(format!("{source_rel} is no longer in the other pack.")));
+    }
+
+    if let (Ok(a), Ok(b)) = (fs::canonicalize(&source), fs::canonicalize(root)) {
+        if a.starts_with(&b) {
+            return Err(Error::invalid("That is a file of this pack: move it in the tree instead."));
+        }
+    }
+
+    let mut done = Copied { rel: to, ..Default::default() };
+
+    copy_into(&source, &target, replace, &mut done)?;
+    Ok(done)
 }
 
 /// Moves a file or folder to the Recycle Bin, so a mistake can be undone from Windows.
@@ -219,12 +446,90 @@ pub fn delete(root: &Path, rel: &str) -> Result<()> {
 
     let path = resolve(root, rel)?;
 
+    if crate::modview::is_link(&path) {
+        return Err(Error::invalid(format!("{rel} is a folder of the mod linked into this view, so it cannot be deleted here: delete the files inside it, or the folder in the mod itself.")));
+    }
+
     trash::delete(&path).map_err(|e| Error::Other(format!("{rel} could not be moved to the Recycle Bin: {e}")))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_entry_of_another_pack_is_copied_in_and_merged() {
+        let one = tempfile::tempdir().unwrap();
+        let two = tempfile::tempdir().unwrap();
+        let put = |root: &Path, rel: &str, text: &str| {
+            let path = root.join(rel);
+
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+
+        put(one.path(), "data/x/models/a.txt", "from one a");
+        put(one.path(), "data/x/models/b.txt", "from one b");
+        put(one.path(), ".packcreator/history/h.txt", "never copied");
+        put(two.path(), "stuff/models/a.txt", "two a");
+
+        /* A folder dropped on a folder: it lands inside, under its own name. */
+        assert_eq!(copy_from_conflicts(one.path(), "data/x/models", two.path(), "stuff").unwrap(), vec!["stuff/models/a.txt"]);
+
+        let skipped = copy_from_pack(one.path(), "data/x/models", two.path(), "stuff", false).unwrap();
+
+        assert_eq!((skipped.copied, skipped.replaced, skipped.skipped, skipped.rel.as_str()), (1, 0, 1, "stuff/models"));
+        assert_eq!(fs::read_to_string(two.path().join("stuff/models/a.txt")).unwrap(), "two a");
+        assert_eq!(fs::read_to_string(two.path().join("stuff/models/b.txt")).unwrap(), "from one b");
+        /* A copy: the other pack keeps everything. */
+        assert!(one.path().join("data/x/models/a.txt").is_file());
+
+        let replaced = copy_from_pack(one.path(), "data/x/models", two.path(), "stuff", true).unwrap();
+
+        assert_eq!((replaced.copied, replaced.replaced), (0, 2));
+        assert_eq!(fs::read_to_string(two.path().join("stuff/models/a.txt")).unwrap(), "from one a");
+
+        /* A single file, at the top of the pack, and the pack's own folder is not an entry. */
+        assert_eq!(copy_from_pack(one.path(), "data/x/models/b.txt", two.path(), "", false).unwrap().rel, "b.txt");
+        assert!(copy_from_pack(one.path(), "", two.path(), "", false).is_err());
+        assert!(copy_from_pack(one.path(), "../x", two.path(), "", false).is_err());
+    }
+
+    #[test]
+    fn a_folder_moved_onto_one_of_the_same_name_is_merged() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let put = |rel: &str, text: &str| {
+            let path = root.join(rel);
+
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+
+        put("a/strut/models/x.txt", "new x");
+        put("a/strut/models/y.txt", "new y");
+        put("a/strut/sub/z.txt", "z");
+        put("b/strut/models/x.txt", "old x");
+        put("b/strut/keep.txt", "keep");
+
+        assert_eq!(move_conflicts(root, "a/strut", "b/strut").unwrap(), vec!["b/strut/models/x.txt"]);
+
+        let skipped = merge_move(root, "a/strut", "b/strut", false).unwrap();
+
+        assert_eq!((skipped.moved, skipped.replaced, skipped.skipped), (2, 0, 1));
+        assert_eq!(fs::read_to_string(root.join("b/strut/models/x.txt")).unwrap(), "old x");
+        assert_eq!(fs::read_to_string(root.join("a/strut/models/x.txt")).unwrap(), "new x");
+        assert_eq!(fs::read_to_string(root.join("b/strut/models/y.txt")).unwrap(), "new y");
+        assert_eq!(fs::read_to_string(root.join("b/strut/sub/z.txt")).unwrap(), "z");
+        assert_eq!(fs::read_to_string(root.join("b/strut/keep.txt")).unwrap(), "keep");
+
+        let replaced = merge_move(root, "a/strut", "b/strut", true).unwrap();
+
+        assert_eq!((replaced.moved, replaced.replaced), (0, 1));
+        assert_eq!(fs::read_to_string(root.join("b/strut/models/x.txt")).unwrap(), "new x");
+        assert!(!root.join("a/strut").exists());
+        assert!(merge_move(root, "b", "b/strut", true).is_err());
+    }
 
     #[test]
     fn refuses_paths_that_leave_the_project() {

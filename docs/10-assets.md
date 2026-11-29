@@ -31,7 +31,7 @@ The game checks these when a pack loads, and the Pack Creator checks them as you
 
 A `.strutmodel` opens in the 3D viewer with her texture. The viewer shows armatures, skinning and the scene rig, and **Edit in Blockbench** round-trips the file: it opens her model with her texture, and **Save to pack** writes it back and the viewer reloads.
 
-If her arms look wrong after editing, **Fix arms** repairs the lower arm's pivot and rotation the way Blockbench would, and removes the old weapon, off-hand and custom-hand bones. It shows a preview of what it will change, and keeps a backup in `.packcreator/backups`.
+If her arms look wrong after editing, **Fix the models** (in the tools dock) repairs the lower arm's pivot and rotation the way Blockbench would, and removes the old weapon, off-hand and custom-hand bones. Tick the arms fix for her, or apply all; it can be undone.
 
 The viewer works out Molang expressions (a query it does not know counts as 0) and runs the soft bones of a physics file (see the Tools guide); chains, cloth and collisions are only in the game.
 

@@ -19,14 +19,16 @@ function ago(seconds: number): string {
   return new Date(seconds * 1000).toLocaleDateString();
 }
 
-export function Home({ onNew, onNewFromGirls, onOpen, onOpenFolder }: { onNew: () => void; onNewFromGirls: () => void; onOpen: (path: string) => void; onOpenFolder: () => void }) {
+export function Home({ onNew, onNewFromGirls, onOpen, onOpenFolder, onOpenMod }: { onNew: () => void; onNewFromGirls: () => void; onOpen: (path: string) => void; onOpenFolder: () => void; onOpenMod: (change: boolean) => void }) {
   const [recent, setRecent] = useState<RecentView[] | null>(null);
   const [docs, setDocs] = useState<string | null>(null);
   const [touring, setTouring] = useState(false);
+  /* Working on the mod is offered only in the Windows account of the person who does. */
+  const [modWork, setModWork] = useState(false);
 
   const load = () => api.listRecent().then(setRecent).catch(error => notify(messageOf(error)));
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); void api.modWorkAvailable().then(setModWork).catch(() => setModWork(false)); }, []);
 
   /* The tour opens by itself the first time, and after that only when asked for. */
   useEffect(() => {
@@ -61,6 +63,8 @@ export function Home({ onNew, onNewFromGirls, onOpen, onOpenFolder }: { onNew: (
           <button class="btn primary" data-tour="home-new" onClick={onNew}>New project</button>
           <button class="btn" data-tour="home-import" title="Make a project and bring old girls in from their resource packs straight away" onClick={onNewFromGirls}>New project from old girls</button>
           <button class="btn" data-tour="home-open" onClick={onOpenFolder}>Open a folder</button>
+          {modWork && <button class="btn" title="Open the mod's own resources (src/main/resources) to fix the game's content in place: its girls, scenes, models, animations and sounds, checked and edited like a pack" onClick={() => onOpenMod(false)}>Work on the mod</button>}
+          {modWork && <button class="btn ghost" title="Choose the mod's folder again" onClick={() => onOpenMod(true)}>…</button>}
           <button class="btn" data-tour="home-docs" onClick={() => setDocs('')}>Documentation</button>
           <button class="btn" onClick={() => setTouring(true)}>Take the tour</button>
         </div>

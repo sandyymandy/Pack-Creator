@@ -1,6 +1,7 @@
 //! Pack format versions, and bringing an older pack up to the current one. The pack's format is a number in `.packcreator/project.json`; every step that changes what the files
 //! look like raises it by one, and a pack is updated by running the steps from its number up, in place, with the changes kept so they can be undone.
 //!
+//! - 6: a scene is one file: its settings are in its layout (`"settings"`), and the data file `scenes/<scene>.json` is gone (see `scene_settings`).
 //! - 1: a girl's model carries the male as a second rig (`steve`) and each scene's animation moves both.
 //! - 5: the folder of one character's own files is called `characters`, not `owners` (`animations/<set>/characters/`, `event_bindings/characters/`).
 //! - 4: layered files: event bindings and everyday animations by skeleton and character, and the phase, variant and side of each clip in the scene layouts (see `layers`).
@@ -17,7 +18,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 /// The format this version of the tool writes.
-pub const CURRENT: u32 = 5;
+pub const CURRENT: u32 = 6;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Step {
@@ -26,7 +27,11 @@ pub struct Step {
     pub detail: &'static str,
 }
 
-const STEPS: [Step; 5] = [Step {
+const STEPS: [Step; 6] = [Step {
+    to: 6,
+    title: "Scene settings in the layout",
+    detail: "Moves each scene's settings (type, affection, stage, tags, who it is for) from data/<namespace>/scenes/<scene>.json into the \"settings\" of its layout, strut/scenes/<scene>.strutscene (made if the scene has none), and removes the data file.",
+}, Step {
     to: 0,
     title: "Files exported from Blockbench",
     detail: "Moves what Blockbench's Strut Scenes wrote under assets/<namespace>/strut/ into data/<namespace>/asset_sync/strut/, where the game reads it.",
@@ -206,8 +211,11 @@ pub fn status(root: &Path, meta: &ProjectMeta) -> Status {
     let moves = to_move.iter().any(|(from, _)| !from.contains("/owners/") && !from.starts_with("assets/"));
     let owners = to_move.iter().any(|(from, _)| from.contains("/owners/"));
     let layers = needs_layers(root);
-    let old_rig = rig || renames || moves || layers || owners || exports;
-    let needed = meta.format < CURRENT || old_rig;
+    let scene_files = !crate::scene_settings::legacy_files(root).is_empty();
+    let old_rig = rig || renames || moves || layers || owners || exports || scene_files;
+    /* A pack that is only one step behind, and has nothing for that step to do, is not asked to update. */
+    let number_old = meta.format < CURRENT && (meta.format + 1 != CURRENT || scene_files);
+    let needed = number_old || old_rig;
 
     Status {
         format: meta.format,
@@ -215,7 +223,7 @@ pub fn status(root: &Path, meta: &ProjectMeta) -> Status {
         needed,
         reason: (old_rig && meta.format >= CURRENT).then(|| "Some files are still in the form of an older format.".to_string()),
         /* Only the steps that have something to do in this pack are listed. */
-        steps: STEPS.iter().filter(|s| match s.to { 5 => owners, 4 => layers, 3 => moves, 0 => exports, _ => rig || renames }).cloned().collect(),
+        steps: STEPS.iter().filter(|s| match s.to { 6 => scene_files, 5 => owners, 4 => layers, 3 => moves, 0 => exports, _ => rig || renames }).cloned().collect(),
         newer: meta.format > CURRENT,
     }
 }
@@ -318,6 +326,16 @@ pub fn update(root: &Path, apply: bool) -> Result<Report> {
 
             report.files_written += fixes.written.len();
         }
+
+        /* A scene is one file: the settings of every scene that still has a data file move into its layout. */
+        let (scenes_moved, scenes_failed) = crate::scene_settings::move_all(root);
+
+        if scenes_moved > 0 {
+            report.findings.push(format!("The settings of {scenes_moved} scene{} moved into {} layout{}; the scene data file{} went to the Recycle Bin.", if scenes_moved == 1 { "" } else { "s" }, if scenes_moved == 1 { "its" } else { "their" }, if scenes_moved == 1 { "" } else { "s" }, if scenes_moved == 1 { "" } else { "s" }));
+            report.files_written += scenes_moved;
+        }
+
+        report.skipped.extend(scenes_failed.into_iter().map(|f| format!("Scene settings not moved: {f}")));
 
         let stamped = restamp(root)?;
 
@@ -508,7 +526,15 @@ mod update_probe {
     #[ignore]
     fn update_a_copy() {
         let root = std::path::PathBuf::from(std::env::var("UPDATE_PACK").unwrap());
-        let report = super::update(&root, true).unwrap();
+        if std::env::var("UPDATE_ONLY_CHECK").is_err() {
+            super::update(&root, true).unwrap();
+        }
+
+        let report = super::update(&root, false).unwrap();
+
+        for d in crate::check::check_project(&root, &crate::reference::Reference::builtin()) {
+            println!("PROBE problem {} {} {}", d.code, d.file, d.message.chars().take(140).collect::<String>());
+        }
 
         println!("PROBE scenes={} written={:?} removed={:?} skipped={:?} findings={:?}", report.scenes, report.written, report.removed, report.skipped, report.findings);
     }

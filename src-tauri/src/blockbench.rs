@@ -22,6 +22,10 @@ const TOOLKIT: &[u8] = include_bytes!("../resources/strut_toolkit.js");
 const TOOLKIT_ICON: &[u8] = include_bytes!("../resources/strut_icon.png");
 const BRIDGE: &[u8] = include_bytes!("../resources/pc_bridge.js");
 const BUNDLED_TAG: &str = "bundled";
+/// The release of the plugin the bundled copy was built on top of, and what the Pack Creator needs of it that that release does not have (opening a whole scene). While the newest
+/// release is still that one, the bundled copy is kept in Blockbench; a newer release replaces it.
+const BUNDLED_BASE: &str = "1.2.0";
+const NEEDS: &str = "importScene";
 /// The version `pc_bridge.js` says it is; a Blockbench that holds an older one (or one that never registered) gets it installed again.
 const BRIDGE_VERSION: &str = "1.0.1";
 /// Where the plugin's releases are.
@@ -479,6 +483,15 @@ fn plugin_files() -> Result<(PathBuf, PathBuf), String> {
         std::fs::write(folder.join("version.txt"), BUNDLED_TAG).ok();
     }
 
+    /* A copy of the plugin without what the Pack Creator needs (a release from before it) is replaced by the bundled one, which has it. */
+    if !String::from_utf8_lossy(TOOLKIT).contains(NEEDS) {
+        /* the bundled copy lacks it too: nothing to prefer */
+    } else if !std::fs::read_to_string(&toolkit).map(|t| t.contains(NEEDS)).unwrap_or(false) {
+        std::fs::write(&toolkit, TOOLKIT).map_err(|e| format!("could not write the toolkit: {e}"))?;
+        std::fs::write(folder.join("version.txt"), BUNDLED_TAG).ok();
+        std::fs::write(folder.join("release.txt"), format!("bundled-{}", TOOLKIT.len())).ok();
+    }
+
     if !folder.join("icon.png").is_file() {
         std::fs::write(folder.join("icon.png"), TOOLKIT_ICON).ok();
     }
@@ -544,6 +557,11 @@ pub fn refresh_plugin(force: bool) -> Result<String, String> {
     std::fs::write(&stamp, &tag).ok();
 
     if marker == installed_marker() {
+        return Ok(tag);
+    }
+
+    /* The bundled copy is newer than that release: it stays until a release with another tag comes. */
+    if installed_marker().starts_with("bundled-") && tag.trim_start_matches('v') == BUNDLED_BASE {
         return Ok(tag);
     }
 
@@ -734,6 +752,75 @@ pub fn open(job: &Job) -> Result<(), String> {
     let reply = deliver(reach()?, SCRIPT, &data)?;
 
     if reply == "ok" { Ok(()) } else { Err(reply) }
+}
+
+/// Asks the Strut Toolkit to open a whole scene (its layout and every role's model and clips) as one scene in Strut Scenes. Answers "unsupported" when the installed toolkit has no
+/// `StrutScenes.importScene`, so the caller can open the pieces another way; any other answer than "ok" is the toolkit's own reason.
+const SCENE_SCRIPT: &str = r#"(async (job) => {
+  const api = globalThis.StrutScenes;
+
+  if (!api || typeof api.importScene !== 'function') return 'unsupported';
+
+  /* "Save scene to the pack": the scene's clips and layout are written into the pack it was opened from, each file where the Pack Creator keeps it (the toolkit names them
+     assets/<namespace>/strut/..., a pack keeps them under data/<namespace>/asset_sync/). */
+  const register = () => {
+    if (BarItems.pc_save_scene) return;
+
+    const action = new Action('pc_save_scene', {
+      name: 'Save scene to the pack', icon: 'save', category: 'file',
+      keybind: new Keybind({ key: 's', ctrl: true, shift: true }),
+      click() {
+        const root = Project && Project.pc_pack_root;
+
+        if (!root) { Blockbench.showQuickMessage('This scene was not opened from the Pack Creator.', 2500); return; }
+        if (typeof StrutScenes.exportFiles !== 'function') { Blockbench.showQuickMessage('This Strut Toolkit cannot export a scene to the pack.', 3000); return; }
+
+        const out = StrutScenes.exportFiles();
+        const errors = out.problems.filter(p => p.severity === 'error').map(p => p.message);
+
+        if (!out.ok) { Blockbench.showMessageBox({ title: 'The scene cannot be saved yet', message: errors.join('\n') || 'Nothing could be exported.' }); return; }
+
+        let written = 0;
+
+        for (const file of out.files) {
+          const parts = file.path.split('/');
+          if (parts[0] !== 'assets' || parts.length < 3) continue;
+
+          const target = root + '/data/' + parts[1] + '/asset_sync/' + parts.slice(2).join('/');
+          const content = file.b64 !== undefined ? Uint8Array.from(atob(file.b64), c => c.charCodeAt(0)).buffer : file.text;
+
+          Blockbench.writeFile(target, { content, savetype: file.b64 !== undefined ? 'buffer' : 'text' }, () => {});
+          written++;
+        }
+
+        const warnings = out.problems.filter(p => p.severity !== 'error').map(p => p.message);
+
+        Blockbench.showQuickMessage('Scene saved to the pack: ' + written + ' files' + (warnings.length ? ' (with warnings: see the Pack Creator\'s checks)' : ''), 2600);
+      }
+    });
+
+    MenuBar.addAction(action, 'file');
+  };
+
+  try {
+    const done = await api.importScene(job);
+
+    if (done === true || done === 'ok' || (done && done.ok)) {
+      try { Project.pc_pack_root = job.packRoot; register(); } catch (e) { /* saving is only a convenience */ }
+      try { currentwindow.show(); currentwindow.focus(); } catch (e) { /* in front already */ }
+      return 'ok';
+    }
+
+    return String((done && (done.problem || done.error)) || done || 'the toolkit did not say why');
+  } catch (e) {
+    return 'error: ' + (e && e.message ? e.message : e);
+  }
+})"#;
+
+/// Opens a whole scene in Blockbench through the toolkit (see `SCENE_SCRIPT`).
+pub fn open_scene(data: &Value) -> Result<String, String> {
+    prepare()?;
+    deliver(reach()?, SCENE_SCRIPT, data)
 }
 
 /// Brings Blockbench up with the toolkit installed and nothing open, so the person can see it is ready.

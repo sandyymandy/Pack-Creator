@@ -40,14 +40,16 @@ export function SkeletonDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Skeleton ids" onClose={onClose}>
       <p class="muted" style="margin:0 0 8px">
-        Each model and each animation file made for it carries the id of its rig. Girls on one id share a skeleton. Type another id next to a girl who has her own.
+        Each model and each animation file made for it carries the id of its rig. Girls on one id share a skeleton. A girl who is not built on one of the game's skeletons has one of the
+        pack's own: type an id such as <code>mypack:dragon</code> next to her (the same id for girls who share it). A skeleton of the pack's own is kept when the ids are written again.
       </p>
+      <datalist id="skeleton-ids">{(plan?.groups ?? []).map(group => <option key={group.id} value={group.id} />)}</datalist>
       {!plan && <p class="muted">Looking at the pack...</p>}
       {plan && (
         <div style="max-height:50vh;overflow:auto">
           {plan.groups.map(group => (
             <div class="imp-card" key={group.id} style="margin-bottom:8px">
-              <strong>{group.id}</strong> <span class="muted">{group.models.length} models, {group.animations} animation files</span>
+              <strong>{group.id}</strong> <span class="muted">{group.preset ? "the game's skeleton" : "this pack's own skeleton"} · {group.models.length} models, {group.animations} animation files</span>
               <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
                 {models.filter(m => m.id === group.id).map(m => (
                   <label key={m.rel} style="display:flex;gap:4px;align-items:center">
@@ -56,6 +58,7 @@ export function SkeletonDialog({ onClose }: { onClose: () => void }) {
                       class="input"
                       value={choices[m.character] ?? ''}
                       placeholder={group.id}
+                      list="skeleton-ids"
                       style="width:190px"
                       onChange={event => {
                         const value = (event.currentTarget as HTMLInputElement).value.trim();
@@ -68,6 +71,7 @@ export function SkeletonDialog({ onClose }: { onClose: () => void }) {
               </div>
             </div>
           ))}
+          {plan.rejected.map(message => <p class="inline-problem" key={message}>{message}</p>)}
           {plan.unreadable.length > 0 && <p class="muted">Left out, could not be read: {plan.unreadable.join('; ')}</p>}
         </div>
       )}

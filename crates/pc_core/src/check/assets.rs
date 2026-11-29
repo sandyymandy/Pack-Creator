@@ -45,7 +45,9 @@ pub fn check(rel: &str, size: u64, head: &[u8]) -> Vec<Diagnostic> {
 
     let name = parts[parts.len() - 1].to_ascii_lowercase();
 
-    if !ALLOWED.iter().any(|ext| name.ends_with(ext)) {
+    /* A scene layout is kept under asset_sync with the scene's animations. Strut's asset sync does not take the file type yet (see the note to Strut, pc/012), so the server does not find
+       it there until it does; it is not reported as a mistake of the pack. */
+    if !ALLOWED.iter().any(|ext| name.ends_with(ext)) && !name.ends_with(".strutscene") {
         problem(Severity::Warning, "not-synced", "Asset sync skips this kind of file (it sends png, ogg, json, mcmeta, strutmodel, strutanim, lang and txt only).".into());
     }
 

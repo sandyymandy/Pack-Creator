@@ -15,8 +15,9 @@ It is in `.packcreator/project.json` (`"format"`), written when the project is m
 | 3 | The game's files grouped under `entities`, `blocks` and `items`: a girl's models are in `strut/models/entities/girls/nude` and `.../dressed`, her everyday animations in `strut/animations/entities/girls/`, her physics beside her model ([assets](doc:assets)) |
 | 4 | Layered files: event bindings and everyday animations are written once for a skeleton and again only for what one character changes; every clip in a scene layout says its phase, variant and side |
 | 5 | The folder of one character's own files is called `characters` (it was `owners`) |
+| 6 | A scene is one file: its settings are in its layout's `settings`, and the data file `scenes/<scene>.json` is gone ([scene files](doc:scenes)) |
 
-The current format is **5**.
+The current format is **6**.
 
 ## How an update works
 

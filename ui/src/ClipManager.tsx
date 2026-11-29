@@ -8,9 +8,12 @@ import type { ClipData } from './types';
  * The name the game looks for: `animation.<scene>.<part>`, where the part is intro, slow, fast, cum... (a clip called `sagittarius.start` is not found; `animation.sagittarius.intro`
  * is). Shown as a suggestion, never applied by itself.
  */
-export function suggest(name: string): string {
+export function suggest(name: string, scene = ''): string {
   const full = name.startsWith('animation.') ? name : `animation.${name}`;
   const parts = full.split('.');
+
+  /* A clip of this scene is animation.<scene>.<part>: another name in the middle (the girl's, the male's, another scene's) is replaced. */
+  if (scene && parts.length >= 3 && parts[1] !== scene) parts.splice(1, parts.length - 2, scene);
 
   if (parts.length >= 3 && /^start(_\d+)?$/.test(parts[parts.length - 1])) parts[parts.length - 1] = parts[parts.length - 1].replace('start', 'intro');
 
@@ -62,7 +65,8 @@ export function ClipManager({ rel, clips, onClose, onDeleted }: { rel: string; c
     }
   };
 
-  const fixNames = () => setNames(Object.fromEntries(clips.map(c => [c.name, suggest(c.name)]).filter(([from, to]) => from !== to)));
+  const scene = /\/animations\/scenes\/([^/]+)\//.exec(rel)?.[1] ?? /\/animations\/scenes\/([^/.-]+)[.-][^/]*$/.exec(rel)?.[1] ?? '';
+  const fixNames = () => setNames(Object.fromEntries(clips.map(c => [c.name, suggest(c.name, scene)]).filter(([from, to]) => from !== to)));
 
   return (
     <Dialog title="Animations in this file" onClose={onClose}>

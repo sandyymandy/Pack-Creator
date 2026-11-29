@@ -118,6 +118,35 @@ fn open_project(app: State<App>, path: String) -> Reply<OpenedProject> {
     let root = PathBuf::from(path);
     let meta = project::open(&root).map_err(text)?;
 
+    /* The view of the mod is brought up to date with the mod: folders it gained since are linked in. */
+    if let Some(resources) = meta.mod_source.as_ref().map(PathBuf::from) {
+        pc_core::modview::build(&resources, &root).map_err(text)?;
+    }
+
+    remember(&app, root, meta)
+}
+
+/// Whether the program runs in the Windows account of the person who works on the mod: working on the mod is only offered there.
+fn on_mod_developers_account() -> bool {
+    std::env::var("USERPROFILE").is_ok_and(|profile| profile.trim_end_matches(['\\', '/']).eq_ignore_ascii_case(r"C:\Users\Sandyy"))
+}
+
+#[tauri::command(async)]
+fn mod_work_available() -> bool {
+    on_mod_developers_account()
+}
+
+/// Opens the mod itself (its `src/main/resources`) as a project, to fix the game's own content in place: a folder that looks like a pack is made of it, with its folders linked
+/// to the real ones, so every file edited is a file of the mod's repository and nothing else is added to it.
+#[tauri::command(async)]
+fn open_mod(app: State<App>, path: String) -> Reply<OpenedProject> {
+    if !on_mod_developers_account() {
+        return Err("Working on the mod is not available here.".into());
+    }
+
+    let views = app.recent_file.parent().map(|p| p.join("mod-views")).ok_or("The program's data folder is not known.")?;
+    let (root, meta) = project::open_mod(&PathBuf::from(path), &views).map_err(text)?;
+
     remember(&app, root, meta)
 }
 
@@ -148,7 +177,12 @@ fn list_dir(app: State<App>, rel: String) -> Reply<Vec<Entry>> {
 
 #[tauri::command(async)]
 fn list_files(app: State<App>) -> Reply<Vec<String>> {
-    let (root, _) = app.open()?;
+    let (root, meta) = app.open()?;
+
+    /* A folder made in the view of the mod goes into the mod. */
+    if let Some(resources) = meta.mod_source.as_ref().map(PathBuf::from) {
+        let _ = pc_core::modview::adopt(&resources, &root);
+    }
 
     Ok(check::walk(&root))
 }
@@ -198,7 +232,7 @@ fn write_file(app: State<App>, rel: String, text_value: String) -> Reply<Written
 
     let facts = check::collect_facts(&root);
 
-    Ok(Written { located: locate(&rel), diagnostics: check::check_text(&rel, &text_value, &app.reference, &facts), stamp: fs_ops::stamp(&root, &rel) })
+    Ok(Written { located: locate(&rel), diagnostics: pc_core::ignore::filter(&root, check::check_text(&rel, &text_value, &app.reference, &facts)), stamp: fs_ops::stamp(&root, &rel) })
 }
 
 /// The earlier versions kept of a file, newest first.
@@ -222,7 +256,7 @@ fn check_text(app: State<App>, rel: String, text_value: String) -> Reply<Vec<Dia
     let (root, _) = app.open()?;
     let facts = check::collect_facts(&root);
 
-    Ok(check::check_text(&rel, &text_value, &app.reference, &facts))
+    Ok(pc_core::ignore::filter(&root, check::check_text(&rel, &text_value, &app.reference, &facts)))
 }
 
 /// The stamps of some files (nothing for one that is gone), to notice changes made by other programs.
@@ -234,10 +268,18 @@ fn stamps(app: State<App>, rels: Vec<String>) -> Reply<Vec<Option<String>>> {
 }
 
 #[tauri::command(async)]
-fn check_project(app: State<App>) -> Reply<Vec<Diagnostic>> {
+fn check_project(app: State<App>) -> Reply<ProjectProblems> {
     let (root, _) = app.open()?;
+    let (files, pack) = check::check_project_layers(&root, &app.reference);
 
-    Ok(check::check_project(&root, &app.reference))
+    Ok(ProjectProblems { files: pc_core::ignore::filter(&root, files), pack: pc_core::ignore::filter(&root, pack) })
+}
+
+/// The problems of a pack in two parts: what each file's own check gives (replaced as a file is typed in), and what comes from the pack as a whole.
+#[derive(Serialize)]
+struct ProjectProblems {
+    files: Vec<Diagnostic>,
+    pack: Vec<Diagnostic>,
 }
 
 #[tauri::command(async)]
@@ -252,6 +294,159 @@ fn rename_entry(app: State<App>, from: String, to: String) -> Reply<()> {
     let (root, _) = app.open()?;
 
     fs_ops::rename(&root, &from, &to).map_err(text)
+}
+
+/// The files a move would overwrite when the target already exists (a folder moved onto one of the same name is merged into it).
+#[tauri::command(async)]
+fn move_conflicts(app: State<App>, from: String, to: String) -> Reply<Vec<String>> {
+    let (root, _) = app.open()?;
+
+    fs_ops::move_conflicts(&root, &from, &to).map_err(text)
+}
+
+/// Moves a file or folder, merging into a folder of the same name; files already there are replaced or left as they are.
+#[tauri::command(async)]
+fn merge_move_entry(app: State<App>, from: String, to: String, replace: bool) -> Reply<fs_ops::Merged> {
+    let (root, _) = app.open()?;
+
+    fs_ops::merge_move(&root, &from, &to, replace).map_err(text)
+}
+
+// =================================================================
+// Drag between Pack Creator windows
+// =================================================================
+
+/// What a window of the Pack Creator tells the others about the entry being dragged out of it: where it is, so a window it is dropped on can copy it. The drag itself carries only
+/// the entry's path as text (that crosses between windows); this record says which pack the path is in.
+#[derive(Serialize, serde::Deserialize, Clone)]
+struct DragRecord {
+    /// The folder of the pack the entry is in.
+    root: String,
+    rel: String,
+    is_dir: bool,
+    /// When the drag began, in milliseconds since 1970.
+    at: u64,
+}
+
+fn drag_file() -> PathBuf {
+    std::env::temp_dir().join("packcreator-drag.json")
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// A drag out of this window begins: the entry is written where the other windows can find it.
+#[tauri::command(async)]
+fn drag_begin(app: State<App>, rel: String, is_dir: bool) -> Reply<()> {
+    let (root, _) = app.open()?;
+    let record = DragRecord { root: root.display().to_string(), rel, is_dir, at: now_ms() };
+
+    std::fs::write(drag_file(), serde_json::to_string(&record).map_err(text)?).map_err(text)
+}
+
+/// The drag out of this window is over (dropped or not): the record is removed, if it is this window's.
+#[tauri::command(async)]
+fn drag_end(app: State<App>) -> Reply<()> {
+    let (root, _) = app.open()?;
+
+    if let Ok(raw) = std::fs::read_to_string(drag_file()) {
+        if serde_json::from_str::<DragRecord>(&raw).is_ok_and(|r| std::fs::canonicalize(&r.root).ok() == std::fs::canonicalize(&root).ok()) {
+            let _ = std::fs::remove_file(drag_file());
+        }
+    }
+
+    Ok(())
+}
+
+/// The entry another window of the Pack Creator is dragging, when one began a moment ago in a pack other than this one.
+#[tauri::command(async)]
+fn drag_peek(app: State<App>) -> Reply<Option<DragRecord>> {
+    let (root, _) = app.open()?;
+    let Ok(raw) = std::fs::read_to_string(drag_file()) else { return Ok(None) };
+    let Ok(record) = serde_json::from_str::<DragRecord>(&raw) else { return Ok(None) };
+
+    /* A drag lasts seconds; an old record is a drag that ended somewhere else. */
+    let fresh = now_ms().saturating_sub(record.at) < 5 * 60 * 1000;
+    let other = std::fs::canonicalize(&record.root).ok() != std::fs::canonicalize(&root).ok();
+    let is_pack = PathBuf::from(&record.root).join(pc_core::project::META_DIR).is_dir() || PathBuf::from(&record.root).join("pack.mcmeta").is_file();
+
+    Ok((fresh && other && is_pack).then_some(record))
+}
+
+/// The files that copying a dragged entry into a folder of this pack would overwrite.
+#[tauri::command(async)]
+fn drag_copy_conflicts(app: State<App>, record: DragRecord, folder: String) -> Reply<Vec<String>> {
+    let (root, _) = app.open()?;
+
+    fs_ops::copy_from_conflicts(&PathBuf::from(&record.root), &record.rel, &root, &folder).map_err(text)
+}
+
+/// Copies a dragged entry of another pack into a folder of this one, merging folders; a file already there is replaced or left as it is.
+#[tauri::command(async)]
+fn drag_copy(app: State<App>, record: DragRecord, folder: String, replace: bool) -> Reply<fs_ops::Copied> {
+    let (root, _) = app.open()?;
+
+    fs_ops::copy_from_pack(&PathBuf::from(&record.root), &record.rel, &root, &folder, replace).map_err(text)
+}
+
+/// Problems set aside on purpose.
+#[tauri::command(async)]
+fn ignored_list(app: State<App>) -> Reply<Vec<pc_core::ignore::Rule>> {
+    let (root, _) = app.open()?;
+
+    Ok(pc_core::ignore::load(&root))
+}
+
+/// Starts ignoring a problem: this one (its file and message too), a kind in one file (the file only), or a kind everywhere (neither).
+#[tauri::command(async)]
+fn ignore_add(app: State<App>, code: String, file: Option<String>, message: Option<String>) -> Reply<()> {
+    let (root, _) = app.open()?;
+
+    pc_core::ignore::add(&root, pc_core::ignore::Rule { code, file, message }).map_err(text)
+}
+
+#[tauri::command(async)]
+fn ignore_remove(app: State<App>, index: usize) -> Reply<()> {
+    let (root, _) = app.open()?;
+
+    pc_core::ignore::remove(&root, index).map_err(text)
+}
+
+// =================================================================
+// Repairs, and the skeleton id of one file
+// =================================================================
+
+/// Makes every certain repair of the pack's problems (or of one file's): the quick fixes marked safe and the whole-file actions.
+#[tauri::command(async)]
+fn fix_all_problems(app: State<App>, rel: Option<String>) -> Reply<pc_core::fixes::Applied> {
+    let (root, _) = app.open()?;
+
+    Ok(pc_core::fixes::fix_all(&root, &app.reference, rel.as_deref()))
+}
+
+/// Does what a problem's repair button says to its file.
+#[tauri::command(async)]
+fn apply_problem_action(app: State<App>, rel: String, action: String) -> Reply<String> {
+    let (root, _) = app.open()?;
+
+    pc_core::fixes::apply_action(&root, &rel, &action).map_err(text)
+}
+
+/// The skeleton id of a model or an animation file, whose it is, and the ids to choose from.
+#[tauri::command(async)]
+fn skeleton_file(app: State<App>, rel: String) -> Reply<pc_core::skeleton_ids::FileSkeleton> {
+    let (root, _) = app.open()?;
+
+    pc_core::skeleton_ids::of_file(&root, &rel).map_err(text)
+}
+
+/// Gives a model or animation file a skeleton id (and the other files of the same girl too, with `with_others`).
+#[tauri::command(async)]
+fn skeleton_set_file(app: State<App>, rel: String, id: String, with_others: bool) -> Reply<pc_core::skeleton_ids::Written> {
+    let (root, _) = app.open()?;
+
+    pc_core::skeleton_ids::set_file(&root, &rel, &id, with_others).map_err(text)
 }
 
 #[tauri::command(async)]
@@ -278,7 +473,12 @@ struct NewFile {
     option: Option<String>,
 }
 
-/// Makes a new girl, scene, trait or dialogue file in the pack's own namespace, and gives back its path.
+/// What a new scene holds: its layout, with the settings of a plain scene of this type (no second data file).
+fn scene_body(namespace: &str, id: &str, scene_type: &str) -> String {
+    pc_core::scene_settings::new_scene(namespace, id, scene_type).1
+}
+
+/// Makes a new girl, scene, trait or dialogue file in the pack's own namespace, and gives back its path. A scene is its layout, with its settings in it.
 #[tauri::command(async)]
 fn new_file(app: State<App>, request: NewFile) -> Reply<String> {
     let (root, meta) = app.open()?;
@@ -299,7 +499,7 @@ fn new_file(app: State<App>, request: NewFile) -> Reply<String> {
                 hitbox_height: 1.8,
             })
         }
-        FileKind::Scene => templates::scene(if option.is_empty() { "on_player" } else { &option }),
+        FileKind::Scene => scene_body(&meta.namespace, &request.id, if option.is_empty() { "on_player" } else { &option }),
         FileKind::Trait => templates::trait_file(if option.is_empty() { "interaction" } else { &option }),
         FileKind::Dialogue => templates::dialogue(if option.is_empty() { "chat" } else { &option }),
         FileKind::Social => templates::social(if option.is_empty() { "line" } else { &option }),
@@ -651,6 +851,10 @@ struct SimGirl {
     id: String,
     file: String,
     body_type: Option<String>,
+    /// The path of her skeleton's id (`dragon` for `mypack:dragon`) when she has one of the pack's own; the files made for her skeleton are named with it.
+    skeleton: Option<String>,
+    /// The full id of her skeleton (`pleasurehorizons:bia`): her model's, else the game's skeleton of her body type. A scene's layout says which skeletons may fill its roles.
+    skeleton_id: Option<String>,
     /// One of the game's own base girls, shipped with the Pack Creator as an example.
     example: bool,
     /// Whether she has a model to show (a girl without one cannot be simulated).
@@ -669,7 +873,11 @@ fn example_girls() -> Vec<SimGirl> {
         .filter_map(|name| {
             let id = name.strip_prefix("data/pleasurehorizons/girls/")?.strip_suffix(".json")?.to_string();
 
-            Some(SimGirl { body_type: examples::text(&name).and_then(|t| body_type_of(&t)), file: format!("{}{name}", examples::PREFIX), id, example: true, has_model: true })
+            let body_type = examples::text(&name).and_then(|t| body_type_of(&t));
+            let model = examples::bytes(&format!("assets/pleasurehorizons/{}", pc_core::paths::girl_model("nude", &id))).or_else(|| examples::bytes(&format!("assets/pleasurehorizons/{}", pc_core::paths::girl_model_old("nude", &id)))).and_then(|b| pc_core::strut_model::read(&b).ok()).and_then(|m| m.skeleton_id);
+            let skeleton_id = model.or_else(|| body_type.as_ref().map(|b| format!("pleasurehorizons:{b}")));
+
+            Some(SimGirl { body_type, skeleton_id, skeleton: None, file: format!("{}{name}", examples::PREFIX), id, example: true, has_model: true })
         })
         .collect();
 
@@ -722,7 +930,11 @@ fn sim_girls(app: State<App>) -> Reply<Vec<SimGirl>> {
         let id = located.id.unwrap_or_default();
         let has_model = ["nude", "dressed"].iter().any(|kind| all_files.iter().any(|f| f.ends_with(&format!("/{}", pc_core::paths::girl_model(kind, &id))) || f.ends_with(&format!("/{}", pc_core::paths::girl_model_old(kind, &id)))));
 
-        girls.push(SimGirl { id, file: rel, body_type, example: false, has_model });
+        let skeleton = pc_core::skeleton_ids::girl_skeleton_in(&root, &all_files, &id).filter(|s| pc_core::skeleton_ids::is_custom(s)).map(|s| s.split_once(':').map_or(s.clone(), |(_, p)| p.to_string()));
+
+        let skeleton_id = pc_core::skeleton_ids::girl_skeleton_in(&root, &all_files, &id).or_else(|| body_type.as_ref().map(|b| format!("pleasurehorizons:{b}")));
+
+        girls.push(SimGirl { id, file: rel, body_type, skeleton, skeleton_id, example: false, has_model });
     }
 
     Ok(girls)
@@ -779,7 +991,7 @@ fn sim_files(app: State<App>, scene_id: String, girl_id: String, example: Option
     let mut male_animations = Vec::new();
     let mut order = Vec::new();
 
-    if find(format!("/strut/scenes/{scene_id}.strutscene")).is_some() {
+    if at(format!("/strut/scenes/{scene_id}.strutscene")).is_some() {
         let skeleton = skeleton_path(&root, from_zip, find_either(pc_core::paths::girl_model("nude", &girl_id), pc_core::paths::girl_model_old("nude", &girl_id)).or_else(|| find_either(pc_core::paths::girl_model("dressed", &girl_id), pc_core::paths::girl_model_old("dressed", &girl_id))), body_type.as_deref());
 
         order.push(format!("/strut/animations/scenes/{scene_id}/host/characters/{girl_id}.strutanim"));
@@ -958,6 +1170,19 @@ struct ViewerFiles {
     armour: Vec<String>,
     armour_texture: Option<String>,
     animations: Vec<String>,
+    /// For an animation file made for a skeleton (`.../skeletons/<skeleton>.strutanim`, which is no girl's own): the girls who are on that skeleton, to show it on.
+    girls: Vec<ViewerGirl>,
+}
+
+/// A girl a skeleton's animation can be shown on: her model files and her texture.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ViewerGirl {
+    id: String,
+    models: Vec<String>,
+    texture: Option<String>,
+    /// One of the game's own girls, shipped with the program.
+    example: bool,
 }
 
 /// Works out the girl a model or animation file is for from its name (`strut/models/nude/<id>.strutmodel`, `strut/animations/base.<id>.strutanim`,
@@ -1006,7 +1231,53 @@ fn viewer_files(app: State<App>, rel: String) -> Reply<ViewerFiles> {
     let armour: Vec<String> = if armour { Vec::new() } else { files.iter().filter(|f| f.contains(&format!("/strut/models/armour/{id}/")) && f.ends_with(".strutmodel")).cloned().collect() };
     let armour_texture = files.iter().find(|f| f.ends_with("/textures/armor/armor.png")).cloned();
 
-    Ok(ViewerFiles { id: id.clone(), models, texture, armour, armour_texture, animations })
+    /* A file for a skeleton is for every girl on it: the girls of the pack and the game's own who have that skeleton are offered to show it on. */
+    let mut girls: Vec<ViewerGirl> = Vec::new();
+
+    if rel.ends_with(".strutanim") && rel.contains("/skeletons/") && !rel.contains("/male/") {
+        let path_of = |id: &str| id.split_once(':').map_or(id.to_string(), |(_, p)| p.to_string());
+        let plan = pc_core::skeleton_ids::plan(&root, &Default::default());
+        let mut found: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+
+        for a in plan.assignments.iter().filter(|a| a.kind == pc_core::skeleton_ids::Kind::Model && path_of(&a.id) == stem && a.rel.contains("/strut/models/entities/girls/")) {
+            found.insert(a.character.clone());
+        }
+
+        for girl in found {
+            let girl_models: Vec<String> = ["nude", "dressed"].iter().flat_map(|kind| files.iter().filter(|f| f.ends_with(&format!("/{}", pc_core::paths::girl_model(kind, &girl))) || f.ends_with(&format!("/{}", pc_core::paths::girl_model_old(kind, &girl)))).cloned().collect::<Vec<_>>()).collect();
+
+            girls.push(ViewerGirl { texture: files.iter().find(|f| f.ends_with(&format!("/textures/entities/{girl}.png"))).cloned(), id: girl, models: girl_models, example: false });
+        }
+
+        for name in examples::names() {
+            let Some(girl) = name.strip_prefix("data/pleasurehorizons/girls/").and_then(|n| n.strip_suffix(".json")) else { continue };
+
+            if girls.iter().any(|g| g.id == girl) {
+                continue;
+            }
+
+            let nude = format!("assets/pleasurehorizons/{}", pc_core::paths::girl_model("nude", girl));
+            let old = format!("assets/pleasurehorizons/{}", pc_core::paths::girl_model_old("nude", girl));
+            let Some(bytes) = examples::bytes(&nude).or_else(|| examples::bytes(&old)) else { continue };
+            let own = pc_core::strut_model::read(&bytes).ok().and_then(|m| m.skeleton_id);
+            let body = examples::text(&name).and_then(|t| body_type_of(&t));
+            let skeleton = own.or_else(|| body.map(|b| format!("pleasurehorizons:{b}")));
+
+            if skeleton.map_or(false, |s| path_of(&s) == stem) {
+                let used = if examples::bytes(&nude).is_some() { nude } else { old };
+                let dressed = format!("assets/pleasurehorizons/{}", pc_core::paths::girl_model("dressed", girl));
+                let mut models = vec![format!("{}{used}", examples::PREFIX)];
+
+                if examples::bytes(&dressed).is_some() {
+                    models.push(format!("{}{dressed}", examples::PREFIX));
+                }
+
+                girls.push(ViewerGirl { id: girl.to_string(), models, texture: Some(format!("{}assets/pleasurehorizons/textures/entities/{girl}.png", examples::PREFIX)), example: true });
+            }
+        }
+    }
+
+    Ok(ViewerFiles { id: id.clone(), models, texture, armour, armour_texture, animations, girls })
 }
 
 /// The skeleton id every model and animation file of the pack should have, and the grouping of them. `choices` maps a girl or skeleton to an id a person picked instead.
@@ -1290,6 +1561,17 @@ async fn download_app_update(url: String, name: String) -> Reply<String> {
     tauri::async_runtime::spawn_blocking(move || app_update::download(&url, &name)).await.map_err(text)?
 }
 
+/// Installs the update: downloads it, checks it, replaces the running program with it and starts the new one, and closes this one. On a failure nothing is changed.
+#[tauri::command]
+async fn install_app_update(app: tauri::AppHandle, url: String, name: String, digest: Option<String>) -> Reply<()> {
+    tauri::async_runtime::spawn_blocking(move || app_update::install(&url, &name, digest.as_deref())).await.map_err(text)??;
+
+    /* A moment for the new program to take over, then this one closes. */
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    app.exit(0);
+    Ok(())
+}
+
 /// Opens a page of the Pack Creator's own GitHub in the browser.
 #[tauri::command(async)]
 fn open_release_page(url: String) -> Reply<()> {
@@ -1310,8 +1592,10 @@ async fn register_actors(app: State<'_, App>, girls: Vec<String>, with_pack: boo
 async fn open_in_blockbench(app: State<'_, App>, model: String, texture: Option<String>, animation: Option<String>) -> Reply<()> {
     let (root, _) = app.open()?;
     /* Armour with no armour texture in the pack opens on the game's, written next to the Blockbench files. */
+    let male = model == "bundled:male";
     let texture = match texture {
         Some(t) => Some(fs_ops::resolve(&root, &t).map_err(text)?),
+        None if male => Some(bundled_male_files().map_err(text)?.1),
         None if model.contains("/strut/models/armour/") => {
             let path = blockbench::data_dir().join("armor.png");
 
@@ -1322,12 +1606,217 @@ async fn open_in_blockbench(app: State<'_, App>, model: String, texture: Option<
         None => None,
     };
     let job = blockbench::Job {
-        model: fs_ops::resolve(&root, &model).map_err(text)?,
+        model: if male { bundled_male_files().map_err(text)?.0 } else { fs_ops::resolve(&root, &model).map_err(text)? },
         texture,
         animation: animation.map(|a| fs_ops::resolve(&root, &a)).transpose().map_err(text)?,
     };
 
     tauri::async_runtime::spawn_blocking(move || blockbench::open(&job)).await.map_err(text)?
+}
+
+/// The base mod's male model and his skin, written next to the Blockbench files so Blockbench can open them from a path.
+fn bundled_male_files() -> std::io::Result<(PathBuf, PathBuf)> {
+    let folder = blockbench::data_dir();
+
+    std::fs::create_dir_all(&folder)?;
+
+    let (model, skin) = (folder.join("male.strutmodel"), folder.join("male.png"));
+
+    /* With his skeleton id, so Blockbench does not say his animations are for a skeleton the model has no id for. */
+    let bytes = pc_core::strut_model::set_skeleton_id(pc_core::scene_split::male_model_bytes(), Some(pc_core::scene_split::MALE_ID)).unwrap_or_else(|_| pc_core::scene_split::male_model_bytes().to_vec());
+
+    std::fs::write(&model, bytes)?;
+    std::fs::write(&skin, include_bytes!("../resources/male_skin.png"))?;
+    Ok((model, skin))
+}
+
+/// What opening a scene in Blockbench did: `scene` (one scene in Strut Scenes) or `pieces` (a project for each role, because the installed toolkit cannot open a whole scene), and
+/// what the person should know.
+#[derive(Serialize)]
+struct SceneOpened {
+    mode: String,
+    notes: Vec<String>,
+}
+
+/// One role of a scene, with the files to open it with.
+struct SceneActor {
+    role: String,
+    name: String,
+    skeleton: String,
+    model: PathBuf,
+    texture: Option<PathBuf>,
+    animation: Option<PathBuf>,
+    /// The character whose own clip file the clips are in (`namespace:girl`), so saving writes them back there.
+    character: Option<String>,
+}
+
+/// Opens a scene (its `.strutscene` layout) in Blockbench: every role with its model, texture and clips. When the Strut Toolkit cannot open a whole scene, each role is opened as
+/// a project of its own, and what could not be done is said and written to `.packcreator/blockbench.log`.
+#[tauri::command]
+async fn open_scene_in_blockbench(app: State<'_, App>, rel: String) -> Reply<SceneOpened> {
+    use base64::Engine;
+
+    let (root, _) = app.open()?;
+    let log = |line: &str| {
+        use std::io::Write;
+
+        let file = root.join(project::META_DIR).join("blockbench.log");
+
+        if let Some(parent) = file.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+
+        if let Ok(mut out) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
+            let _ = writeln!(out, "{} {rel}: {line}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+        }
+    };
+
+    let (layout, actors, mut notes) = match scene_actors(&root, &rel) {
+        Ok(found) => found,
+        Err(e) => {
+            log(&e);
+            return Err(e);
+        }
+    };
+
+    let file_value = |path: &std::path::Path| -> Result<serde_json::Value, String> {
+        let bytes = std::fs::read(path).map_err(|e| format!("{} could not be read: {e}", path.display()))?;
+
+        Ok(serde_json::json!({
+            "name": path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default(),
+            "path": path.display().to_string().replace('\\', "/"),
+            "b64": base64::engine::general_purpose::STANDARD.encode(bytes),
+        }))
+    };
+
+    let mut list = Vec::new();
+
+    for actor in &actors {
+        list.push(serde_json::json!({
+            "role": actor.role,
+            "name": actor.name,
+            "skeleton": actor.skeleton,
+            "model": file_value(&actor.model)?,
+            "texture": actor.texture.as_ref().map(|t| t.display().to_string().replace('\\', "/")),
+            "animation": actor.animation.as_ref().map(|a| file_value(a)).transpose()?,
+            "character": actor.character,
+        }));
+    }
+
+    let data = serde_json::json!({ "scene": layout.0, "layout": layout.1, "actors": list, "packRoot": root.display().to_string().replace('\\', "/") });
+    let whole = tauri::async_runtime::spawn_blocking(move || blockbench::open_scene(&data)).await.map_err(text)?;
+
+    match whole {
+        Ok(answer) if answer == "ok" => return Ok(SceneOpened { mode: "scene".into(), notes }),
+        Ok(answer) if answer == "unsupported" => {
+            log("the installed Strut Toolkit has no StrutScenes.importScene: the roles were opened one by one");
+            notes.push("The installed Strut Toolkit cannot open a whole scene yet, so each role was opened as a project of its own. Edit the clips there and save them to the pack; the layout stays in its file.".into());
+        }
+        Ok(answer) => {
+            log(&format!("the toolkit could not open the scene: {answer}"));
+            notes.push(format!("The Strut Toolkit could not open the scene ({answer}), so each role was opened as a project of its own."));
+        }
+        Err(e) => {
+            log(&format!("Blockbench could not be reached: {e}"));
+            return Err(format!("Blockbench could not be reached: {e}"));
+        }
+    }
+
+    /* The pieces: a project for each role, with its clips on it. */
+    for actor in actors {
+        let name = actor.name.clone();
+        let job = blockbench::Job { model: actor.model, texture: actor.texture, animation: actor.animation };
+        let result = tauri::async_runtime::spawn_blocking(move || blockbench::open(&job)).await.map_err(text)?;
+
+        if let Err(e) = result {
+            log(&format!("{name} could not be opened: {e}"));
+            notes.push(format!("{name} could not be opened in Blockbench: {e}"));
+        }
+    }
+
+    Ok(SceneOpened { mode: "pieces".into(), notes })
+}
+
+/// `namespace:girl` for a clip file in a role's `characters` folder (`data/<namespace>/asset_sync/.../characters/<girl>.strutanim`), None for any other file.
+fn character_of(path: &std::path::Path) -> Option<String> {
+    let text = path.display().to_string().replace('\\', "/");
+    let (before, _) = text.split_once("/asset_sync/")?;
+    let namespace = before.rsplit('/').next()?;
+    let girl = text.rsplit_once("/characters/")?.1.strip_suffix(".strutanim")?;
+
+    (!namespace.is_empty() && !girl.contains('/')).then(|| format!("{namespace}:{girl}"))
+}
+
+/// Reads a scene's layout and finds, for each of its roles, who plays it and the files: the host is a girl of the pack who has clips in the scene, the male is the base mod's male.
+#[allow(clippy::type_complexity)]
+fn scene_actors(root: &std::path::Path, rel: &str) -> Result<((String, String), Vec<SceneActor>, Vec<String>), String> {
+    let scene = rel.rsplit('/').next().unwrap_or("").trim_end_matches(".strutscene").to_string();
+    let layout_text = std::fs::read_to_string(root.join(rel)).map_err(|e| format!("{rel} could not be read: {e}"))?;
+    let layout: serde_json::Value = serde_json::from_str(&layout_text).map_err(|e| format!("{rel} is not valid JSON, so it cannot be opened: {e}"))?;
+    let roles = layout.get("roles").and_then(|r| r.as_object()).ok_or_else(|| format!("{rel} has no \"roles\", so there is nobody to open."))?;
+    let files = check::walk(root);
+    let mut actors = Vec::new();
+    let mut notes = Vec::new();
+    let mut host_girl: Option<String> = None;
+
+    /* The host first, so the male can be given his clips for her. */
+    let mut order: Vec<(&String, &serde_json::Value)> = roles.iter().collect();
+
+    order.sort_by_key(|(role, definition)| definition.get("skeleton").and_then(|s| s.as_str()) == Some(pc_core::scene_split::MALE_ID) || role.as_str() == "male");
+
+    for (role, definition) in order {
+        let skeleton = definition.get("skeleton").and_then(|s| s.as_str()).unwrap_or("").to_string();
+        let folder = format!("/strut/animations/scenes/{scene}/{role}/");
+        let in_role: Vec<&String> = files.iter().filter(|f| f.contains(&folder) && f.ends_with(".strutanim")).collect();
+        let characters: Vec<&String> = in_role.iter().copied().filter(|f| f.contains("/characters/")).collect();
+        let skeletons: Vec<&String> = in_role.iter().copied().filter(|f| f.contains("/skeletons/")).collect();
+
+        if skeleton == pc_core::scene_split::MALE_ID || role == "male" {
+            let (model, skin) = bundled_male_files().map_err(|e| e.to_string())?;
+            let hers = host_girl.as_ref().and_then(|g| characters.iter().copied().find(|f| f.ends_with(&format!("/characters/{g}.strutanim"))));
+            let animation = hers.or_else(|| skeletons.first().copied()).map(|f| root.join(f));
+
+            if animation.is_none() {
+                notes.push(format!("The role {role} has no animation file, so it was opened without clips."));
+            }
+
+            let character = animation.as_ref().and_then(|a| character_of(a));
+
+            actors.push(SceneActor { role: role.clone(), name: "Male".into(), skeleton, model, texture: Some(skin), animation, character });
+            continue;
+        }
+
+        /* A girl: the one the role has her own file for, else any girl of the pack who has a model. */
+        let named = characters.first().and_then(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutanim").to_string());
+        let any = || files.iter().find(|f| f.contains("/strut/models/entities/girls/nude/") && f.ends_with(".strutmodel")).and_then(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutmodel").to_string());
+        let Some(girl) = named.or_else(any) else {
+            notes.push(format!("The role {role} has no girl with a model in this pack, so it was left out."));
+            continue;
+        };
+        let find_model = |variant: &str| files.iter().find(|f| f.ends_with(&format!("/{}", pc_core::paths::girl_model(variant, &girl))) || f.ends_with(&format!("/{}", pc_core::paths::girl_model_old(variant, &girl))));
+        let Some(model) = find_model("nude").or_else(|| find_model("dressed")) else {
+            notes.push(format!("{girl} has no model in this pack, so the role {role} was left out."));
+            continue;
+        };
+        let texture = files.iter().find(|f| f.ends_with(&format!("/textures/entities/{girl}.png"))).map(|f| root.join(f));
+        let animation = characters.iter().copied().find(|f| f.ends_with(&format!("/characters/{girl}.strutanim"))).or_else(|| skeletons.first().copied()).map(|f| root.join(f));
+
+        if animation.is_none() {
+            notes.push(format!("The role {role} has no animation file, so {girl} was opened without clips."));
+        }
+
+        host_girl = Some(girl.clone());
+
+        let character = animation.as_ref().and_then(|a| character_of(a));
+
+        actors.push(SceneActor { role: role.clone(), name: girl, skeleton, model: root.join(model), texture, animation, character });
+    }
+
+    if actors.is_empty() {
+        return Err(format!("{rel} has no role that can be opened: nobody in the pack plays it."));
+    }
+
+    Ok(((scene, layout_text), actors, notes))
 }
 
 // =================================================================
@@ -1353,7 +1842,7 @@ fn import_profile(app: State<App>, path: String, body_type: String) -> Reply<Imp
         .filter_map(|rel| {
             let located = locate(rel);
 
-            (located.kind == FileKind::Scene).then(|| located.id).flatten()
+            matches!(located.kind, FileKind::Scene | FileKind::StrutScene).then(|| located.id).flatten()
         })
         .collect();
     let imported = import::import_profile(&text, &stem, &body_type, &meta.namespace, &existing, &app.reference).map_err(text_of)?;
@@ -1368,7 +1857,16 @@ fn import_profile(app: State<App>, path: String, body_type: String) -> Reply<Imp
         fs_ops::create_file(&root, rel, body).map_err(text_of)?;
     }
 
-    let mut written: Vec<String> = imported.files.iter().map(|(rel, _)| rel.clone()).collect();
+    /* A scene is one file: the settings of the scenes just made go into their layouts, and the report names the layouts. */
+    let (_, not_moved) = pc_core::scene_settings::move_all(&root);
+    let mut written: Vec<String> = imported.files.iter().map(|(rel, _)| {
+        let located = locate(rel);
+
+        match (located.kind, located.namespace, located.id) {
+            (FileKind::Scene, Some(namespace), Some(id)) if !not_moved.iter().any(|f| f.starts_with(rel.as_str())) => pc_core::scene_settings::layout_rel(&namespace, &id),
+            _ => rel.clone(),
+        }
+    }).collect();
 
     if !imported.lang.is_empty() {
         let lang_rel = "data/pleasurehorizons/asset_sync/lang/en_us.json".to_string();
@@ -1570,7 +2068,11 @@ fn find_profiles(folder: String, ids: Vec<String>) -> Vec<Option<String>> {
 struct GirlJob {
     girl: String,
     profile: Option<String>,
+    /// The game's body type, or for a girl with a skeleton of her own the closest one (the game falls back on it).
     body_type: String,
+    /// A skeleton of the pack's own for her (empty: made from the pack's namespace and her id); absent when she is on the game's skeleton of her body type.
+    #[serde(default)]
+    skeleton: Option<String>,
     /// The scenes the person settled on in the review, replacing the ones her profile lists.
     scenes: Option<Vec<pc_core::review::ScenePlan>>,
 }
@@ -1666,7 +2168,7 @@ fn import_one(app: &App, root: &std::path::Path, meta: &ProjectMeta, opened: &pc
         .filter_map(|rel| {
             let located = locate(rel);
 
-            (located.kind == FileKind::Scene).then(|| located.id).flatten()
+            matches!(located.kind, FileKind::Scene | FileKind::StrutScene).then(|| located.id).flatten()
         })
         .collect();
     let taken = pc_core::oldpack::taken_tame_items(root);
@@ -1724,7 +2226,28 @@ fn import_one(app: &App, root: &std::path::Path, meta: &ProjectMeta, opened: &pc
         written.push(rel.clone());
     }
 
-    Ok(ImportResult { girl: outcome.girl_file, written, notes: outcome.notes })
+    let mut notes = outcome.notes;
+
+    /* A girl who is not built on one of the game's skeletons gets one of her own: written into her models and her animation files (nothing else in the pack is touched). */
+    if let Some(typed) = job.skeleton.as_deref().map(str::trim) {
+        let stem = std::path::Path::new(&outcome.girl_file).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| girl.clone());
+        let wanted = if typed.is_empty() { format!("{}:{stem}", meta.namespace) } else if typed.contains(':') { typed.to_string() } else { format!("{}:{typed}", meta.namespace) };
+
+        if !pc_core::skeleton_ids::is_custom(&wanted) {
+            notes.push(Note { level: pc_core::import::Level::Error, message: format!("\"{wanted}\" is not a skeleton of her own (a game skeleton, or not an id), so she was left on the {body_type} skeleton. Give her an id such as mypack:{stem}.") });
+        } else {
+            let plan = pc_core::skeleton_ids::plan(root, &std::collections::BTreeMap::from([(stem.clone(), wanted.clone())]));
+            let mine: Vec<_> = plan.assignments.into_iter().filter(|a| a.character == stem).collect();
+
+            match pc_core::skeleton_ids::apply(root, &mine) {
+                Ok(done) if done.failed.is_empty() => notes.push(Note { level: pc_core::import::Level::Changed, message: format!("She has the skeleton {wanted}, written into {} of her files. Her body type ({body_type}) is only what the game falls back on.", done.written) }),
+                Ok(done) => notes.push(Note { level: pc_core::import::Level::Error, message: format!("The skeleton {wanted} could not be written into all her files: {}", done.failed.join("; ")) }),
+                Err(error) => notes.push(Note { level: pc_core::import::Level::Error, message: format!("The skeleton {wanted} could not be written: {}", text_of(error)) }),
+            }
+        }
+    }
+
+    Ok(ImportResult { girl: outcome.girl_file, written, notes })
 }
 
 // =================================================================
@@ -1764,7 +2287,29 @@ fn schema_for(app: State<App>, rel: String) -> Reply<Option<serde_json::Value>> 
     let facts: PackFacts = check::collect_facts(&root);
     let pack_traits: Vec<String> = facts.traits.keys().map(|id| id.rsplit_once(':').map(|(_, name)| name).unwrap_or(id).to_string()).collect();
 
-    Ok(pc_core::schema::for_kind(&locate(&rel).kind, &app.reference, &pack_traits))
+    let kind = locate(&rel).kind;
+
+    /* The files that name things of the pack are given a schema made from the pack. */
+    let made = match kind {
+        FileKind::StrutScene => Some(pc_core::schema_pack::strutscene(&pc_core::schema_pack::context(&root, &rel))),
+        FileKind::ArmourWearer => Some(pc_core::schema_pack::wearer(&pc_core::schema_pack::context(&root, &rel))),
+        FileKind::ArmourSet => Some(pc_core::schema_pack::armour_set(&pc_core::schema_pack::context(&root, &rel))),
+        FileKind::ArmourLook => Some(pc_core::schema_pack::armour_look()),
+        _ => None,
+    };
+
+    /* A scene layout holds the scene's settings: the same keys a scene file had. */
+    let made = made.map(|mut schema| {
+        if kind == FileKind::StrutScene {
+            if let Some(properties) = schema.get_mut("properties").and_then(|p| p.as_object_mut()) {
+                properties.insert("settings".into(), pc_core::schema::scene(&app.reference));
+            }
+        }
+
+        schema
+    });
+
+    Ok(made.or_else(|| pc_core::schema::for_kind(&kind, &app.reference, &pack_traits)))
 }
 
 fn main() {
@@ -1772,6 +2317,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             std::thread::spawn(clear_stale_unpacked);
+            std::thread::spawn(|| { std::thread::sleep(std::time::Duration::from_secs(3)); app_update::clean_up(); });
 
             let data = app.path().app_data_dir().unwrap_or_else(|_| PathBuf::from("."));
 
@@ -1797,8 +2343,22 @@ fn main() {
             bundled_armour_texture,
             model_fixes_scan,
             model_fixes_apply,
+            open_mod,
+            ignored_list,
+            ignore_add,
+            ignore_remove,
+            mod_work_available,
             skeleton_plan,
             skeleton_apply,
+            skeleton_file,
+            skeleton_set_file,
+            fix_all_problems,
+            apply_problem_action,
+            drag_begin,
+            drag_end,
+            drag_peek,
+            drag_copy_conflicts,
+            drag_copy,
             split_scenes,
             migration_status,
             undo_split_scenes,
@@ -1809,6 +2369,8 @@ fn main() {
             create_entry,
             rename_entry,
             delete_entry,
+            move_conflicts,
+            merge_move_entry,
             import_files,
             copy_to_clipboard,
             copy_into,
@@ -1849,8 +2411,10 @@ fn main() {
             register_actors,
             check_app_update,
             download_app_update,
+            install_app_update,
             open_release_page,
             open_in_blockbench,
+            open_scene_in_blockbench,
             cue_names,
             old_pack_girls,
             old_pack_cues,

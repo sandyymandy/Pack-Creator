@@ -8,7 +8,6 @@ import type { Role } from './roles';
 export type Phase = 'NONE' | 'DIALOG' | 'LAYING_DOWN' | 'BED_IDLE' | 'INTRO' | 'MOVING' | 'HAVING_SEX' | 'CUM' | 'STATIONARY_INTRO' | 'STATIONARY';
 
 export const showsSceneRig = (phase: Phase): boolean => !(phase === 'NONE' || phase === 'BED_IDLE' || phase === 'LAYING_DOWN');
-export const isSequence = (phase: Phase): boolean => phase === 'INTRO' || phase === 'STATIONARY_INTRO';
 export const nextAfterSequence = (phase: Phase): Phase => (phase === 'INTRO' ? 'HAVING_SEX' : phase === 'STATIONARY_INTRO' ? 'STATIONARY' : phase);
 
 export type LoopMode = 'LOOP' | 'HOLD';

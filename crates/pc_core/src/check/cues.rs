@@ -6,7 +6,6 @@ use super::values::quoted;
 use super::PackFacts;
 use crate::diagnostics::{file_level, Diagnostic, Severity, Sink};
 use crate::json_ast::{Node, Value};
-use crate::layout::{locate, FileKind};
 use crate::reference::{nearest, Reference};
 use crate::strut_anim;
 
@@ -69,7 +68,7 @@ fn cue_key(sink: &mut Sink, text: &str, start: usize, end: usize, reference: &Re
         let message = format!("No animation fires the cue \"{cue}\" (neither the game's nor this pack's), so this never plays.{}", fix.as_ref().map(|f| format!(" Did you mean \"{f}\"?")).unwrap_or_default());
 
         match fix {
-            Some(fix) if lower == cue => sink.report(Severity::Warning, "unknown-cue", message, start, end, Some(crate::diagnostics::QuickFix { title: format!("Change to \"{fix}\""), replacement: quoted(&fix) })),
+            Some(fix) if lower == cue => sink.report(Severity::Warning, "unknown-cue", message, start, end, Some(crate::diagnostics::QuickFix::new(format!("Change to \"{fix}\""), quoted(&fix)))),
             _ => sink.warn("unknown-cue", message, start, end),
         }
     }
@@ -184,13 +183,11 @@ pub fn animation(rel: &str, bytes: &[u8]) -> (Vec<Diagnostic>, Vec<String>) {
         Err(message) => return (vec![file_level(Severity::Error, "bad-animation", format!("This animation cannot be read: {message}."), rel)], Vec::new()),
     };
 
-    let located = locate(rel);
-    let stem = located.id.clone().unwrap_or_default();
     let in_scenes = rel.contains("/strut/animations/scenes/");
 
     /* A scene file's clips are animation.<scene>.<role>. A base file's names depend on the body that plays it (a girl's are animation.base.<name>, another entity's are its
        own), so only scene files are held to a name. */
-    let expected = if in_scenes { Some(format!("animation.{}.", stem.split('-').next().unwrap_or(&stem))) } else { None };
+    let expected = if in_scenes { crate::scope::scene_of_file(rel).map(|scene| format!("animation.{scene}.")) } else { None };
     let mut found = Vec::new();
     let mut cues = Vec::new();
 
@@ -224,8 +221,4 @@ pub fn animation(rel: &str, bytes: &[u8]) -> (Vec<Diagnostic>, Vec<String>) {
     cues.sort();
     cues.dedup();
     (found, cues)
-}
-
-pub fn is_cue_file(kind: &FileKind) -> bool {
-    matches!(kind, FileKind::EventBindings | FileKind::KeyframeEvents | FileKind::SoundsJson)
 }

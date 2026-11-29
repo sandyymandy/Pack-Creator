@@ -36,6 +36,8 @@ pub enum FileKind {
     ArmourWearer,
     ArmourSet,
     ArmourLook,
+    /// The layout of a scene: its roles and clips (`strut/scenes/<scene>.strutscene`).
+    StrutScene,
     /// A file under `asset_sync` that is none of the above.
     OtherAsset,
     Other,
@@ -91,6 +93,7 @@ fn asset_kind(rest: &[&str], ext: &str, name: &str) -> FileKind {
     match ext {
         "strutmodel" => FileKind::Model,
         "strutanim" => FileKind::Animation,
+        "strutscene" => FileKind::StrutScene,
         "png" => FileKind::Texture,
         "ogg" => FileKind::Sound,
         "lang" => FileKind::Lang,

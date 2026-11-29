@@ -103,6 +103,13 @@ fn scene_bodies(root: &Path, scene: &str) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(root.join("data")) else { return Vec::new() };
 
     for entry in entries.flatten() {
+        /* The settings are in the scene's layout now; the data file of the older kind is the other place they may be. */
+        let layout = entry.path().join(crate::layout::ASSET_SYNC).join("strut").join("scenes").join(format!("{scene}.strutscene"));
+
+        if let Some(settings) = std::fs::read_to_string(&layout).ok().and_then(|t| crate::scene_settings::settings_of(&t)) {
+            return settings.get("body_types").and_then(|b| b.as_array()).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
+        }
+
         let file = entry.path().join("scenes").join(format!("{scene}.json"));
 
         if let Some(json) = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {

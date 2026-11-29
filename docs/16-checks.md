@@ -5,6 +5,8 @@ The **Problems** panel names each check by a short code. These are the ones for 
 | Code | Means | Do |
 |---|---|---|
 | `scene-without-animation` | A scene the pack adds has no animation | Add the scene's layout and role folders ([scene animations](doc:animations)) |
+| `scene-json-legacy` | A scene still has its settings in a data file (`data/<namespace>/scenes/<scene>.json`) | **Fix** moves them into the layout's `settings` (made if the scene has none) |
+| `layout-without-settings` | A scene layout has no `settings`: the game has nothing to read the scene's type and affection from | Fill them in (the layout's Form), or **Fix** moves them in from the scene's data file |
 | `scene-without-layout` | A scene has role folders but no `strut/scenes/<scene>.strutscene` | Make the layout (the **Update the pack** window writes it; Blockbench's export writes it too) |
 | `bad-layout` | The layout is not valid JSON, or has no `roles` | Restore it from History, or export the scene again |
 | `role-without-files` | A role of a scene has no animation files | Add the role's folder with its files |
@@ -26,3 +28,16 @@ The **Problems** panel names each check by a short code. These are the ones for 
 - A scene plays but stops halfway for the male: look for `male-missing-clip`.
 - The game log says a clip is "authored against a different skeleton": look for `stale-fingerprint`.
 - A girl does not take part in a scene she should: look for `girl-not-in-role` and `model-without-skeleton-id`.
+
+
+## The Problems panel
+
+The panel at the bottom lists what the checks found, grouped by file. Each problem has a plain title and its message; click one to go to it and see **what to do** in the strip on the right. When the check knows the repair, a **Fix** button makes it (the same as the lightbulb in the editor). Search narrows the list by words in the title, message, code or file, **This file** shows only the file in the editor, and **Copy** puts what is listed on the clipboard.
+
+A file is checked as you type, and the problems that come from the pack as a whole (a scene's layout and its role folders) are kept apart, so the list does not jump when you type or when a check of the whole pack finishes.
+
+## Scene layouts
+
+A scene layout (`strut/scenes/<scene>.strutscene`) opens in the editor like the other files, with problems on the line they are on, completion for its keys and hover help. Ctrl+Space inside `skeleton` offers the skeleton ids of the pack, inside `clipSet` the folders of the scene, and as a clip's name the clips the scene's animation files have. The checks cover the roles (skeleton, clipSet, compatible), the clip names (`animation.<scene>.<part>`, the part being intro, slow, fast, cum, lay_on_bed, bed_idle, loop or solo_intro), lengths, loop modes, phases, variants and sides.
+
+Armour wearers, sets and looks complete too: Ctrl+Space inside `covers` lists the bones of her models.

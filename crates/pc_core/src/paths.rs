@@ -42,10 +42,6 @@ pub fn girl_physics(variant: &str, girl: &str) -> String {
     format!("strut/physics/models/entities/girls/{variant}/{girl}.json")
 }
 
-pub fn girl_physics_old(variant: &str, girl: &str) -> String {
-    format!("strut/physics/models/{variant}/{girl}.json")
-}
-
 /// The base mod's male model.
 pub const MALE_MODEL: &str = "strut/models/entities/male/nude/player.strutmodel";
 pub const MALE_MODEL_OLD: &str = "strut/models/nude/player.strutmodel";

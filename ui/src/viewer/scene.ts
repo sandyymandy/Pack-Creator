@@ -220,9 +220,11 @@ function buildCube(cube: ModelData['cubes'][number], texture: ModelTexture, unit
     const corners = faceCorners(FACE_NAMES[face.faceId] ?? 'down', lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
     let uv: [number, number][] = [[face.u1, face.v1], [face.u2, face.v1], [face.u2, face.v2], [face.u1, face.v2]];
 
-    /* In Blockbench and the game the top face's image has its bottom edge on the north side and the bottom face's has its top edge there (the cross layout of a box UV puts the
-       top above the north face), with the image's left to right still running west to east. The corners above are listed north-first for both, so their rows are swapped. */
-    if (face.faceId === 4 || face.faceId === 5) uv = [uv[3], uv[2], uv[1], uv[0]];
+    /* The top and bottom faces are baked by the game (Strut's BakedModelFactory.quadUp/quadDown) with the image's rows from south to north and its columns from the east side to the
+       west side (u1 at the largest x): the top of a box UV sits above the north face, so its image continues the north face's, whose left is the east side. The corners above are
+       listed north-first, west-first, so the image is turned half a turn. (Rows alone were swapped before, which mirrored the image: unseen on a cap, plain on an arm built lying
+       down, whose long faces end up as its sides.) */
+    if (face.faceId === 4 || face.faceId === 5) uv = [uv[2], uv[3], uv[0], uv[1]];
 
     if (cube.mirror) uv = [uv[1], uv[0], uv[3], uv[2]];
 
@@ -844,6 +846,16 @@ export function createViewer(container: HTMLElement): Viewer {
 
   let lastTick = 0;
 
+  /*
+   * A picture is drawn only when something changed: a clip or the soft bones moving, the camera, or a call that changes what is shown. Otherwise one every half second (a texture that
+   * finished loading changes the picture without a call), and none at all while the window is hidden. A view that draws 60 pictures a second of nothing keeps the graphics card and the
+   * window manager busy, which shows when switching windows (Alt+Tab, Win+Tab).
+   */
+  let dirty = true;
+  let lastDrawn = 0;
+
+  controls.addEventListener('change', () => { dirty = true; });
+
   function frame(): void {
     if (disposed) return;
 
@@ -853,6 +865,15 @@ export function createViewer(container: HTMLElement): Viewer {
     const dt = (now - last) / 1000;
 
     last = now;
+
+    if (document.visibilityState === 'hidden') return;
+
+    const moving = (clip && playing) || (physicsOn && sim);
+
+    if (!moving && !dirty && now - lastDrawn < 500) {
+      controls.update();
+      return;
+    }
 
     let posed = false;
 
@@ -894,6 +915,8 @@ export function createViewer(container: HTMLElement): Viewer {
     }
 
     controls.update();
+    dirty = false;
+    lastDrawn = now;
     renderer.render(scene, camera);
   }
 
@@ -935,7 +958,7 @@ export function createViewer(container: HTMLElement): Viewer {
   resize();
   requestAnimationFrame(frame);
 
-  return {
+  const viewer: Viewer = {
     loadModel(model, textureUrl, keepCamera) {
       if (root) scene.remove(root);
 
@@ -1175,4 +1198,13 @@ export function createViewer(container: HTMLElement): Viewer {
       container.replaceChildren();
     }
   };
+
+  /* Any call that changes what is shown asks for a new picture (see `frame`). */
+  for (const key of Object.keys(viewer) as (keyof Viewer)[]) {
+    const original = viewer[key] as unknown;
+
+    if (typeof original === 'function') (viewer as unknown as Record<string, unknown>)[key] = (...args: unknown[]) => { dirty = true; return (original as (...a: unknown[]) => unknown).apply(viewer, args); };
+  }
+
+  return viewer;
 }

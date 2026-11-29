@@ -83,7 +83,7 @@ function settingsOf(scene: Record<string, unknown>, girlId: string): Record<stri
  * Whether the game would offer a scene to a girl: the scene names her (or does not exclude her), and her skeleton is one the scene's animations were made for
  * (`SceneDefinition#fits`: a scene that names no body types fits all).
  */
-export function compatible(scene: Record<string, unknown> | null, girl: { id: string; body_type: string | null }): boolean {
+export function compatible(scene: Record<string, unknown> | null, girl: { id: string; body_type: string | null; skeleton_id?: string | null }): boolean {
   if (!scene) return true;
 
   const settings = settingsOf(scene, girl.id);
@@ -91,6 +91,11 @@ export function compatible(scene: Record<string, unknown> | null, girl: { id: st
   const supported = list(scene.supported_girls);
   const unsupported = list(scene.unsupported_girls);
   const bodies = list(settings.body_types) ?? [];
+
+  /* The skeletons the scene's layout lets fill the host role (its own and the compatible ones): a girl on another skeleton cannot play it. A layout that names none fits all. */
+  const hosts = list(scene.__hosts) ?? [];
+
+  if (hosts.length > 0 && girl.skeleton_id && !hosts.includes(girl.skeleton_id)) return false;
 
   if (supported && !supported.includes(girl.id)) return false;
   if (!supported && unsupported && unsupported.includes(girl.id)) return false;
@@ -111,7 +116,18 @@ async function readJson(rel: string | null | undefined): Promise<Record<string, 
   try {
     const content = await api.readFile(rel);
 
-    return content.type === 'text' ? ((JSON.parse(content.text) as Record<string, unknown>) ?? {}) : {};
+    if (content.type !== 'text') return {};
+
+    const parsed = (JSON.parse(content.text) as Record<string, unknown>) ?? {};
+
+    /* A scene's settings are in its layout (the "settings" object); a data file of the older kind is the settings themselves. */
+    if (!rel.endsWith('.strutscene')) return parsed;
+
+    /* The settings, and the skeletons that may fill the host role (kept under a name of their own, for `compatible`). */
+    const host = ((parsed.roles as Record<string, Record<string, unknown>> | undefined)?.host ?? {}) as Record<string, unknown>;
+    const hosts = [host.skeleton, ...(Array.isArray(host.compatible) ? host.compatible : [])].filter((id): id is string => typeof id === 'string' && id !== '');
+
+    return { ...((parsed.settings as Record<string, unknown> | undefined) ?? {}), __hosts: hosts };
   } catch {
     return {};
   }
@@ -206,7 +222,9 @@ export function SimView({ sceneRel, girlRel }: { sceneRel: string; girlRel?: str
     void (async () => {
       try {
         const [mine, examples, files, exampleScenes] = await Promise.all([api.simGirls(), api.exampleGirls(), api.listFiles(), api.exampleScenes()]);
-        const packScenes = files.filter(f => /^data\/[^/]+\/scenes\/[^/]+\.json$/.test(f)).map(f => ({ id: f.slice(f.lastIndexOf('/') + 1).replace(/\.json$/, ''), file: f, example: false }));
+        /* Layouts first (their settings are the scene's); a data file of the older kind stands for a scene that has no layout. */
+        const layouts = files.filter(f => /^data\/[^/]+\/asset_sync\/strut\/scenes\/[^/]+\.strutscene$/.test(f)).map(f => ({ id: f.slice(f.lastIndexOf('/') + 1).replace(/\.strutscene$/, ''), file: f, example: false }));
+        const packScenes = [...layouts, ...files.filter(f => /^data\/[^/]+\/scenes\/[^/]+\.json$/.test(f)).map(f => ({ id: f.slice(f.lastIndexOf('/') + 1).replace(/\.json$/, ''), file: f, example: false })).filter(s => !layouts.some(l => l.id === s.id))];
         const all = [...packScenes, ...exampleScenes.map(e => ({ ...e, example: true }))];
         const loaded: SceneChoice[] = await Promise.all(all.map(async entry => ({ ...entry, json: await readJson(entry.file) })));
         const everyone = [...mine, ...examples].filter(g => g.has_model);
@@ -490,7 +508,7 @@ export function SimView({ sceneRel, girlRel }: { sceneRel: string; girlRel?: str
     <div class="sim">
       <div class="sim-bar">
         <select class="input small-select" title="The girl. Only girls this scene was made for are listed." value={girlFile} onChange={e => chooseGirl((e.target as HTMLSelectElement).value)}>
-          {fitting(girls.filter(g => !g.example)).length > 0 && <optgroup label="This pack">{fitting(girls.filter(g => !g.example)).map(g => <option key={g.file} value={g.file}>{g.id}{g.body_type ? ` (${g.body_type})` : ''}</option>)}</optgroup>}
+          {fitting(girls.filter(g => !g.example)).length > 0 && <optgroup label="This pack">{fitting(girls.filter(g => !g.example)).map(g => <option key={g.file} value={g.file}>{g.id}{g.skeleton ? ` (own skeleton ${g.skeleton})` : g.body_type ? ` (${g.body_type})` : ''}</option>)}</optgroup>}
           {fitting(girls.filter(g => g.example)).length > 0 && <optgroup label="The game's girls (examples)">{fitting(girls.filter(g => g.example)).map(g => <option key={g.file} value={g.file}>{g.id}{g.body_type ? ` (${g.body_type})` : ''}</option>)}</optgroup>}
         </select>
         <select class="input small-select" title="The scene. Only scenes made for her skeleton are listed." value={sceneFile} onChange={e => chooseScene((e.target as HTMLSelectElement).value)}>
@@ -552,7 +570,7 @@ export function SimView({ sceneRel, girlRel }: { sceneRel: string; girlRel?: str
         </div>
 
         <div class="sim-side">
-          {girl && info && <div class="muted" style="margin-bottom:6px">{girl.id}{girl.body_type ? `, ${girl.body_type}` : ''}{girl.example ? '. One of the game\'s girls, shipped as an example.' : '.'}</div>}
+          {girl && info && <div class="muted" style="margin-bottom:6px">{girl.id}{girl.skeleton ? `, her own skeleton ${girl.skeleton} (body type ${girl.body_type ?? 'none'})` : girl.body_type ? `, ${girl.body_type}` : ''}{girl.example ? '. One of the game\'s girls, shipped as an example.' : '.'}</div>}
 
           {missing.length > 0 && <div class="form-note">{missing.map(m => <div key={m}>{m}</div>)}</div>}
 

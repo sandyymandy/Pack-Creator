@@ -86,7 +86,14 @@ fn syntax_errors_are_reported_with_their_place() {
 
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].code, "syntax");
-    assert_eq!(found[0].line, 3);
+    /* A trailing comma is shown on the comma itself, with the certain repair: remove it. */
+    assert_eq!(found[0].line, 2);
+    assert!(found[0].fix.as_ref().is_some_and(|f| f.safe && f.replacement.is_empty()));
+
+    let other = check_text(GIRL, "{\n  \"id\": }", &reference(), &PackFacts::default());
+
+    assert_eq!(other.len(), 1);
+    assert!(other[0].fix.is_none());
 }
 
 #[test]
@@ -448,4 +455,24 @@ fn bark_pools_are_checked() {
     assert_eq!(run(r#"{ "pool": "gift_refused", "lines": [ { "text": "No." }, { "text": "Maybe.", "weight": 2 } ] }"#), Vec::<String>::new());
     assert_eq!(run(r#"{ "pool": "gift_refused", "lines": [ { "weight": 2 } ] }"#), vec!["missing-field"]);
     assert_eq!(run(r#"[ { "pool": "p", "lines": [ { "text": "x", "wieght": 2 } ] } ]"#), vec!["unknown-field"]);
+}
+
+/// Times the check of a real pack (`PROBE_PACK`), by its parts: for finding what makes the problem list slow.
+#[test]
+#[ignore]
+fn time_the_check_of_a_pack() {
+    let root = std::path::PathBuf::from(std::env::var("PROBE_PACK").unwrap());
+    let reference = reference();
+    let started = std::time::Instant::now();
+    let facts = super::collect_facts(&root);
+    println!("TIME facts {:?} ({} files)", started.elapsed(), facts.files.len());
+    let started = std::time::Instant::now();
+    let (files, pack) = super::check_project_layers(&root, &reference);
+    println!("TIME whole {:?} ({} file problems, {} pack problems)", started.elapsed(), files.len(), pack.len());
+    let started = std::time::Instant::now();
+    let (files, pack) = super::check_project_layers(&root, &reference);
+    println!("TIME again {:?} ({} + {})", started.elapsed(), files.len(), pack.len());
+    let started = std::time::Instant::now();
+    let _ = crate::check::roles::check(&root, &facts);
+    println!("TIME roles {:?}", started.elapsed());
 }

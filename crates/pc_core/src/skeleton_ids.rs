@@ -34,6 +34,8 @@ pub struct Group {
     pub id: String,
     pub models: Vec<String>,
     pub animations: usize,
+    /// True for one of the game's own skeletons (`pleasurehorizons:jenny`), false for a skeleton of the pack's own.
+    pub preset: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
@@ -42,6 +44,42 @@ pub struct Plan {
     pub groups: Vec<Group>,
     /// Files that could not be read, with why (they are left out).
     pub unreadable: Vec<String>,
+    /// Ids a person typed that are not skeleton ids (the girl keeps the one she would have had), with why.
+    #[serde(default)]
+    pub rejected: Vec<String>,
+}
+
+/// The game's own skeletons: its body types, and the male. Anything else is a skeleton a pack brings.
+const PRESETS: [&str; 8] = ["jenny", "bia", "ellie", "luna", "goblin", "galath", "kobold", "male"];
+
+/// Whether this is one of the game's own skeleton ids.
+pub fn is_preset(id: &str) -> bool {
+    id.split_once(':').is_some_and(|(namespace, path)| namespace == crate::layout::GAME_NAMESPACE && PRESETS.contains(&path))
+}
+
+/// Whether a text is a skeleton id: a namespace, a colon and a path, in the characters ids may have.
+pub fn is_valid_id(id: &str) -> bool {
+    id.split_once(':').is_some_and(|(namespace, path)| !namespace.is_empty() && !path.is_empty()) && crate::check::values::is_identifier(id)
+}
+
+/// A skeleton of the pack's own: a valid id that is not one of the game's.
+pub fn is_custom(id: &str) -> bool {
+    is_valid_id(id) && !is_preset(id)
+}
+
+/// The skeleton id a girl's model of this pack carries (her nude model's, else her dressed one's), None when she has no model or it names none.
+pub fn girl_skeleton(root: &Path, girl: &str) -> Option<String> {
+    girl_skeleton_in(root, &crate::check::walk(root), girl)
+}
+
+/// The same, from the files of the pack already listed (so a list of girls walks the pack once).
+pub fn girl_skeleton_in(root: &Path, files: &[String], girl: &str) -> Option<String> {
+    let mut found: Vec<&String> = files.iter().filter(|rel| rel.contains("/strut/models/") && rel.ends_with(&format!("/{girl}.strutmodel")) && !rel.contains("/armour/")).collect();
+
+    /* The nude model first: it is the one the animations were made against. */
+    found.sort_by_key(|rel| !rel.contains("/nude/"));
+
+    found.into_iter().find_map(|rel| std::fs::read(root.join(rel)).ok().and_then(|bytes| strut_model::read(&bytes).ok()).and_then(|model| model.skeleton_id))
 }
 
 /// The body type a girl's file names (`pleasurehorizons:body` / `body_type`), by her id, from the girl files of the pack.
@@ -77,6 +115,19 @@ pub fn plan(root: &Path, overrides: &BTreeMap<String, String>) -> Plan {
     let mut result = Plan::default();
     let mut models: BTreeMap<String, String> = BTreeMap::new();
 
+    /* A typed id has to be one; a wrong one is set aside and her own is kept. */
+    let mut chosen: BTreeMap<String, String> = BTreeMap::new();
+
+    for (character, id) in overrides {
+        if is_valid_id(id) {
+            chosen.insert(character.clone(), id.clone());
+        } else {
+            result.rejected.push(format!("\"{id}\" for {character} is not a skeleton id. Write it as namespace:name, such as mypack:dragon."));
+        }
+    }
+
+    let overrides = &chosen;
+
     /* Models: data/<ns>/asset_sync/strut/models/<folder>/<girl>.strutmodel */
     for rel in &files {
         let parts: Vec<&str> = rel.split('/').collect();
@@ -92,13 +143,6 @@ pub fn plan(root: &Path, overrides: &BTreeMap<String, String>) -> Plan {
 
         let namespace = parts[1];
         let stem = parts[parts.len() - 1].trim_end_matches(".strutmodel");
-        let default = match bodies.get(stem) {
-            Some(body) => format!("{}:{}", crate::layout::GAME_NAMESPACE, body),
-            None if stem == "male" || stem == "player" || rel.contains("/models/male/") || rel.contains("/models/entities/male/") => MALE_ID.to_string(),
-            None => format!("{namespace}:{stem}"),
-        };
-        let id = overrides.get(stem).cloned().unwrap_or(default);
-
         let current = match std::fs::read(root.join(rel)).map_err(|e| e.to_string()).and_then(|b| strut_model::read(&b)) {
             Ok(model) => model.skeleton_id,
             Err(e) => {
@@ -106,6 +150,14 @@ pub fn plan(root: &Path, overrides: &BTreeMap<String, String>) -> Plan {
                 continue;
             }
         };
+        /* A model that already carries a skeleton of the pack's own keeps it: the body type is only a fallback for a rig the game has, and must not turn her own rig into one of those. */
+        let default = match (&current, bodies.get(stem)) {
+            (Some(id), _) if is_custom(id) => id.clone(),
+            (_, Some(body)) => format!("{}:{}", crate::layout::GAME_NAMESPACE, body),
+            _ if stem == "male" || stem == "player" || rel.contains("/models/male/") || rel.contains("/models/entities/male/") => MALE_ID.to_string(),
+            _ => format!("{namespace}:{stem}"),
+        };
+        let id = overrides.get(stem).cloned().unwrap_or(default);
 
         models.entry(stem.to_string()).or_insert_with(|| id.clone());
         result.assignments.push(Assignment { rel: rel.clone(), kind: Kind::Model, character: stem.to_string(), id, current });
@@ -121,10 +173,14 @@ pub fn plan(root: &Path, overrides: &BTreeMap<String, String>) -> Plan {
             return Some(id.clone());
         }
 
-        /* A skeleton named by its body type, `<scene>.jenny`. */
-        let bare = format!("{}:{}", crate::layout::GAME_NAMESPACE, character);
+        /* A skeleton named by its path, `<scene>.jenny` or `<scene>.dragon`: the id of a model of the pack whose path it is, else the game's own. */
+        let path_of = |id: &String| id.split_once(':').map_or(id.as_str(), |(_, p)| p) == character;
 
-        models.values().any(|id| *id == bare).then_some(bare)
+        models.values().find(|id| path_of(id)).cloned().or_else(|| {
+            let bare = format!("{}:{}", crate::layout::GAME_NAMESPACE, character);
+
+            models.values().any(|id| *id == bare).then_some(bare)
+        })
     };
 
     for rel in &files {
@@ -160,7 +216,7 @@ pub fn plan(root: &Path, overrides: &BTreeMap<String, String>) -> Plan {
     let mut groups: BTreeMap<String, Group> = BTreeMap::new();
 
     for a in &result.assignments {
-        let group = groups.entry(a.id.clone()).or_insert_with(|| Group { id: a.id.clone(), models: Vec::new(), animations: 0 });
+        let group = groups.entry(a.id.clone()).or_insert_with(|| Group { id: a.id.clone(), models: Vec::new(), animations: 0, preset: is_preset(&a.id) });
 
         match a.kind {
             Kind::Model => group.models.push(a.character.clone()),
@@ -228,6 +284,80 @@ pub fn apply(root: &Path, assignments: &[Assignment]) -> Result<Written> {
     Ok(done)
 }
 
+/// What the skeleton dialog of one model or animation file shows: the id it has, whose file it is, how many other files of hers carry (or should carry) her id, and the ids to choose from.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FileSkeleton {
+    pub kind: Kind,
+    pub current: Option<String>,
+    /// The girl (or skeleton) whose file it is, when the pack's naming says so.
+    pub character: Option<String>,
+    /// The other models and animation files of hers.
+    pub others: usize,
+    /// Every id in use in the pack, then the game's own.
+    pub known: Vec<String>,
+}
+
+fn kind_of(rel: &str) -> Result<Kind> {
+    if rel.ends_with(".strutmodel") {
+        Ok(Kind::Model)
+    } else if rel.ends_with(".strutanim") {
+        Ok(Kind::Animation)
+    } else {
+        Err(crate::Error::invalid(format!("{rel} is not a model or an animation file, so it has no skeleton id.")))
+    }
+}
+
+/// Reads the skeleton id of a model or animation file and what else would change with it.
+pub fn of_file(root: &Path, rel: &str) -> Result<FileSkeleton> {
+    let kind = kind_of(rel)?;
+    let bytes = fs_ops::read_bytes(root, rel, 64 * 1024 * 1024)?;
+    let current = match kind {
+        Kind::Model => strut_model::read(&bytes).map_err(crate::Error::invalid)?.skeleton_id,
+        Kind::Animation => strut_anim::skeleton_id(&bytes).map_err(crate::Error::invalid)?,
+    };
+    let plan = plan(root, &BTreeMap::new());
+    let character = plan.assignments.iter().find(|a| a.rel == rel).map(|a| a.character.clone());
+    let others = character.as_ref().map_or(0, |c| plan.assignments.iter().filter(|a| &a.character == c && a.rel != rel).count());
+    let mut known: Vec<String> = plan.groups.iter().map(|g| g.id.clone()).collect();
+
+    for preset in PRESETS {
+        let id = format!("{}:{preset}", crate::layout::GAME_NAMESPACE);
+
+        if !known.contains(&id) {
+            known.push(id);
+        }
+    }
+
+    Ok(FileSkeleton { kind, current, character, others, known })
+}
+
+/// Gives a model or an animation file a skeleton id, and with `with_others` every other model and animation file of the same girl too (so she stays one rig). A copy of each
+/// file as it was is kept, as when writing the ids of the whole pack.
+pub fn set_file(root: &Path, rel: &str, id: &str, with_others: bool) -> Result<Written> {
+    let id = id.trim();
+
+    if !is_valid_id(id) {
+        return Err(crate::Error::invalid(format!("\"{id}\" is not a skeleton id. Write it as namespace:name in lower case, such as mypack:dragon.")));
+    }
+
+    let kind = kind_of(rel)?;
+    let current = of_file(root, rel)?;
+    let chosen = BTreeMap::new();
+    let planned = plan(root, &chosen);
+    let mut assignments: Vec<Assignment> = Vec::new();
+
+    match (with_others, &current.character) {
+        (true, Some(character)) => {
+            let overrides = BTreeMap::from([(character.clone(), id.to_string())]);
+
+            assignments.extend(plan(root, &overrides).assignments.into_iter().filter(|a| &a.character == character));
+        }
+        _ => assignments.push(Assignment { rel: rel.to_string(), kind, character: planned.assignments.iter().find(|a| a.rel == rel).map_or_else(String::new, |a| a.character.clone()), id: id.to_string(), current: current.current }),
+    }
+
+    apply(root, &assignments)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,6 +378,100 @@ mod tests {
                 std::fs::copy(&p, to.join(e.file_name())).unwrap();
             }
         }
+    }
+
+    #[test]
+    fn telling_the_games_skeletons_from_a_packs_own() {
+        assert!(is_preset("pleasurehorizons:jenny") && is_preset("pleasurehorizons:male"));
+        assert!(!is_preset("mypack:jenny") && !is_preset("pleasurehorizons:dragon"));
+        assert!(is_custom("mypack:dragon") && is_custom("pleasurehorizons:dragon"));
+        assert!(!is_custom("pleasurehorizons:bia") && !is_custom("dragon") && !is_custom("mypack:") && !is_custom("My Pack:Dragon"));
+
+        /* The list of the game's skeletons is the reference's body types (and the male). */
+        let reference = crate::reference::Reference::builtin();
+
+        for body in reference.body_types() {
+            assert!(is_preset(&format!("pleasurehorizons:{body}")), "{body} is a body type but not in PRESETS");
+        }
+    }
+
+    #[test]
+    fn one_file_or_all_of_hers_get_the_id() {
+        let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_pack");
+
+        if !source.join("data").is_dir() {
+            return;
+        }
+
+        let copy = std::env::temp_dir().join(format!("pc-skeleton-set-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&copy);
+        copy_dir(&source, &copy);
+
+        let plan = plan(&copy, &BTreeMap::new());
+        let model = plan.assignments.iter().find(|a| a.kind == Kind::Model && a.character == "amber").unwrap().rel.clone();
+        let shown = of_file(&copy, &model).unwrap();
+
+        assert_eq!(shown.character.as_deref(), Some("amber"));
+        assert!(shown.others > 0 && shown.known.contains(&"pleasurehorizons:jenny".to_string()));
+        assert!(set_file(&copy, &model, "Not An Id", false).is_err());
+
+        /* One file. */
+        assert!(set_file(&copy, &model, "mypack:rig", false).unwrap().failed.is_empty());
+        assert_eq!(of_file(&copy, &model).unwrap().current.as_deref(), Some("mypack:rig"));
+        assert_ne!(of_file(&copy, &plan.assignments.iter().find(|a| a.kind == Kind::Animation && a.character == "amber").unwrap().rel).unwrap().current.as_deref(), Some("mypack:rig"));
+
+        /* All of hers. */
+        assert!(set_file(&copy, &model, "mypack:rig", true).unwrap().failed.is_empty());
+
+        for a in plan.assignments.iter().filter(|a| a.character == "amber") {
+            assert_eq!(of_file(&copy, &a.rel).unwrap().current.as_deref(), Some("mypack:rig"), "{}", a.rel);
+        }
+
+        let _ = std::fs::remove_dir_all(&copy);
+    }
+
+    #[test]
+    fn a_skeleton_of_the_packs_own_is_kept() {
+        let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test_pack");
+
+        if !source.join("data").is_dir() {
+            return;
+        }
+
+        let copy = std::env::temp_dir().join(format!("pc-skeleton-custom-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&copy);
+        copy_dir(&source, &copy);
+
+        /* Amber gets a rig of her own, written into her model. */
+        let first = plan(&copy, &BTreeMap::new());
+        let amber: Vec<Assignment> = first.assignments.iter().filter(|a| a.character == "amber" && a.kind == Kind::Model).cloned().collect();
+
+        assert!(!amber.is_empty());
+
+        let own = BTreeMap::from([("amber".to_string(), "mypack:amber_rig".to_string())]);
+        let chosen = plan(&copy, &own);
+
+        assert!(chosen.rejected.is_empty());
+
+        let mine: Vec<Assignment> = chosen.assignments.iter().filter(|a| a.character == "amber").cloned().collect();
+
+        assert!(apply(&copy, &mine).unwrap().failed.is_empty());
+
+        /* Planning again with no choice keeps it: her body type does not turn it back into a game skeleton. */
+        let again = plan(&copy, &BTreeMap::new());
+
+        assert!(again.assignments.iter().filter(|a| a.character == "amber" && a.kind == Kind::Model).all(|a| a.id == "mypack:amber_rig" && a.current.as_deref() == Some("mypack:amber_rig")));
+
+        let group = again.groups.iter().find(|g| g.id == "mypack:amber_rig").unwrap();
+
+        assert!(!group.preset && group.models.contains(&"amber".to_string()));
+        assert_eq!(girl_skeleton(&copy, "amber").as_deref(), Some("mypack:amber_rig"));
+
+        /* A typed id that is not one is set aside. */
+        let wrong = plan(&copy, &BTreeMap::from([("amber".to_string(), "Not An Id".to_string())]));
+
+        assert_eq!(wrong.rejected.len(), 1);
+        let _ = std::fs::remove_dir_all(&copy);
     }
 
     #[test]

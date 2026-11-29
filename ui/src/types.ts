@@ -5,6 +5,16 @@ export type Severity = 'error' | 'warning' | 'info';
 export interface QuickFix {
   title: string;
   replacement: string;
+  /** Certain: "fix all" makes it. A guess is only made when picked. */
+  safe?: boolean;
+}
+
+/** A repair that changes a whole file (a skeleton id written into a model) and not a range of text. */
+export interface FixAction {
+  id: string;
+  title: string;
+  /** Made by "fix all"; one that deletes something or changes who may play is only made when picked. */
+  bulk?: boolean;
 }
 
 export interface Diagnostic {
@@ -17,12 +27,16 @@ export interface Diagnostic {
   end_line: number;
   end_column: number;
   fix: QuickFix | null;
+  action?: FixAction | null;
+  /** A plain name for the kind of problem, and what to do about it. */
+  title: string;
+  help: string | null;
 }
 
 export type FileKind =
   | 'pack_meta' | 'girl' | 'scene' | 'trait' | 'girl_ai' | 'dialogue' | 'social' | 'loot_table' | 'other_data'
   | 'model' | 'animation' | 'texture' | 'sound' | 'armour_wearer' | 'armour_set' | 'armour_look' | 'sounds_json' | 'lang' | 'event_bindings' | 'keyframe_events'
-  | 'physics' | 'other_asset' | 'other';
+  | 'physics' | 'strut_scene' | 'other_asset' | 'other';
 
 export interface Entry {
   name: string;
@@ -51,6 +65,8 @@ export interface ProjectMeta {
   description: string;
   contents: string[];
   created: number;
+  /** Set when the project is the mod itself: the mod's src/main/resources folder, which this project links to. */
+  mod_source?: string | null;
 }
 
 export interface Opened {
@@ -167,18 +183,13 @@ export interface ModelTexture {
   uvHeight: number;
 }
 
-export interface ArmFixReport {
-  fixed: { bone: string; oldRotation: number; cubes: { name: string; oldRotation: number; newRotation: number }[]; children: string[] }[];
-  skipped: { bone: string; reason: string }[];
-  removed: string[];
-}
-
 export interface ModelData {
   version: number;
   unitsPerBlock: number;
   boundsMin: [number, number, number];
   boundsMax: [number, number, number];
   textures: ModelTexture[];
+  skeletonId?: string | null;
   groupBones: { name: string; parentIndex: number; pivot: number[]; rotation: number[]; elements: { kind: number; index: number }[] }[];
   meshes: { name: string; textureIndex: number; origin: number[]; rotation: number[]; positions: number[]; faces: { vertices: number[]; uvs: number[] }[]; smooth: boolean; armatureIndex: number; skin: number[][][] }[];
   cubes: {
@@ -234,6 +245,10 @@ export interface SimGirl {
   id: string;
   file: string;
   body_type: string | null;
+  /** The path of her skeleton's id (dragon for mypack:dragon) when she has a skeleton of the pack's own: the files made for her skeleton are named with it. */
+  skeleton?: string | null;
+  /** Her skeleton's full id (pleasurehorizons:bia): a scene's layout lists the ones that may fill its roles. */
+  skeleton_id?: string | null;
   /** One of the game's own base girls, shipped as an example. */
   example: boolean;
   has_model: boolean;
@@ -293,6 +308,8 @@ export interface ViewerFiles {
   armour: string[];
   armourTexture: string | null;
   animations: string[];
+  /** For an animation file made for a skeleton: the girls on that skeleton, to show it on. */
+  girls?: { id: string; models: string[]; texture: string | null; example: boolean }[];
 }
 
 /** One scene as the person sees it in the review: its name and the clips (by the short names the pack writes) that play each part of it. */
@@ -325,12 +342,12 @@ export interface SceneScope {
   file: string;
   supported_girls: string[];
   body_types: string[];
-  files: { rel: string; character_kind: 'girl' | 'skeleton' | 'shared'; character: string }[];
+  files: { rel: string; character_kind: 'girl' | 'skeleton' | 'shared'; character: string; role?: string }[];
 }
 
 export interface SkeletonAssignment { rel: string; kind: 'model' | 'animation'; character: string; id: string; current: string | null }
-export interface SkeletonGroup { id: string; models: string[]; animations: number }
-export interface SkeletonPlan { assignments: SkeletonAssignment[]; groups: SkeletonGroup[]; unreadable: string[] }
+export interface SkeletonGroup { id: string; models: string[]; animations: number; /** One of the game's own skeletons (false: the pack's own) */ preset: boolean }
+export interface SkeletonPlan { assignments: SkeletonAssignment[]; groups: SkeletonGroup[]; unreadable: string[]; /** Typed ids that are not skeleton ids, with why */ rejected: string[] }
 export interface SkeletonWritten { written: number; already: number; failed: string[] }
 
 export interface FixItem { fix: string; girl: string; title: string; detail: string }
@@ -338,4 +355,11 @@ export interface FixOutcome { stamp: string | null; notes: string[]; written: st
 export interface SplitReport { applied: boolean; stamp: string | null; scenes: number; files_written: number; files_removed: number; models_stripped: number; dropped_bones: [string, number][]; approximate: [string, number][]; skipped: string[]; findings: string[] }
 export interface MigrationStatus { format: number; current: number; needed: boolean; reason: string | null; steps: { to: number; title: string; detail: string }[]; newer: boolean }
 export interface ActorSummary { base: number; pack: number; folders: string[]; announced: boolean }
-export interface AppUpdate { current: string; latest: string; newer: boolean; url: string; notes: string; asset: string | null; asset_name: string | null }
+export interface AppUpdate { current: string; latest: string; newer: boolean; url: string; notes: string; asset: string | null; asset_name: string | null; digest: string | null }
+
+/** A problem set aside on purpose: its kind, and optionally one file and one message. */
+export interface IgnoreRule { code: string; file?: string | null; message?: string | null }
+export interface FixApplied { text_fixes: number; files: number; actions: number; failed: string[] }
+export interface FileSkeleton { kind: 'model' | 'animation'; current: string | null; character: string | null; others: number; known: string[] }
+export interface DragRecord { root: string; rel: string; is_dir: boolean; at: number }
+export interface CopiedIn { copied: number; replaced: number; skipped: number; rel: string }

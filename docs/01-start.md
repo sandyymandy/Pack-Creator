@@ -41,9 +41,18 @@ Problems are rechecked when a file is saved, and the whole pack a moment later. 
 | Ctrl+N | New girl, scene, trait or dialogue |
 | Ctrl+Shift+F | Find and replace in every file |
 | Ctrl+W | Close the tab |
+| Ctrl+Shift+PageUp, PageDown | Move the open tab one place left or right (or press a tab and slide it along the bar, as in a browser) |
 | Shift+Alt+F | Tidy the file's layout |
-| F2, Delete | Rename or delete what is selected in the tree |
-| Ctrl+C, X, V | Copy, cut and paste files in the tree |
+| F2, Delete | Rename or delete what is selected in the tree. A rename types the new name in the row (the ending is left out of the selection); Enter keeps it, Escape does not |
+| Ctrl+click, Shift+click, Ctrl+A | Select several files and folders in the tree: Ctrl+click adds or takes away one, Shift+click takes the run from the last plain click (Ctrl+Shift+click adds it), Ctrl+A takes everything in view. Copy, cut, paste, delete, duplicate, repair and drag then act on all of them |
+| Click, wait, click | On the name of a file or folder that is already selected in the tree: rename it, as in Windows Explorer. A folder opens and closes from its arrow or icon, or with a double click; a click on its name only selects it. A double click on a file opens it |
+| Ctrl+D | Duplicate the selected files in the tree (beside themselves, as `name_copy`) |
+| Ctrl+C, X, V | Copy, cut and paste files in the tree. They act on the pane that has the focus: click a file in the tree and they copy the file (a single click opens it but leaves the focus in the tree); click in the editor and they copy text. Press Enter or double-click a file to move to the editor |
+| Up, Down, Left, Right, Enter | Move through the file tree, open and close folders, open a file |
+| Alt+Enter | Repair the problem under the cursor (a menu of fixes in the editor); in the file tree, every certain repair of the selected file or folder |
+| Ctrl+Alt+Enter | Every certain repair of the file in the editor, or of the whole pack outside it |
+| Ctrl+. | Fixes for the problem under the cursor (as in Visual Studio Code) |
+| Shift+Alt+C, Shift+Alt+R | Copy the path of the selected file, or show it in Explorer |
 | F1 | These docs |
 
 ## Pack formats

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'preact/hooks';
 import { Dialog } from './Dialogs';
 import { checkForUpdate } from './UpdateBanner';
 import { messageOf, notify } from './notify';
-import { api } from './api';
 import { DEFAULTS, getSettings, keyName, setSettings, type Settings } from './settings';
 
 /** The Pack Creator's settings: how files are saved, how the editor looks, and how the scene simulator is played. Every change applies at once. */
@@ -44,8 +43,8 @@ export function SettingsDialog({ onClose, onResetLayout }: { onClose: () => void
         <label>The Pack Creator looks for a newer version on GitHub when it starts.</label>
         <button class="btn small" onClick={() => void checkForUpdate().then(found => {
           if (!found.newer) { notify(`You have the newest version (${found.current}).`, true); return; }
-          notify(`${found.latest} is out (this is ${found.current}). Opening its page.`, true);
-          void api.openReleasePage(found.url).catch(error => notify(messageOf(error)));
+          notify(`${found.latest} is out (this is ${found.current}). Press Install update at the bottom right.`, true);
+          window.dispatchEvent(new CustomEvent('pc-update', { detail: found }));
         }).catch(error => notify(messageOf(error)))}>Check now</button>
       </div>
 

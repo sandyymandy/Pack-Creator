@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, pickFolder, pickSavePath } from './api';
 import { BlockbenchDialog } from './BlockbenchDialog';
 import { SkeletonDialog } from './SkeletonDialog';
+import { FileSkeletonDialog } from './FileSkeletonDialog';
+import { IgnoredDialog } from './IgnoredDialog';
+import { ContextMenu, type MenuItem } from './ContextMenu';
 import { SplitDialog } from './SplitDialog';
 import { FixesDialog } from './FixesDialog';
 import { Dock } from './Dock';
@@ -11,7 +14,7 @@ import { GameLogDialog } from './GameLogDialog';
 import { HistoryDialog } from './HistoryDialog';
 import { ImportDialog } from './ImportDialog';
 import { ScopeDialog } from './ScopeDialog';
-import { Confirm, ImportReport, NewFileDialog, Prompt, QuickOpen } from './Dialogs';
+import { Dialog as Modal, Confirm, ImportReport, NewFileDialog, Prompt, QuickOpen } from './Dialogs';
 import * as ide from './editor';
 import { FileIcon } from './icons';
 import { GirlForm } from './GirlForm';
@@ -20,7 +23,7 @@ import { SocialForm } from './SocialForm';
 import { WearerForm } from './WearerForm';
 import { ImageView } from './ImageView';
 import { TraitForm } from './TraitForm';
-import { SceneForm } from './SceneForm';
+import { LayoutSettingsForm, SceneForm } from './SceneForm';
 import { Viewer } from './viewer/Viewer';
 import { messageOf, notify } from './notify';
 import { Problems } from './Problems';
@@ -35,7 +38,7 @@ import { ALL_TOURS, markTours, tourSeen } from './tourState';
 import { workspaceSteps } from './tourSteps';
 import { collect, hasFiles } from './dropped';
 import { Tree } from './Tree';
-import type { Diagnostic, Entry, FileKind, ImportResult, Opened, Reference } from './types';
+import type { Diagnostic, DragRecord, Entry, FileKind, ImportResult, Opened, Reference } from './types';
 
 interface Tab {
   rel: string;
@@ -51,14 +54,18 @@ type Dialog =
   | { type: 'prompt-file'; parent: string }
   | { type: 'prompt-folder'; parent: string }
   | { type: 'rename'; entry: Entry }
-  | { type: 'delete'; entry: Entry }
+  | { type: 'delete'; entries: Entry[] }
   | { type: 'quick' }
   | { type: 'import' }
   | { type: 'scope'; focus?: string }
   | { type: 'blockbench' }
   | { type: 'skeletons' }
+  | { type: 'file-skeleton'; rel: string }
+  | { type: 'ignored' }
+  | { type: 'external'; record: DragRecord; folder: string; conflicts: string[] }
   | { type: 'split' }
   | { type: 'fixes' }
+  | { type: 'merge'; entry: Entry; target: string; folder: string; conflicts: string[]; cut: boolean }
   | { type: 'gamelog' }
   | { type: 'docs'; start?: string }
   | { type: 'settings' }
@@ -67,10 +74,10 @@ type Dialog =
   | { type: 'report'; result: ImportResult }
   | null;
 
-const RECHECK_MS = 1200;
+const RECHECK_MS = 600;
 
 /** How long after the last keystroke a file is checked as it is typed. */
-const LIVE_CHECK_MS = 450;
+const LIVE_CHECK_MS = 250;
 
 const nameOf = (rel: string) => rel.slice(rel.lastIndexOf('/') + 1);
 const parentOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
@@ -129,13 +136,44 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     if (tab.offsetLeft < strip.scrollLeft) strip.scrollLeft = tab.offsetLeft;
     else if (tab.offsetLeft + tab.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = tab.offsetLeft + tab.offsetWidth - strip.clientWidth;
   }, [active, tabs.length]);
-  const [problems, setProblems] = useState<Record<string, Diagnostic[]>>({});
+  /* The problems of each file as it is (replaced as it is typed in), and the ones that come from the pack as a whole; shown together. */
+  const [fileProblems, setFileProblems] = useState<Record<string, Diagnostic[]>>({});
+  const [packProblems, setPackProblems] = useState<Record<string, Diagnostic[]>>({});
+  const problems = useMemo(() => {
+    const out: Record<string, Diagnostic[]> = {};
+
+    for (const [rel, list] of Object.entries(fileProblems)) out[rel] = [...list];
+    for (const [rel, list] of Object.entries(packProblems)) (out[rel] ??= []).push(...list);
+
+    return out;
+  }, [fileProblems, packProblems]);
+  const recheckSeq = useRef(0);
+  const editCounter = useRef(0);
+  const lastEdit = useRef(new Map<string, number>());
   const [checking, setChecking] = useState(false);
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'idle'>('idle');
   const [version, setVersion] = useState(0);
   const [side, setSide] = useState<'left' | 'right'>(readSide);
   const [collapsed, setCollapsed] = useState(false);
+  /* A tab being dragged along the tab bar, as in a Chromium browser: it follows the pointer sideways, the others slide out of its way, and it settles into its place when let go.
+     `dx` is how far it is from where it started; `shifts` how far each other tab has slid; `settling` while it glides into its place. */
+  const [tabDrag, setTabDrag] = useState<{ rel: string; dx: number; shifts: Record<string, number>; settling: boolean } | null>(null);
+  const dragInfo = useRef<{ rel: string; from: number; order: string[]; rects: { left: number; width: number }[]; startX: number; startScroll: number; moving: boolean; slot: number; dx: number } | null>(null);
+  /* A click comes after letting go of a drag: it must not be taken for a click on the tab. */
+  const justDragged = useRef(false);
   const [selected, setSelected] = useState<Entry | null>(null);
+  /* Everything selected in the file tree (Ctrl+click and Shift+click add to it); `selected` is the one clicked last. */
+  const [selection, setSelection] = useState<Entry[]>([]);
+
+  /** What the keys and the menu act on: the whole selection, or the one clicked when nothing else is. */
+  const picked = (): Entry[] => (selection.length > 0 ? selection : selected ? [selected] : []);
+
+  const selectMany = (entries: Entry[], focus: Entry | null) => {
+    setSelection(entries);
+    setSelected(focus);
+  };
+
+  const clearSelection = () => selectMany([], null);
   const [collapseKey, setCollapseKey] = useState(0);
   const [tabMenu, setTabMenu] = useState<{ x: number; y: number; rel: string } | null>(null);
   const [sizes, setSizes] = useState(readSizes);
@@ -143,10 +181,14 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   const sizesRef = useRef(sizes);
 
   sizesRef.current = sizes;
+  /* Asks the file tree to turn a name into a text box (from the right click menu). */
+  const [renameAsk, setRenameAsk] = useState<{ rel: string; n: number } | null>(null);
+  /* Asks the file tree to show a file: its folders open and it is selected (Go to it in the Problems panel). */
+  const [revealAsk, setRevealAsk] = useState<{ rel: string; n: number } | null>(null);
   const [dialog, setDialog] = useState<Dialog>(startImport ? { type: 'import' } : null);
 
   /* A pack in an older format is offered its update as soon as it opens. */
-  useEffect(() => { void api.migrationStatus().then(status => { if (status.needed) setDialog({ type: 'split' }); }).catch(() => undefined); }, []);
+  useEffect(() => { if (opened.meta.mod_source) return; void api.migrationStatus().then(status => { if (status.needed) setDialog({ type: 'split' }); }).catch(() => undefined); }, []);
   const [menu, setMenu] = useState<{ x: number; y: number; entry: Entry | null } | null>(null);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const [view, setView] = useState<'form' | 'json'>(readView);
@@ -171,19 +213,39 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   /* ---------- Problems ---------- */
 
   const recheck = async () => {
+    const mine = ++recheckSeq.current;
+    const started = editCounter.current;
+
     setChecking(true);
 
     try {
-      const all = await api.checkProject();
-      const grouped: Record<string, Diagnostic[]> = {};
+      const result = await api.checkProject();
 
-      for (const problem of all) (grouped[problem.file] ??= []).push(problem);
+      /* A newer check was started while this one ran: its answer is the one to show. */
+      if (mine !== recheckSeq.current) return;
 
-      setProblems(grouped);
+      const group = (list: Diagnostic[]) => {
+        const grouped: Record<string, Diagnostic[]> = {};
+
+        for (const problem of list) (grouped[problem.file] ??= []).push(problem);
+
+        return grouped;
+      };
+
+      setPackProblems(group(result.pack));
+
+      /* A file typed in while the check ran keeps the answer for its newer text. */
+      setFileProblems(previous => {
+        const next = group(result.files);
+
+        for (const [rel, edited] of lastEdit.current) if (edited > started) next[rel] = previous[rel] ?? [];
+
+        return next;
+      });
     } catch (error) {
-      notify(messageOf(error));
+      if (mine === recheckSeq.current) notify(messageOf(error));
     } finally {
-      setChecking(false);
+      if (mine === recheckSeq.current) setChecking(false);
     }
   };
 
@@ -215,7 +277,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       const written = await api.writeFile(rel, text);
 
       stamps.current.set(rel, written.stamp);
-      setProblems(previous => ({ ...previous, [rel]: written.diagnostics }));
+      setFileProblems(previous => ({ ...previous, [rel]: written.diagnostics }));
       setTabs(previous => previous.map(t => (t.rel === rel && model.getValue() === text ? { ...t, dirty: false } : t)));
       setSaveState('saved');
       scheduleRecheck();
@@ -232,6 +294,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   const liveTimers = useRef(new Map<string, number>());
 
   const scheduleLiveCheck = (rel: string) => {
+    lastEdit.current.set(rel, ++editCounter.current);
     window.clearTimeout(liveTimers.current.get(rel));
     liveTimers.current.set(rel, window.setTimeout(() => {
       const model = ide.monaco.editor.getModel(ide.uriOf(rel));
@@ -241,7 +304,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       const text = model.getValue();
 
       void api.checkText(rel, text).then(found => {
-        if (model.getValue() === text) setProblems(previous => ({ ...previous, [rel]: found }));
+        if (model.getValue() === text) setFileProblems(previous => ({ ...previous, [rel]: found }));
       }).catch(() => undefined);
     }, LIVE_CHECK_MS));
   };
@@ -255,10 +318,38 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     await Promise.all([...saveTimers.current.keys()].map(rel => save(rel)));
   };
 
+  /* An update about to be installed asks for everything to be saved first. */
+  useEffect(() => {
+    const flush = () => void saveAll();
+
+    window.addEventListener('pc-save-all', flush);
+    return () => window.removeEventListener('pc-save-all', flush);
+  }, []);
+
   /* ---------- Opening and closing ---------- */
 
   /* The scene simulator is a tab of its own for a scene file, named `simulate:<the scene file>`. */
   const located = (file: string): FileKind => (/\/girls\/[^/]+\.json$/.test(file) ? 'girl' : 'scene');
+
+  /* A scene's layout opened in Blockbench: the scene whole when the toolkit can, else each role as a project. What could not be done is said (and logged by the Pack Creator). */
+  const editSceneInBlockbench = async (sceneRel: string) => {
+    try {
+      await saveAll();
+
+      const status = await api.blockbenchStatus();
+
+      if (!status.exe || !status.versionOk) {
+        setDialog({ type: 'blockbench' });
+        return;
+      }
+
+      const done = await api.openSceneInBlockbench(sceneRel);
+
+      notify(done.notes.length > 0 ? done.notes.join(' ') : 'The scene is open in Blockbench.', done.notes.length === 0);
+    } catch (error) {
+      notify('The scene could not be opened in Blockbench: ' + messageOf(error));
+    }
+  };
 
   /* Her model in the viewer, from her girl file: the nude one, or the dressed one if that is all she has. */
   const previewGirl = async (girlRel: string) => {
@@ -283,8 +374,12 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     setActive(rel);
   };
 
-  const openFile = async (rel: string, at?: { line: number; column: number }) => {
+  /* Whether the editor takes the keyboard focus when a file opens. A single click on a file in the tree opens it but leaves the focus in the tree, so Ctrl+C still copies the file. */
+  const keepFocus = useRef(false);
+
+  const openFile = async (rel: string, at?: { line: number; column: number }, leaveFocus = false) => {
     pending.current = at ?? null;
+    keepFocus.current = leaveFocus;
 
     if (!tabsRef.current.some(t => t.rel === rel)) {
       try {
@@ -323,6 +418,128 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     }
 
     setActive(rel);
+  };
+
+  /** One place left or right (the tab menu and Ctrl+Shift+PageUp and PageDown). */
+  const nudgeTab = (rel: string, step: -1 | 1) => {
+    setTabs(previous => {
+      const from = previous.findIndex(t => t.rel === rel);
+      const to = from + step;
+
+      if (from < 0 || to < 0 || to >= previous.length) return previous;
+
+      const next = [...previous];
+
+      [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
+  };
+
+  /** The transform of a tab while one is being dragged: the dragged one follows the pointer, the others have slid aside. */
+  const slideOf = (rel: string) => {
+    if (!tabDrag) return undefined;
+
+    return rel === tabDrag.rel
+      ? { transform: `translateX(${tabDrag.dx}px)`, transition: tabDrag.settling ? 'transform 140ms ease' : 'none' }
+      : { transform: `translateX(${tabDrag.shifts[rel] ?? 0}px)` };
+  };
+
+  const onTabDown = (event: PointerEvent, rel: string) => {
+    const strip = tabStrip.current;
+
+    if (event.button !== 0 || !strip || (event.target as Element | null)?.closest?.('.close') || tabDrag) return;
+
+    /* As in a browser, the tab is the open one from the moment it is pressed. */
+    setActive(rel);
+
+    const elements = Array.from(strip.querySelectorAll<HTMLElement>('.tab'));
+    const order = tabsRef.current.map(t => t.rel);
+
+    dragInfo.current = { rel, from: order.indexOf(rel), order, rects: elements.map(e => ({ left: e.offsetLeft, width: e.offsetWidth })), startX: event.clientX, startScroll: strip.scrollLeft, moving: false, slot: order.indexOf(rel), dx: 0 };
+    try {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    } catch {
+      /* The pointer is not one that can be captured; the drag still follows it over the bar. */
+    }
+  };
+
+  const onTabMove = (event: PointerEvent) => {
+    const info = dragInfo.current;
+    const strip = tabStrip.current;
+
+    if (!info || !strip || info.rects.length < 2 || info.from < 0) return;
+
+    if (!info.moving) {
+      if (Math.abs(event.clientX - info.startX) < 5) return;
+
+      info.moving = true;
+    }
+
+    /* Near either end of the bar it scrolls, so a tab can be taken to one that is out of view. */
+    const box = strip.getBoundingClientRect();
+
+    if (event.clientX < box.left + 28) strip.scrollLeft -= 12;
+    else if (event.clientX > box.right - 28) strip.scrollLeft += 12;
+
+    const me = info.rects[info.from];
+    const last = info.rects[info.rects.length - 1];
+    /* It stays inside the bar: from the first tab's left edge to the last one's right edge. */
+    const dx = Math.max(info.rects[0].left - me.left, Math.min(last.left + last.width - me.width - me.left, event.clientX - info.startX + (strip.scrollLeft - info.startScroll)));
+    /* It has passed a tab when its edge on that side has gone over the tab's middle: its left edge for the tabs before it, its right edge for the tabs after it. (Its middle would not do: a tab wider than the first one could never get past it.) */
+    const left = me.left + dx;
+    const right = left + me.width;
+    const slot = info.rects.filter((r, i) => i !== info.from && (i < info.from ? left >= r.left + r.width / 2 : right > r.left + r.width / 2)).length;
+    const shifts: Record<string, number> = {};
+
+    info.order.forEach((rel, i) => {
+      if (i === info.from) return;
+
+      const index = i < info.from ? i : i - 1;
+
+      /* Those before its new place that were after it slide left; those from its new place on that were before it slide right, each by the width of the dragged tab. */
+      shifts[rel] = index < slot ? (i > info.from ? -me.width : 0) : i < info.from ? me.width : 0;
+    });
+
+    info.slot = slot;
+    info.dx = dx;
+    setTabDrag({ rel: info.rel, dx, shifts, settling: false });
+  };
+
+  const onTabUp = (event: PointerEvent) => {
+    const info = dragInfo.current;
+
+    dragInfo.current = null;
+
+    if (!info || !info.moving) return;
+
+    try {
+      (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+    } catch {
+      /* Already let go. */
+    }
+
+    /* The click that follows is not a click on the tab. */
+    justDragged.current = true;
+    window.setTimeout(() => { justDragged.current = false; }, 0);
+
+    /* It glides to the place it was taken to, then the order is changed and the slide is undone, so nothing jumps. */
+    const me = info.rects[info.from];
+    const target = info.slot <= info.from ? info.rects[info.slot].left : info.rects[info.slot].left + info.rects[info.slot].width - me.width;
+
+    setTabDrag(previous => (previous ? { ...previous, dx: target - me.left, settling: true } : previous));
+
+    window.setTimeout(() => {
+      setTabs(previous => {
+        const moving = previous.find(t => t.rel === info.rel);
+
+        if (!moving) return previous;
+
+        const rest = previous.filter(t => t.rel !== info.rel);
+
+        return [...rest.slice(0, info.slot), moving, ...rest.slice(info.slot)];
+      });
+      setTabDrag(null);
+    }, 150);
   };
 
   const closeTab = async (rel: string, discard = false) => {
@@ -395,7 +612,9 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         pending.current = null;
       }
 
-      instance.focus();
+      if (!keepFocus.current) instance.focus();
+
+      keepFocus.current = false;
     } else {
       instance.setModel(null);
     }
@@ -412,7 +631,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   }, [version]);
 
   const activeTab = tabs.find(t => t.rel === active);
-  const FORM_KINDS: FileKind[] = ['girl', 'scene', 'trait', 'dialogue', 'social', 'armour_wearer'];
+  const FORM_KINDS: FileKind[] = ['girl', 'scene', 'strut_scene', 'trait', 'dialogue', 'social', 'armour_wearer'];
   const formShown = activeTab?.view === 'text' && FORM_KINDS.includes(activeTab.kind) && view === 'form';
 
   /* The form shows the file's text as it is now, and follows every change to it. */
@@ -455,7 +674,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     let running = false;
 
     const look = async () => {
-      if (running) return;
+      if (running || document.hidden) return;
 
       running = true;
 
@@ -517,12 +736,26 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       /* F2 renames and Delete deletes what is selected in the tree, unless the person is typing somewhere. */
       const typing = (event.target as Element | null)?.closest?.('input, textarea, select, .monaco-editor') !== null && (event.target as Element | null)?.closest?.('input, textarea, select, .monaco-editor') !== undefined;
 
-      if (!typing && !(event.ctrlKey || event.metaKey) && selected) {
-        if (event.key === 'F2') { event.preventDefault(); setDialog({ type: 'rename', entry: selected }); return; }
-        if (event.key === 'Delete') { event.preventDefault(); setDialog({ type: 'delete', entry: selected }); return; }
+      /* The keys belong to the pane that has the focus: what is done to the file tree (copy, cut, paste, rename, delete, undo a move) is done only while the tree has the focus, and in
+         the editor, the Problems list or a dialog the same keys are theirs. */
+      const inTree = !!(event.target as Element | null)?.closest?.('.tree');
+
+      if (inTree && !(event.ctrlKey || event.metaKey) && selected) {
+        if (event.key === 'Delete') { event.preventDefault(); setDialog({ type: 'delete', entries: picked() }); return; }
       }
 
       if (event.key === 'F1') { event.preventDefault(); setDialog({ type: 'docs' }); return; }
+
+      /* The shortcuts of the right click menu, as in Visual Studio Code, and Alt+Enter as in IntelliJ IDEA: the repairs of the selected file or folder (in the editor, Alt+Enter shows the
+         fixes of the problem under the cursor). Ctrl+Alt+Enter outside the editor repairs the whole pack. */
+      if (!typing) {
+        const target = (inTree ? selected?.rel : active) ?? null;
+
+        if (event.altKey && event.shiftKey && !event.ctrlKey && event.code === 'KeyC' && target) { event.preventDefault(); copyPath(target); return; }
+        if (event.altKey && event.shiftKey && !event.ctrlKey && event.code === 'KeyR' && target && !target.startsWith('simulate:')) { event.preventDefault(); reveal(target); return; }
+        if (event.altKey && !event.ctrlKey && !event.shiftKey && event.key === 'Enter') { event.preventDefault(); void fixAll(inTree && selected ? picked().map(e => e.rel) : active && !active.startsWith('simulate:') ? active : ''); return; }
+        if (event.altKey && event.ctrlKey && !event.shiftKey && event.key === 'Enter') { event.preventDefault(); void fixAll(null); return; }
+      }
 
       if (!(event.ctrlKey || event.metaKey)) return;
 
@@ -530,18 +763,21 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
       /* Ctrl+C and Ctrl+X take the selected file or folder, and Ctrl+V puts it in the selected folder; a paste of files from Explorer is handled by the paste event. Left alone
          when the person has text selected, which is theirs to copy. */
-      if (!typing && selected && (key === 'c' || key === 'x') && !event.shiftKey && !window.getSelection()?.toString()) {
+      if (inTree && selected && (key === 'c' || key === 'x') && !event.shiftKey) {
         event.preventDefault();
-        treeClipboard.current = { entry: selected, cut: key === 'x' };
+        takeEntries(picked(), key === 'x');
+        return;
+      }
 
-        /* On the Windows clipboard as well, so it can be pasted into Explorer or another program (a cut there moves the file out of the pack). */
-        void api.copyToClipboard([selected.rel], key === 'x').catch(error => notify(messageOf(error)));
-        notify(`${selected.name} ${key === 'x' ? 'cut' : 'copied'}. Select a folder and press Ctrl+V, or paste it into Explorer.`, true);
+      /* Ctrl+D duplicates what is selected in the tree (the same as the menu's Duplicate). */
+      if (inTree && key === 'd' && !event.shiftKey && !event.altKey && picked().length > 0) {
+        event.preventDefault();
+        void duplicateEntries(picked());
         return;
       }
 
       /* Ctrl+Z undoes the last move or rename of a file or folder (and Ctrl+Shift+Z or Ctrl+Y does it again), unless the person is typing: there Ctrl+Z is the editor's own. */
-      if (!typing && (key === 'z' || key === 'y')) {
+      if (inTree && (key === 'z' || key === 'y')) {
         event.preventDefault();
         void (key === 'y' || event.shiftKey ? redoFileMove() : undoFileMove());
         return;
@@ -550,6 +786,13 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       /* Ctrl+Shift+F searches every file; Ctrl+Tab goes to the next tab and Ctrl+Shift+Tab to the one before. */
       if (key === 'j') { event.preventDefault(); setDockOpen(open => !open); return; }
       if (key === 'f' && event.shiftKey) { event.preventDefault(); setDialog({ type: 'search' }); return; }
+
+      /* Ctrl+Shift+PageUp and PageDown move the open tab one place left or right. */
+      if (event.shiftKey && !event.altKey && (event.key === 'PageUp' || event.key === 'PageDown') && active) {
+        event.preventDefault();
+        nudgeTab(active, event.key === 'PageUp' ? -1 : 1);
+        return;
+      }
 
       if (event.key === 'Tab' && tabsRef.current.length > 1) {
         event.preventDefault();
@@ -569,7 +812,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [active, selected]);
+  }, [active, selected, selection]);
 
   /* Ctrl+V: files copied in Explorer (or another program) are copied into the pack, and otherwise what Ctrl+C or Ctrl+X took in the tree is pasted. Not while typing, where a
      paste is text. */
@@ -577,15 +820,18 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     const onPaste = (event: ClipboardEvent) => {
       if ((event.target as Element | null)?.closest?.('input, textarea, select, .monaco-editor')) return;
 
+      /* A paste into the file tree is for the tree; anywhere else a paste of what the tree took is not made (it is not what was pointed at). Files from Explorer are still taken in. */
+      const inTree = !!(event.target as Element | null)?.closest?.('.tree');
+
       /* What Ctrl+C put on the Windows clipboard comes back as a file too: when it is the one thing the tree took, it is pasted as that (a copy or a move inside the pack) and not
          imported again as if it came from outside. */
       const taken = treeClipboard.current;
-      const ownFile = !!taken && event.clipboardData !== null && event.clipboardData.files.length === 1 && event.clipboardData.files[0].name === taken.entry.name;
+      const ownFile = !!taken && event.clipboardData !== null && event.clipboardData.files.length === taken.entries.length && Array.from(event.clipboardData.files).every(f => taken.entries.some(e => e.name === f.name));
 
       if (event.clipboardData && hasFiles(event.clipboardData) && !ownFile) {
         event.preventDefault();
         void importFromOutside(event.clipboardData, targetFolder());
-      } else if (treeClipboard.current) {
+      } else if (treeClipboard.current && inTree) {
         event.preventDefault();
         void pasteInTree();
       }
@@ -593,7 +839,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [selected]);
+  }, [selected, selection]);
 
   /* A right click menu goes away when anything outside it is pressed (in the capture phase, so a part of the page that swallows its clicks, like the editor, cannot keep it up), on Escape, and when the window loses focus. */
   useEffect(() => {
@@ -623,6 +869,20 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     scheduleRecheck();
   };
 
+  /* After a repair the list is not left waiting for the delay that typing gets: the repaired problems go from it at once and the pack is checked straight away. */
+  const changedNow = (repaired?: (problem: Diagnostic) => boolean) => {
+    if (repaired) {
+      const without = (all: Record<string, Diagnostic[]>) => Object.fromEntries(Object.entries(all).map(([file, list]) => [file, list.filter(p => !repaired(p))]));
+
+      setFileProblems(without);
+      setPackProblems(without);
+    }
+
+    setVersion(v => v + 1);
+    window.clearTimeout(recheckTimer.current);
+    void recheck();
+  };
+
   const parentFolder = (entry: Entry | null) => (entry ? (entry.is_dir ? entry.rel : parentOf(entry.rel)) : '');
 
   /* The moves and renames made in the tree, so Ctrl+Z can take them back (and Ctrl+Y put them back). The editor's own undo only knows about text. */
@@ -642,7 +902,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       await closeUnder(move.to, false);
       await api.renameEntry(move.to, move.from);
       fileMoves.current.undone.push(move);
-      setSelected(null);
+      clearSelection();
       changed();
       notify(`Undone: ${nameOf(move.to)} is back at ${move.from}. (Ctrl+Y puts it back.)`, true);
     } catch (error) {
@@ -660,7 +920,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       await closeUnder(move.from, false);
       await api.renameEntry(move.from, move.to);
       fileMoves.current.done.push(move);
-      setSelected(null);
+      clearSelection();
       changed();
     } catch (error) {
       fileMoves.current.undone.push(move);
@@ -671,7 +931,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   /* ---------- Files from outside, and copy / cut / paste ---------- */
 
   /** What Ctrl+C or Ctrl+X took in the tree: pasting copies it (or moves it, for a cut) into the selected folder. */
-  const treeClipboard = useRef<{ entry: Entry; cut: boolean } | null>(null);
+  const treeClipboard = useRef<{ entries: Entry[]; cut: boolean } | null>(null);
 
   /* Where a paste or an undropped import goes: the selected folder, or the folder of the selected file, or the top of the pack. */
   const targetFolder = () => (selected ? (selected.is_dir ? selected.rel : parentOf(selected.rel)) : '');
@@ -710,22 +970,16 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
     try {
       if (taken.cut) {
-        const target = (folder ? folder + '/' : '') + taken.entry.name;
+        for (const entry of taken.entries) await moveEntry(entry, folder);
 
-        if (target === taken.entry.rel) return;
-
-        await closeUnder(taken.entry.rel, false);
-        await api.renameEntry(taken.entry.rel, target);
-        rememberMove(taken.entry.rel, target);
         treeClipboard.current = null;
-        setSelected(null);
-        changed();
-        notify(`${taken.entry.name} was moved to ${folder || 'the top of the pack'}. (Ctrl+Z undoes it.)`, true);
       } else {
-        const copy = await api.copyInto(taken.entry.rel, folder);
+        const copies: string[] = [];
+
+        for (const entry of taken.entries) copies.push(await api.copyInto(entry.rel, folder));
 
         changed();
-        notify(`Copied to ${copy}.`, true);
+        notify(copies.length === 1 ? `Copied to ${copies[0]}.` : `Copied ${copies.length} items to ${folder || 'the top of the pack'}.`, true);
       }
     } catch (error) {
       notify(messageOf(error));
@@ -747,31 +1001,89 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     }
   };
 
-  /* An entry was dragged onto a folder (or the top of the pack): it moves there, keeping its name. */
-  const doMove = async (entry: Entry, folder: string) => {
+  /*
+   * Moves an entry to `target`. A folder moved onto one of the same name is merged into it, as in Windows: what is inside goes inside, folder by folder. When files with the same name
+   * are in the way, the person is asked: replace them, or leave them and keep the ones being moved where they are.
+   */
+  const moveEntry = async (entry: Entry, folder: string, replace?: boolean) => {
     const target = (folder ? folder + '/' : '') + entry.name;
 
+    if (target === entry.rel) return;
+
     try {
+      if (replace === undefined) {
+        const conflicts = await api.moveConflicts(entry.rel, target);
+
+        if (conflicts.length > 0) {
+          setDialog({ type: 'merge', entry, target, folder, conflicts, cut: false });
+          return;
+        }
+      }
+
       await closeUnder(entry.rel, false);
-      await api.renameEntry(entry.rel, target);
-      rememberMove(entry.rel, target);
-      setSelected(null);
+
+      const done = await api.mergeMoveEntry(entry.rel, target, replace ?? false);
+
+      if (!done.merged) rememberMove(entry.rel, target);
+
+      clearSelection();
       changed();
-      notify(`${entry.name} was moved to ${folder || 'the top of the pack'}. (Ctrl+Z undoes it.)`, true);
+      notify(
+        done.merged
+          ? `${entry.name} was merged into ${folder || 'the top of the pack'}: ${done.moved} moved, ${done.replaced} replaced, ${done.skipped} left as they were.`
+          : `${entry.name} was moved to ${folder || 'the top of the pack'}. (Ctrl+Z undoes it.)`,
+        true
+      );
     } catch (error) {
       notify(messageOf(error));
     }
   };
 
-  const doDelete = async (entry: Entry) => {
+  /*
+   * An entry of another window's pack was dropped on a folder: it is copied in (the other pack keeps it), merging with a folder of the same name. When files with the same name
+   * are in the way, the person is asked: replace them, or leave the ones that are there.
+   */
+  const copyFromOtherWindow = async (record: DragRecord, folder: string, replace?: boolean) => {
+    const name = record.rel.slice(record.rel.lastIndexOf('/') + 1);
+
+    try {
+      if (replace === undefined) {
+        const conflicts = await api.dragCopyConflicts(record, folder);
+
+        if (conflicts.length > 0) {
+          setDialog({ type: 'external', record, folder, conflicts });
+          return;
+        }
+      }
+
+      const done = await api.dragCopy(record, folder, replace ?? false);
+
+      changed();
+      notify(`${name} was copied from the other window to ${folder || 'the top of the pack'}: ${done.copied} new${done.replaced > 0 ? `, ${done.replaced} replaced` : ''}${done.skipped > 0 ? `, ${done.skipped} left as they were` : ''}.`, true);
+    } catch (error) {
+      notify(messageOf(error));
+    }
+  };
+
+  /* An entry was dragged onto a folder (or the top of the pack): it moves there, keeping its name. */
+  const doMove = async (entries: Entry[], folder: string) => {
+    for (const entry of entries) await moveEntry(entry, folder);
+  };
+
+  const doDelete = async (entries: Entry[]) => {
     setDialog(null);
 
     try {
-      await closeUnder(entry.rel, true);
-      await api.deleteEntry(entry.rel);
+      for (const entry of entries) {
+        await closeUnder(entry.rel, true);
+        await api.deleteEntry(entry.rel);
+      }
+
+      clearSelection();
       changed();
-      notify(`${entry.name} was moved to the Recycle Bin.`, true);
+      notify(entries.length === 1 ? `${entries[0].name} was moved to the Recycle Bin.` : `${entries.length} items were moved to the Recycle Bin.`, true);
     } catch (error) {
+      changed();
       notify(messageOf(error));
     }
   };
@@ -845,7 +1157,89 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     setTouring(false);
   };
 
-  const jump = (problem: Diagnostic) => void openFile(problem.file, { line: problem.line, column: problem.column });
+  const jump = (problem: Diagnostic) => {
+    void openFile(problem.file, { line: problem.line, column: problem.column });
+    setRevealAsk(previous => ({ rel: problem.file, n: (previous?.n ?? 0) + 1 }));
+  };
+
+  /* Applies the repair of a problem from the list: the file is opened and the problem's range replaced, as the lightbulb in the editor would. */
+  const applyFix = async (problem: Diagnostic) => {
+    if (!problem.fix) return;
+
+    await openFile(problem.file, { line: problem.line, column: problem.column });
+
+    const model = ide.monaco.editor.getModel(ide.uriOf(problem.file));
+
+    if (!model) return;
+
+    model.pushEditOperations([], [{ range: new ide.monaco.Range(problem.line, problem.column, problem.end_line, problem.end_column), text: problem.fix.replacement }], () => null);
+  };
+
+  /* A repair that is not a change of text (a skeleton id written into a model): made on the file, then everything is checked again. */
+  const applyAction = async (problem: Diagnostic) => {
+    if (!problem.action) return;
+
+    try {
+      await saveAll();
+      const said = await api.applyProblemAction(problem.file, problem.action.id);
+
+      changedNow(p => p.file === problem.file && p.code === problem.code);
+      notify(said, true);
+    } catch (error) {
+      notify(messageOf(error));
+    }
+  };
+
+  /* Every certain repair of the pack, or of one file: unsaved edits are saved first, and the open files are read again as they change on disk. */
+  const fixAll = async (target: string | string[] | null) => {
+    const files = target === null ? [null] : Array.isArray(target) ? target : [target];
+
+    try {
+      await saveAll();
+
+      const done = { text_fixes: 0, actions: 0, files: 0, failed: [] as string[] };
+
+      for (const file of files) {
+        const one = await api.fixAllProblems(file);
+
+        done.text_fixes += one.text_fixes;
+        done.actions += one.actions;
+        done.files += one.files;
+        done.failed.push(...one.failed);
+      }
+
+      const parts = [done.text_fixes > 0 ? `${done.text_fixes} change${done.text_fixes === 1 ? '' : 's'} in the text` : '', done.actions > 0 ? `${done.actions} file repair${done.actions === 1 ? '' : 's'}` : ''].filter(Boolean);
+
+      if (done.failed.length > 0) notify(`Fixed ${parts.join(' and ') || 'nothing'}, but ${done.failed.length} could not be: ${done.failed[0]}`);
+      else notify(parts.length > 0 ? `Fixed ${parts.join(' and ')} in ${done.files} file${done.files === 1 ? '' : 's'}.` : 'Nothing could be fixed by itself: what is left needs a decision.', parts.length > 0);
+
+      changedNow(p => files.some(file => file === null || file === '' || p.file === file || p.file.startsWith(file + '/')) && (!!p.action?.bulk || !!p.fix?.safe));
+    } catch (error) {
+      notify(messageOf(error));
+    }
+  };
+
+  /* Sets a problem aside: just it, its kind in its file, or its kind everywhere. It leaves the list at once, and is kept ignored (Ignored... lists them). */
+  const ignoreProblem = async (problem: Diagnostic, how: 'one' | 'file' | 'kind') => {
+    try {
+      await api.ignoreAdd(problem.code, how === 'kind' ? null : problem.file, how === 'one' ? problem.message : null);
+      changedNow(p => p.code === problem.code && (how === 'kind' || p.file === problem.file) && (how !== 'one' || p.message === problem.message));
+      notify(how === 'one' ? 'That problem is ignored.' : how === 'file' ? `${problem.code} is ignored in ${nameOf(problem.file)}.` : `${problem.code} is ignored in this project.`, true);
+    } catch (error) {
+      notify(messageOf(error));
+    }
+  };
+
+  /* The editor's lightbulb (Alt+Enter) can ignore a problem too. */
+  const ignoreRef = useRef(ignoreProblem);
+
+  ignoreRef.current = ignoreProblem;
+
+  useEffect(() => {
+    ide.onIgnore((rel, code, message, how) => void ignoreRef.current({ file: rel, code, message } as Diagnostic, how));
+
+    return () => ide.onIgnore(null);
+  }, []);
 
   const setSideAndRemember = () => {
     const next = side === 'right' ? 'left' : 'right';
@@ -857,6 +1251,97 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     } catch {
       /* The choice is only not remembered. */
     }
+  };
+
+  /* ---------- Right click menus ---------- */
+
+  /** What "fix all" would repair at or under a path of the pack. */
+  const certainCount = (rel: string) => Object.entries(problemsRef.current).reduce((total, [file, list]) => (file === rel || file.startsWith(rel + '/') ? total + list.filter(p => !!p.action?.bulk || !!p.fix?.safe).length : total), 0);
+
+  /* Ctrl+X and Ctrl+C: the entry is taken, so Ctrl+V puts it in the selected folder; on the Windows clipboard as well, so it can be pasted into Explorer. */
+  const takeEntries = (entries: Entry[], cut: boolean) => {
+    if (entries.length === 0) return;
+
+    treeClipboard.current = { entries, cut };
+    void api.copyToClipboard(entries.map(e => e.rel), cut).catch(error => notify(messageOf(error)));
+    notify(`${entries.length === 1 ? entries[0].name : `${entries.length} items`} ${cut ? 'cut' : 'copied'}. Select a folder and press Ctrl+V, or paste ${entries.length === 1 ? 'it' : 'them'} into Explorer.`, true);
+  };
+
+  /* Copies each entry beside itself (`name_copy.json`), as the menu's Duplicate and Ctrl+D do. */
+  const duplicateEntries = async (entries: Entry[]) => {
+    try {
+      for (const e of entries) await api.duplicateEntry(e.rel);
+
+      changed();
+      notify(entries.length === 1 ? `Copied ${entries[0].name}.` : `Copied ${entries.length} items.`, true);
+    } catch (error) {
+      notify(messageOf(error));
+    }
+  };
+
+  const copyPath = (rel: string) => void navigator.clipboard.writeText(rel).then(() => notify('Path copied.', true));
+  const reveal = (rel: string) => void api.revealInExplorer(rel).catch(error => notify(messageOf(error)));
+
+  const KINDS: { kind: FileKind; label: string }[] = [
+    { kind: 'girl', label: 'Girl' }, { kind: 'scene', label: 'Scene' }, { kind: 'trait', label: 'Trait' }, { kind: 'dialogue', label: 'Dialogue' }, { kind: 'social', label: 'Small talk' },
+  ];
+
+  /* The menu of the file tree, laid out like Visual Studio Code's: what is made, what is done to this file, cut and paste, paths, and what changes it. */
+  const treeMenuItems = (entry: Entry | null): MenuItem[] => {
+    const folder = parentFolder(entry);
+    const items: MenuItem[] = [
+      { label: 'New File…', run: () => setDialog({ type: 'prompt-file', parent: folder }) },
+      { label: 'New Folder…', run: () => setDialog({ type: 'prompt-folder', parent: folder }) },
+      { label: 'New', items: KINDS.map(({ kind, label }) => ({ label: `${label}…`, run: () => setDialog({ type: 'new', kind }) })) },
+    ];
+
+    if (!entry) {
+      items.push('sep', { label: 'Paste', key: 'Ctrl+V', disabled: !treeClipboard.current, run: () => void pasteInTree() });
+      return items;
+    }
+
+    /* A right click on something that is part of a selection is a menu for all of it; one thing at a time has the rest. */
+    const group = picked().some(e => e.rel === entry.rel) ? picked() : [entry];
+    const many = group.length > 1;
+    const own: MenuItem[] = [];
+    const fixable = group.reduce((total, e) => total + certainCount(e.rel), 0);
+
+    if (!many && !entry.is_dir) own.push({ label: 'Open', run: () => void openFile(entry.rel) });
+    if (!many && /^data\/[^/]+\/scenes\/[^/]+\.json$/.test(entry.rel)) own.push({ label: 'Who this scene is for…', run: () => setDialog({ type: 'scope', focus: entry.name.replace(/\.json$/, '') }) });
+    if (!many && /\.(strutmodel|strutanim)$/.test(entry.rel)) own.push({ label: 'Skeleton id…', run: () => setDialog({ type: 'file-skeleton', rel: entry.rel }) });
+    if (fixable > 0) own.push({ label: `Fix Problems Here (${fixable})`, key: 'Alt+Enter', run: () => void fixAll(group.map(e => e.rel)) });
+    if (own.length > 0) items.push('sep', ...own);
+
+    items.push(
+      'sep',
+      { label: 'Cut', key: 'Ctrl+X', run: () => takeEntries(group, true) },
+      { label: 'Copy', key: 'Ctrl+C', run: () => takeEntries(group, false) },
+      { label: 'Paste', key: 'Ctrl+V', disabled: !treeClipboard.current, run: () => void pasteInTree() },
+      'sep',
+      { label: many ? `Copy Paths (${group.length})` : 'Copy Path', key: 'Shift+Alt+C', run: () => (many ? void navigator.clipboard.writeText(group.map(e => e.rel).join('\n')).then(() => notify('Paths copied.', true)) : copyPath(entry.rel)) },
+      { label: 'Show in File Explorer', key: 'Shift+Alt+R', disabled: many, run: () => reveal(entry.rel) },
+      'sep',
+      { label: 'Rename…', key: 'F2', disabled: many, run: () => setRenameAsk(previous => ({ rel: entry.rel, n: (previous?.n ?? 0) + 1 })) },
+      { label: many ? `Duplicate (${group.length})` : 'Duplicate', key: 'Ctrl+D', run: () => void duplicateEntries(group) },
+      { label: many ? `Delete (${group.length})` : 'Delete', key: 'Delete', run: () => setDialog({ type: 'delete', entries: group }) },
+    );
+
+    return items;
+  };
+
+  const tabMenuItems = (rel: string): MenuItem[] => {
+    const items: MenuItem[] = [
+      { label: 'Close', key: 'Ctrl+W', run: () => void closeTab(rel) },
+      { label: 'Close Others', run: () => { for (const t of tabsRef.current) if (t.rel !== rel) void closeTab(t.rel); } },
+      { label: 'Close All', run: () => { for (const t of tabsRef.current) void closeTab(t.rel); } },
+      'sep',
+      { label: 'Move Left', key: 'Ctrl+Shift+PageUp', disabled: tabsRef.current[0]?.rel === rel, run: () => nudgeTab(rel, -1) },
+      { label: 'Move Right', key: 'Ctrl+Shift+PageDown', disabled: tabsRef.current[tabsRef.current.length - 1]?.rel === rel, run: () => nudgeTab(rel, 1) },
+    ];
+
+    if (!rel.startsWith('simulate:')) items.push('sep', { label: 'Copy Path', key: 'Shift+Alt+C', run: () => copyPath(rel) }, { label: 'Show in File Explorer', key: 'Shift+Alt+R', run: () => reveal(rel) });
+
+    return items;
   };
 
   /* ---------- View ---------- */
@@ -874,6 +1359,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     { id: 'fixes', icon: 'wrench', label: 'Fix the models', desc: 'Armour, arms and the old male rig: apply all or pick', group: 'Pack', tour: 'fixes', run: () => setDialog({ type: 'fixes' }) },
     { id: 'import', icon: 'import', label: 'Import an old girl', desc: 'From her resource pack (folder or zip) or profile', group: 'Girls and scenes', tour: 'import', run: () => setDialog({ type: 'import' }) },
     { id: 'scope', icon: 'scope', label: 'Who each scene is for', desc: 'One girl, or every girl on a skeleton', group: 'Girls and scenes', tour: 'scope', run: () => setDialog({ type: 'scope' }) },
+    { id: 'file-rig', icon: 'rig', label: 'Skeleton id of this file', desc: 'Change the id of the open model or animation file (and her other files with it)', group: 'Girls and scenes', run: () => (active && /\.(strutmodel|strutanim)$/.test(active) ? setDialog({ type: 'file-skeleton', rel: active }) : notify('Open a model or an animation file first.', true)) },
     { id: 'rig', icon: 'rig', label: 'Skeleton ids', desc: 'Which rig each model and animation file is made for', group: 'Girls and scenes', tour: 'rig', run: () => setDialog({ type: 'skeletons' }) },
     { id: 'blockbench', icon: 'cube', label: 'Blockbench', desc: 'Install it, or open it with the Strut Toolkit', group: 'Models and Blockbench', tour: 'blockbench', run: () => setDialog({ type: 'blockbench' }) },
     { id: 'log', icon: 'log', label: 'Game log', desc: 'What the game said about this pack on its last run', group: 'Help', tour: 'log', run: () => setDialog({ type: 'gamelog' }) },
@@ -888,6 +1374,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         <IconButton left icon="home" tip="Back to the projects" onClick={() => void (async () => { await saveAll(); onHome(); })()} />
         <span class="name">{opened.meta.name}</span>
         <span class="chip" title="The namespace of this pack's data">{opened.meta.namespace}</span>
+        {opened.meta.mod_source && <span class="chip mod-chip" title={`The mod itself: every file here is a file of ${opened.meta.mod_source}. data/<namespace>/asset_sync is the mod's assets/<namespace>.`}>mod</span>}
         <span class="grow" />
         <IconButton primary tour="new" icon="plus" tip="New girl, scene, trait, dialogue... (Ctrl+N)" onClick={() => setDialog({ type: 'new', kind: 'girl' })} />
         <IconButton tour="quick" icon="search" tip="Open a file by name (Ctrl+P)" onClick={() => setDialog({ type: 'quick' })} />
@@ -910,7 +1397,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
             <button class="btn ghost small" title={selected ? `New file in ${parentFolder(selected) || 'the pack'}` : 'New file'} onClick={() => setDialog({ type: 'prompt-file', parent: parentFolder(selected) })}>＋ File</button>
             <button class="btn ghost small" title={selected ? `New folder in ${parentFolder(selected) || 'the pack'}` : 'New folder'} onClick={() => setDialog({ type: 'prompt-folder', parent: parentFolder(selected) })}>＋ Folder</button>
           </div>
-          <Tree version={version} collapseKey={collapseKey} active={active} selected={selected?.rel ?? null} problems={problems} onOpen={rel => void openFile(rel)} onSelect={setSelected} onMove={(entry, folder) => void doMove(entry, folder)} onDropFiles={(transfer, folder) => void importFromOutside(transfer, folder)} onContext={(entry, x, y) => { if (entry) setSelected(entry); setMenu({ entry, x, y }); }} />
+          <Tree version={version} collapseKey={collapseKey} active={active} selected={selected?.rel ?? null} selection={selection.map(e => e.rel)} problems={problems} onOpen={(rel, focusEditor) => void openFile(rel, undefined, !focusEditor)} onSelectMany={selectMany} onMove={(entries, folder) => void doMove(entries, folder)} onDropFiles={(transfer, folder) => void importFromOutside(transfer, folder)} onDropForeign={(record, folder) => void copyFromOtherWindow(record, folder)} onRename={(entry, name) => void doRename(entry, name)} renameAsk={renameAsk} revealAsk={revealAsk} onContext={(entry, x, y) => { setMenu({ entry, x, y }); }} />
         </aside>
 
         <Splitter
@@ -923,7 +1410,16 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         <main class="center">
           <div class="tabs" ref={tabStrip} onWheel={event => { const strip = tabStrip.current; if (strip && strip.scrollWidth > strip.clientWidth && Math.abs(event.deltaY) > Math.abs(event.deltaX)) { strip.scrollLeft += event.deltaY; event.preventDefault(); } }}>
             {tabs.map(t => (
-              <div key={t.rel} class={'tab' + (t.rel === active ? ' active' : '')} title={t.rel} onContextMenu={event => { event.preventDefault(); event.stopPropagation(); setTabMenu({ x: event.clientX, y: event.clientY, rel: t.rel }); }} onClick={() => setActive(t.rel)} onAuxClick={event => { if (event.button === 1) void closeTab(t.rel); }}>
+              <div
+                key={t.rel}
+                class={'tab' + (t.rel === active ? ' active' : '') + (tabDrag?.rel === t.rel ? ' dragging' : '') + (tabDrag && tabDrag.rel !== t.rel ? ' sliding' : '')}
+                title={t.rel}
+                style={slideOf(t.rel)}
+                onPointerDown={event => onTabDown(event, t.rel)}
+                onPointerMove={onTabMove}
+                onPointerUp={onTabUp}
+                onPointerCancel={onTabUp}
+                onContextMenu={event => { event.preventDefault(); event.stopPropagation(); setTabMenu({ x: event.clientX, y: event.clientY, rel: t.rel }); }} onClick={() => { if (!justDragged.current) setActive(t.rel); }} onAuxClick={event => { if (event.button === 1) void closeTab(t.rel); }}>
                 <FileIcon kind={t.kind} />
                 <span>{t.view === 'sim' ? '▶ ' + nameOf(t.rel.slice(9)) : nameOf(t.rel)}</span>
                 {t.dirty ? <span class="dot" title="Saving soon" /> : null}
@@ -934,7 +1430,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
           {tab?.view === 'text' && (
             <div class="viewbar">
-              {['girl', 'scene', 'trait', 'dialogue', 'social', 'armour_wearer'].includes(tab.kind) && (
+              {['girl', 'scene', 'strut_scene', 'trait', 'dialogue', 'social', 'armour_wearer'].includes(tab.kind) && (
                 <>
                   <button class={'seg' + (view === 'form' ? ' on' : '')} onClick={() => chooseView('form')}>Form</button>
                   <button class={'seg' + (view === 'json' ? ' on' : '')} onClick={() => chooseView('json')}>JSON</button>
@@ -942,8 +1438,9 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
               )}
               <span class="grow" />
               <button class="btn ghost small" title="Tidy the file's layout (Shift+Alt+F)" onClick={() => void editor.current?.getAction('editor.action.formatDocument')?.run()}>Format</button>
+              {tab.kind === 'strut_scene' && <button class="btn small" title="Open this scene in Blockbench: the host and the male with their clips" onClick={() => void editSceneInBlockbench(tab.rel)}>Edit in Blockbench</button>}
               {tab.kind === 'girl' && <button class="btn small" title="See her model in the viewer, with her animations" onClick={() => void previewGirl(tab.rel)}>▶ Preview</button>}
-              {tab.kind === 'scene' && <button class="btn small" title="Play this scene as the game does: strip, bed, join, thrust, cues" onClick={() => openSim(tab.rel)}>▶ Simulate</button>}
+              {(tab.kind === 'scene' || tab.kind === 'strut_scene') && <button class="btn small" title="Play this scene as the game does: strip, bed, join, thrust, cues" onClick={() => openSim(tab.rel)}>▶ Simulate</button>}
               <button class="btn ghost small" title="Earlier versions of this file" onClick={() => setDialog({ type: 'history', rel: tab.rel })}>History…</button>
             </div>
           )}
@@ -969,6 +1466,9 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
             {formShown && reference && activeTab?.kind === 'scene' && (
               <SceneForm text={liveText} reference={reference} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
             )}
+            {formShown && reference && activeTab?.kind === 'strut_scene' && (
+              <LayoutSettingsForm text={liveText} reference={reference} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
+            )}
 
             {!tab && (
               <div class="overlay">
@@ -981,7 +1481,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
               </div>
             )}
             {tab?.view === 'viewer' && <Viewer key={tab.rel} rel={tab.rel} />}
-            {tab?.view === 'sim' && <SimView key={tab.rel} sceneRel={tab.kind === 'scene' ? tab.rel.slice(9) : ''} girlRel={tab.kind === 'girl' ? tab.rel.slice(9) : ''} />}
+            {tab?.view === 'sim' && <SimView key={tab.rel} sceneRel={tab.kind === 'scene' || tab.kind === 'strut_scene' ? tab.rel.slice(9) : ''} girlRel={tab.kind === 'girl' ? tab.rel.slice(9) : ''} />}
             {tab?.view === 'image' && tab.image && <ImageView key={tab.rel} src={tab.image} rel={tab.rel} size={tab.size} />}
             {(tab?.view === 'binary' || tab?.view === 'big') && (
               <div class="overlay">
@@ -1003,7 +1503,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
               onReset={() => { const next = { ...sizes, problems: DEFAULT_SIZES.problems }; setSizes(next); saveSizes(next); }}
             />
           )}
-          <Problems height={sizes.problems} problems={all} checking={checking} collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} onJump={jump} onRecheck={() => void recheck()} />
+          <Problems height={sizes.problems} problems={all} activeFile={active ?? null} checking={checking} collapsed={collapsed} onToggle={() => setCollapsed(c => !c)} onJump={jump} onFix={problem => void applyFix(problem)} onAction={problem => void applyAction(problem)} onFixAll={file => void fixAll(file)} onIgnore={(problem, how) => void ignoreProblem(problem, how)} onShowIgnored={() => setDialog({ type: 'ignored' })} onReveal={file => setRevealAsk(previous => ({ rel: file, n: (previous?.n ?? 0) + 1 }))} onRecheck={() => void recheck()} />
         </main>
       </div>
 
@@ -1016,42 +1516,8 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         </span>
       </div>
 
-      {tabMenu && (
-        <div class="menu" style={{ left: Math.min(tabMenu.x, window.innerWidth - 220), top: tabMenu.y }} onClick={event => event.stopPropagation()}>
-          <button onClick={() => { const rel = tabMenu.rel; setTabMenu(null); void closeTab(rel); }}>Close</button>
-          <button onClick={() => { const rel = tabMenu.rel; setTabMenu(null); for (const t of tabsRef.current) if (t.rel !== rel) void closeTab(t.rel); }}>Close the others</button>
-          <button onClick={() => { setTabMenu(null); for (const t of tabsRef.current) void closeTab(t.rel); }}>Close all</button>
-          {!tabMenu.rel.startsWith('simulate:') && (
-            <>
-              <hr />
-              <button onClick={() => { const rel = tabMenu.rel; setTabMenu(null); void navigator.clipboard.writeText(rel).then(() => notify('Path copied.', true)); }}>Copy path</button>
-              <button onClick={() => { const rel = tabMenu.rel; setTabMenu(null); void api.revealInExplorer(rel).catch(error => notify(messageOf(error))); }}>Show in Explorer</button>
-            </>
-          )}
-        </div>
-      )}
-
-      {menu && (
-        <div class="menu" style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 260) }} onClick={event => event.stopPropagation()}>
-          <div class="heading">New</div>
-          {(['girl', 'scene', 'trait', 'dialogue', 'social'] as FileKind[]).map(kind => (
-            <button key={kind} onClick={() => { setMenu(null); setDialog({ type: 'new', kind }); }}><FileIcon kind={kind} />{kind === 'social' ? 'Small talk' : kind[0].toUpperCase() + kind.slice(1)}…</button>
-          ))}
-          <button onClick={() => { setMenu(null); setDialog({ type: 'prompt-file', parent: parentFolder(menu.entry) }); }}>File…</button>
-          <button onClick={() => { setMenu(null); setDialog({ type: 'prompt-folder', parent: parentFolder(menu.entry) }); }}>Folder…</button>
-          {menu.entry && (
-            <>
-              <hr />
-              {/^data\/[^/]+\/scenes\/[^/]+\.json$/.test(menu.entry.rel) && <button onClick={() => { const entry = menu.entry!; setMenu(null); setDialog({ type: 'scope', focus: entry.rel.slice(entry.rel.lastIndexOf('/') + 1).replace(/\.json$/, '') }); }}>Who this scene is for…</button>}
-              <button onClick={() => { const entry = menu.entry!; setMenu(null); setDialog({ type: 'rename', entry }); }}>Rename…</button>
-              <button onClick={() => { const entry = menu.entry!; setMenu(null); void api.duplicateEntry(entry.rel).then(copy => { changed(); notify(`Copied to ${copy}.`, true); }).catch(error => notify(messageOf(error))); }}>Duplicate</button>
-              <button onClick={() => { const entry = menu.entry!; setMenu(null); void navigator.clipboard.writeText(entry.rel).then(() => notify('Path copied.', true)); }}>Copy path</button>
-              <button onClick={() => { const entry = menu.entry!; setMenu(null); void api.revealInExplorer(entry.rel).catch(error => notify(messageOf(error))); }}>Show in Explorer</button>
-              <button onClick={() => { const entry = menu.entry!; setMenu(null); setDialog({ type: 'delete', entry }); }}>Delete</button>
-            </>
-          )}
-        </div>
-      )}
+      {tabMenu && <ContextMenu x={tabMenu.x} y={tabMenu.y} items={tabMenuItems(tabMenu.rel)} onClose={() => setTabMenu(null)} />}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={treeMenuItems(menu.entry)} onClose={() => setMenu(null)} />}
 
       {dialog?.type === 'new' && (
         <NewFileDialog initialKind={dialog.kind} onClose={() => setDialog(null)} onCreated={rel => { setDialog(null); changed(); void openFile(rel); }} />
@@ -1059,7 +1525,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       {dialog?.type === 'prompt-file' && <Prompt title="New file" label={`In ${dialog.parent || 'the pack'}`} confirm="Create" onClose={() => setDialog(null)} onDone={name => void doCreate(dialog.parent, name, false)} />}
       {dialog?.type === 'prompt-folder' && <Prompt title="New folder" label={`In ${dialog.parent || 'the pack'}`} confirm="Create" onClose={() => setDialog(null)} onDone={name => void doCreate(dialog.parent, name, true)} />}
       {dialog?.type === 'rename' && <Prompt title="Rename" label="New name" initial={dialog.entry.name} confirm="Rename" onClose={() => setDialog(null)} onDone={name => void doRename(dialog.entry, name)} />}
-      {dialog?.type === 'delete' && <Confirm title="Delete" text={`Move ${dialog.entry.name} to the Recycle Bin?`} confirm="Delete" onClose={() => setDialog(null)} onDone={() => void doDelete(dialog.entry)} />}
+      {dialog?.type === 'delete' && <Confirm title="Delete" text={dialog.entries.length === 1 ? `Move ${dialog.entries[0].name} to the Recycle Bin?` : `Move these ${dialog.entries.length} items to the Recycle Bin?\n${dialog.entries.slice(0, 8).map(e => e.name).join(', ')}${dialog.entries.length > 8 ? ', ...' : ''}`} confirm="Delete" onClose={() => setDialog(null)} onDone={() => void doDelete(dialog.entries)} />}
       {dialog?.type === 'scope' && <ScopeDialog focus={dialog.focus} onClose={() => setDialog(null)} onChanged={changed} />}
       {dialog?.type === 'import' && <ImportDialog onClose={() => setDialog(null)} onImported={result => { changed(); setDialog({ type: 'report', result }); }} />}
       {dialog?.type === 'history' && <HistoryDialog rel={dialog.rel} current={liveText} onRestore={text => { setDialog(null); writeFromForm(text); }} onClose={() => setDialog(null)} />}
@@ -1069,9 +1535,34 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       <Dock open={dockOpen || touring} items={dockItems} prefs={dockPrefs} onPrefs={setDockPrefs} onClose={() => setDockOpen(false)} />
       {touring && <Tour steps={workspaceSteps(page => { endTour(false); setDialog({ type: 'docs', start: page }); })} onDone={() => endTour(false)} onSkip={() => endTour(true)} />}
       {dialog?.type === 'gamelog' && <GameLogDialog onClose={() => setDialog(null)} onOpen={rel => void openFile(rel)} />}
+      {dialog?.type === 'merge' && (
+        <Modal title="Merge folders" onClose={() => setDialog(null)}>
+          <p style="margin-top:0"><b>{dialog.folder || 'The top of the pack'}</b> already has a {dialog.entry.is_dir ? 'folder' : 'file'} called <b>{dialog.entry.name}</b>. {dialog.entry.is_dir ? 'What is inside it goes inside the one there.' : ''}</p>
+          <p>{dialog.conflicts.length} file{dialog.conflicts.length === 1 ? ' has' : 's have'} the same name as one already there:</p>
+          <div class="muted" style="max-height:180px;overflow:auto">{dialog.conflicts.slice(0, 50).map(c => <div key={c}>{c}</div>)}{dialog.conflicts.length > 50 && <div>and {dialog.conflicts.length - 50} more</div>}</div>
+          <div class="foot">
+            <button class="btn ghost" onClick={() => setDialog(null)}>Cancel</button>
+            <button class="btn" onClick={() => { const d = dialog; setDialog(null); void moveEntry(d.entry, d.folder, false); }}>Skip those files</button>
+            <button class="btn primary" onClick={() => { const d = dialog; setDialog(null); void moveEntry(d.entry, d.folder, true); }}>Replace them</button>
+          </div>
+        </Modal>
+      )}
       {dialog?.type === 'fixes' && <FixesDialog onClose={() => setDialog(null)} />}
       {dialog?.type === 'split' && <SplitDialog onClose={() => setDialog(null)} />}
       {dialog?.type === 'skeletons' && <SkeletonDialog onClose={() => setDialog(null)} />}
+      {dialog?.type === 'ignored' && <IgnoredDialog onClose={() => setDialog(null)} onChanged={() => changedNow()} />}
+      {dialog?.type === 'file-skeleton' && <FileSkeletonDialog rel={dialog.rel} onClose={() => setDialog(null)} onDone={() => changedNow()} />}
+      {dialog?.type === 'external' && (
+        <Modal title="Copy from the other window" onClose={() => setDialog(null)}>
+          <p style="margin-top:0">{dialog.conflicts.length} file{dialog.conflicts.length === 1 ? ' has' : 's have'} the same name as one already in <b>{dialog.folder || 'the top of the pack'}</b>:</p>
+          <div class="muted" style="max-height:180px;overflow:auto">{dialog.conflicts.slice(0, 50).map(c => <div key={c}>{c}</div>)}{dialog.conflicts.length > 50 && <div>and {dialog.conflicts.length - 50} more</div>}</div>
+          <div class="foot">
+            <button class="btn ghost" onClick={() => setDialog(null)}>Cancel</button>
+            <button class="btn" onClick={() => { const d = dialog; setDialog(null); void copyFromOtherWindow(d.record, d.folder, false); }}>Keep the ones here</button>
+            <button class="btn primary" onClick={() => { const d = dialog; setDialog(null); void copyFromOtherWindow(d.record, d.folder, true); }}>Replace them</button>
+          </div>
+        </Modal>
+      )}
       {dialog?.type === 'blockbench' && <BlockbenchDialog onClose={() => setDialog(null)} />}
       {dialog?.type === 'report' && <ImportReport result={dialog.result} onClose={() => setDialog(null)} onOpen={() => { const rel = dialog.result.girl; setDialog(null); void openFile(rel); }} />}
       {dialog?.type === 'quick' && <QuickOpen onClose={() => setDialog(null)} onOpen={rel => { setDialog(null); void openFile(rel); }} />}

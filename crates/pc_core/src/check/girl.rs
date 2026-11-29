@@ -22,9 +22,16 @@ pub fn check(sink: &mut Sink, root: &Node, stem: &str, reference: &Reference, fa
         None => sink.error("missing-field", "Add an \"id\": a short name in lower case letters, digits and underscores, such as \"lucy\".", root.start, root.start + 1),
         Some(member) => match member.value.as_str() {
             Some(id) if id.is_empty() || !id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') => {
-                sink.error("bad-id", format!("\"{id}\" is not a valid id. Use lower case letters, digits and underscores only."), member.value.start, member.value.end)
+                let message = format!("\"{id}\" is not a valid id. Use lower case letters, digits and underscores only.");
+                let tidy: String = id.trim().to_ascii_lowercase().chars().map(|c| if c == ' ' || c == '-' { '_' } else { c }).collect();
+
+                if !tidy.is_empty() && tidy != id && tidy.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
+                    sink.error_with_fix("bad-id", message, member.value.start, member.value.end, format!("Change to \"{tidy}\""), super::values::quoted(&tidy));
+                } else {
+                    sink.error("bad-id", message, member.value.start, member.value.end);
+                }
             }
-            Some(id) if id != stem => sink.warn("id-differs-from-file", format!("The id \"{id}\" is not the file's name \"{stem}\". The game uses the id, but the two should match."), member.value.start, member.value.end),
+            Some(id) if id != stem => sink.warn_with_fix("id-differs-from-file", format!("The id \"{id}\" is not the file's name \"{stem}\". The game uses the id, but the two should match."), member.value.start, member.value.end, format!("Change to \"{stem}\""), super::values::quoted(stem)),
             Some(_) => {}
             None => sink.error("wrong-type", "\"id\" must be text.", member.value.start, member.value.end),
         },

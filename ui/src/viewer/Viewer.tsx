@@ -16,11 +16,28 @@ const SLOT_ORDER = ['head', 'chest', 'legs', 'feet'];
 const slotOf = (file: string) => (file.split('/').pop() ?? '').replace('.strutmodel', '');
 
 /** The 3D view of a model or an animation of a girl in the pack: her model, her texture, and any clip of hers played on it with its cues. */
+/** Stands for the base mod's male model in the viewer (it is the program's own, not a file of the pack). */
+const MALE_MODEL = 'bundled:male';
+
+/** What an animation file is called in the list: where it is (a scene's role, the everyday clips) and its name, since many are called the same in different folders. */
+function animationLabel(rel: string): string {
+  const scene = rel.match(/\/animations\/scenes\/([^/]+)\/([^/]+)\/(?:skeletons|characters)\/([^/]+)\.strutanim$/);
+
+  if (scene) return `${scene[1]} · ${scene[2]} · ${scene[3]}`;
+
+  const base = rel.match(/\/animations\/(?:base|entities\/girls)\/(?:(?:skeletons|characters)\/)?([^/]+)\.strutanim$/);
+
+  return base ? `everyday · ${base[1]}` : nameOf(rel);
+}
+
 export function Viewer({ rel }: { rel: string }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
   const [files, setFiles] = useState<ViewerFiles | null>(null);
   const [model, setModel] = useState<string | null>(null);
+  /* The girls a skeleton's clips can be shown on, and the one chosen. */
+  const [girls, setGirls] = useState<NonNullable<ViewerFiles['girls']>>([]);
+  const [girlId, setGirlId] = useState<string | null>(null);
   const [animation, setAnimation] = useState<string | null>(null);
   const [clips, setClips] = useState<ClipData[]>([]);
   const [clipName, setClipName] = useState('');
@@ -40,11 +57,17 @@ export function Viewer({ rel }: { rel: string }) {
   const [opening, setOpening] = useState(false);
   const [reload, setReload] = useState(0);
   const [managing, setManaging] = useState(false);
-  const [viewOpen, setViewOpen] = useState(false);
+  /* Which of the panels over the bars is open: View, Cues or Physics (one at a time). */
+  const [pop, setPop] = useState<'view' | 'cues' | 'physics' | null>(null);
+  const viewOpen = pop === 'view';
+  const setViewOpen = (value: boolean | ((open: boolean) => boolean)) => setPop(previous => ((typeof value === 'function' ? value(previous === 'view') : value) ? 'view' : null));
   /* Which slots of her armour are worn in the preview. */
   const [worn, setWorn] = useState<Set<string>>(new Set());
 
   const isModel = rel.endsWith('.strutmodel');
+  /* The male's clips of a scene (male/skeletons/male.strutanim, male/characters/<girl>.strutanim) are for the base mod's male, whose model the Pack Creator has: they are shown on him,
+     whatever girl the file is named for, with the player's skin. */
+  const isMale = !isModel && (/\/animations\/scenes\/[^/]+\/male\//.test(rel) || /\/male\.strutanim$/.test(rel));
   const clip = clips.find(c => c.name === clipName) ?? null;
   /* A model can finish loading after the clips do, so it is given the clip as it is then, not as it was when the load started. */
   const latestClip = useRef<ClipData | null>(null);
@@ -68,8 +91,13 @@ export function Viewer({ rel }: { rel: string }) {
     void api.viewerFiles(rel).then(found => {
       if (!current) return;
 
-      setFiles(found);
-      setModel(isModel ? rel : found.models[0] ?? null);
+      /* A skeleton's clips are shown on the first girl who is on that skeleton (the one to show them on is chosen at the top). */
+      const first = found.girls?.[0];
+
+      setFiles(first ? { ...found, models: first.models, texture: first.texture, id: first.id } : found);
+      setModel(isModel ? rel : isMale ? MALE_MODEL : first ? first.models[0] ?? null : found.models[0] ?? null);
+      setGirlId(first?.id ?? null);
+      setGirls(found.girls ?? []);
 
       const base = found.animations.find(a => nameOf(a) === `base.${found.id}.strutanim`);
 
@@ -80,7 +108,7 @@ export function Viewer({ rel }: { rel: string }) {
   }, [rel]);
 
   /* Coming back from Blockbench, where the model, animation or texture may have been saved: read them again. */
-  const watched = [model, animation, files?.texture].filter((f): f is string => !!f);
+  const watched = [model, animation, files?.texture].filter((f): f is string => !!f && f !== MALE_MODEL);
   const lastStamps = useRef('');
 
   useEffect(() => {
@@ -137,14 +165,14 @@ export function Viewer({ rel }: { rel: string }) {
 
     void (async () => {
       try {
-        const data = await api.readModel(model);
-        const texture = files.texture ? await api.readImage(files.texture).catch(() => null) : model.includes('/strut/models/armour/') ? await api.bundledArmourTexture().catch(() => null) : null;
+        const data = model === MALE_MODEL ? await api.bundledMale() : await api.readModel(model);
+        const texture = model === MALE_MODEL ? '/player_skin.png' : files.texture ? await api.readImage(files.texture).catch(() => null) : model.includes('/strut/models/armour/') ? await api.bundledArmourTexture().catch(() => null) : null;
 
         if (!current) return;
 
         scene.current?.loadModel(data, texture);
         scene.current?.setClip(latestClip.current);
-        setInfo(`${data.groupBones.length} bones, ${data.cubes.length} cubes${data.meshes.length ? `, ${data.meshes.length} meshes` : ''}${data.extensions.length ? ', physics' : ''}`);
+        setInfo(`${data.groupBones.length} bones, ${data.cubes.length} cubes${data.meshes.length ? `, ${data.meshes.length} meshes` : ''}${data.extensions.length ? ', physics' : ''}${data.skeletonId ? `, skeleton ${data.skeletonId}` : ', no skeleton id'}`);
         setProblem(null);
       } catch (error) {
         if (current) setProblem(messageOf(error));
@@ -224,6 +252,9 @@ export function Viewer({ rel }: { rel: string }) {
   const editInBlockbench = () => {
     if (isModel) {
       void openInBlockbench(rel, null);
+    } else if (/\/animations\/scenes\/[^/]+\/male\//.test(rel) || /\/male\.strutanim$/.test(rel)) {
+      /* The male's clips go on the base mod's male model, which the Pack Creator has. */
+      void openInBlockbench('bundled:male', rel);
     } else if (files && files.models.length === 1) {
       void openInBlockbench(files.models[0], rel);
     } else if (files && files.models.length > 1) {
@@ -236,14 +267,28 @@ export function Viewer({ rel }: { rel: string }) {
   return (
     <div class="viewer">
       <div class="viewer-bar">
-        {files && files.models.length > 1 && (
+        {girls.length > 0 && (
+          <select class="input small-select" title="The clips of a skeleton are for every girl on it: choose one to see them on" value={girlId ?? ''} onChange={e => {
+            const chosen = girls.find(g => g.id === (e.target as HTMLSelectElement).value);
+
+            if (!chosen || !files) return;
+
+            setGirlId(chosen.id);
+            setFiles({ ...files, models: chosen.models, texture: chosen.texture, id: chosen.id });
+            setModel(chosen.models.find(m => m.includes('/nude/')) ?? chosen.models[0] ?? null);
+          }}>
+            {girls.map(g => <option key={g.id} value={g.id}>{g.id}{g.example ? ' (the game)' : ''}</option>)}
+          </select>
+        )}
+        {files && files.models.length > 1 && !isMale && (
           <select class="input small-select" value={model ?? ''} onChange={e => setModel((e.target as HTMLSelectElement).value)}>
             {files.models.map(m => <option key={m} value={m}>{m.includes('/nude/') ? 'Nude model' : m.includes('/dressed/') ? 'Dressed model' : nameOf(m)}</option>)}
           </select>
         )}
-        {files && files.animations.length > 0 && (
-          <select class="input small-select" value={animation ?? ''} onChange={e => setAnimation((e.target as HTMLSelectElement).value)}>
-            {files.animations.map(a => <option key={a} value={a}>{nameOf(a)}</option>)}
+        {/* Which file of animations to play is chosen only on a model, which has several; an animation file is the one it was opened on. */}
+        {isModel && files && files.animations.length > 1 && (
+          <select class="input small-select" title="The file whose clips are played on this model" value={animation ?? ''} onChange={e => setAnimation((e.target as HTMLSelectElement).value)}>
+            {files.animations.map(a => <option key={a} value={a}>{animationLabel(a)}</option>)}
           </select>
         )}
         {clips.length > 0 && (
@@ -297,6 +342,17 @@ export function Viewer({ rel }: { rel: string }) {
 
       {problem && <div class="viewer-problem">{problem}</div>}
 
+      {clip && editingCues && animation && (
+        <CueEditor
+          rel={animation}
+          clip={clip}
+          time={time}
+          onSeek={t => { scene.current?.pause(); setPlaying(false); scene.current?.seek(t); setTime(t); }}
+          onSaved={list => setClips(previous => previous.map(c => list.find(n => n.name === c.name) ?? c))}
+          onDone={() => setEditingCues(false)}
+        />
+      )}
+
       <div class="viewer-controls">
         <button class="btn small" disabled={!clip} onClick={toggle}>{playing ? 'Pause' : 'Play'}</button>
         <input
@@ -314,35 +370,42 @@ export function Viewer({ rel }: { rel: string }) {
           {SPEEDS.map(s => <option key={s} value={s}>{s}x</option>)}
         </select>
         <label class="check-inline"><input type="checkbox" checked={clip ? clip.loopMode !== 0 : true} onChange={e => scene.current?.setLoop((e.target as HTMLInputElement).checked)} /> Loop</label>
+
+        {clip && animation && (
+          <div class="view-menu">
+            <button class={'btn small' + (pop === 'cues' ? ' on' : '')} title="The sounds and effects this clip fires, and where" onClick={() => setPop(open => (open === 'cues' ? null : 'cues'))}>Cues{clip.events.length > 0 ? ` (${clip.events.length})` : ''} ▴</button>
+            {pop === 'cues' && (
+              <>
+                <div class="view-backdrop" onClick={() => setPop(null)} />
+                <div class="view-panel up wide">
+                  {clip.events.length === 0 && <span class="muted">No cues in this clip.</span>}
+                  {clip.events.length > 0 && (
+                    <div class="pop-cues">
+                      {clip.events.map((event, index) => (
+                        <button key={index} class={'cue ' + event.kind + (Math.abs(event.time - time) < 0.04 ? ' now' : '')} title={`${event.kind} at ${event.time.toFixed(2)} s`} onClick={() => { scene.current?.pause(); setPlaying(false); scene.current?.seek(event.time); setTime(event.time); }}>
+                          <span class="when">{event.time.toFixed(2)}</span> {event.payload.replace(/\u001f/g, ' · ')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div class="view-group"><button class="btn small" onClick={() => { setPop(null); setEditingCues(true); }}>{clip.events.length > 0 ? 'Edit cues…' : 'Add cues…'}</button></div>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {model && (
+          <div class="view-menu">
+            <button class={'btn small' + (pop === 'physics' ? ' on' : '')} title="The soft bodies the model has, and trying them out" onClick={() => setPop(open => (open === 'physics' ? null : 'physics'))}>Physics ▴</button>
+            {/* The panel stays in the page when closed: what it is simulating goes on running. */}
+            <div class="view-backdrop" style={{ display: pop === 'physics' ? 'block' : 'none' }} onClick={() => setPop(null)} />
+            <div class="view-panel up wide" style={{ display: pop === 'physics' ? 'flex' : 'none' }}>
+              <PhysicsPanel model={model} reload={reload} scene={scene} />
+            </div>
+          </div>
+        )}
       </div>
-
-      {clip && editingCues && animation && (
-        <CueEditor
-          rel={animation}
-          clip={clip}
-          time={time}
-          onSeek={t => { scene.current?.pause(); setPlaying(false); scene.current?.seek(t); setTime(t); }}
-          onSaved={list => setClips(previous => previous.map(c => list.find(n => n.name === c.name) ?? c))}
-        />
-      )}
-
-      {clip && !editingCues && clip.events.length === 0 && animation && <div class="cues"><span class="muted">No cues in this clip.</span><button class="btn ghost small" onClick={() => setEditingCues(true)}>Add some</button></div>}
-
-      {clip && !editingCues && clip.events.length > 0 && (
-        <div class="cues">
-          <span class="muted">Cues</span>
-          <button class="btn ghost small" onClick={() => setEditingCues(true)}>Edit cues</button>
-          {clip.events.map((event, index) => (
-            <button key={index} class={'cue ' + event.kind + (Math.abs(event.time - time) < 0.04 ? ' now' : '')} title={`${event.kind} at ${event.time.toFixed(2)} s`} onClick={() => { scene.current?.pause(); setPlaying(false); scene.current?.seek(event.time); setTime(event.time); }}>
-              <span class="when">{event.time.toFixed(2)}</span> {event.payload.replace(/\u001f/g, ' · ')}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {clip && editingCues && <div class="cues"><button class="btn ghost small" onClick={() => setEditingCues(false)}>Done editing cues</button></div>}
-
-      {model && <PhysicsPanel model={model} reload={reload} scene={scene} />}
 
       {managing && animation && <ClipManager rel={animation} clips={clips} onClose={() => setManaging(false)} onDeleted={() => { setManaging(false); setReload(count => count + 1); }} />}
 

@@ -35,7 +35,7 @@ pub fn check_value(sink: &mut Sink, field: &Field, node: &Node) {
         "integer" | "number" => match &node.value {
             Value::Number { value, integer } => {
                 if field.kind == "integer" && !integer && value.fract() != 0.0 {
-                    sink.error("not-whole", format!("\"{name}\" must be a whole number."), node.start, node.end);
+                    sink.error_with_fix("not-whole", format!("\"{name}\" must be a whole number."), node.start, node.end, format!("Round to {}", value.round() as i64), format!("{}", value.round() as i64));
                 }
 
                 range(sink, field, *value, node);
@@ -64,7 +64,16 @@ pub fn check_value(sink: &mut Sink, field: &Field, node: &Node) {
         "item" | "identifier" => match node.as_str() {
             Some("") if field.kind == "identifier" => {}
             Some(text) if is_identifier(text) => {}
-            Some(text) => sink.error("bad-id", format!("\"{text}\" is not a valid id. Write it like minecraft:allium: lower case letters, digits and _ - . only."), node.start, node.end),
+            Some(text) => {
+                let message = format!("\"{text}\" is not a valid id. Write it like minecraft:allium: lower case letters, digits and _ - . only.");
+                let lower = text.trim().to_ascii_lowercase().replace(' ', "_");
+
+                if lower != text && is_identifier(&lower) {
+                    sink.error_with_fix("bad-id", message, node.start, node.end, format!("Change to \"{lower}\""), quoted(&lower));
+                } else {
+                    sink.error("bad-id", message, node.start, node.end);
+                }
+            }
             None => wrong_kind(sink, "an id such as minecraft:allium"),
         },
         "vec3" => match node.as_array() {
@@ -123,14 +132,14 @@ fn choice(sink: &mut Sink, field: &Field, text: &str, node: &Node) {
 fn range(sink: &mut Sink, field: &Field, value: f64, node: &Node) {
     if let Some(min) = field.min {
         if value < min - 1e-6 {
-            sink.error("too-small", format!("\"{}\" cannot be less than {}.", field.name, trim(min)), node.start, node.end);
+            sink.error_with_fix("too-small", format!("\"{}\" cannot be less than {}.", field.name, trim(min)), node.start, node.end, format!("Change to {}", trim(min)), trim(min));
             return;
         }
     }
 
     if let Some(max) = field.max {
         if value > max + 1e-6 {
-            sink.error("too-large", format!("\"{}\" cannot be more than {}.", field.name, trim(max)), node.start, node.end);
+            sink.error_with_fix("too-large", format!("\"{}\" cannot be more than {}.", field.name, trim(max)), node.start, node.end, format!("Change to {}", trim(max)), trim(max));
         }
     }
 }

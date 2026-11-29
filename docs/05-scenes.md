@@ -1,17 +1,21 @@
 # Scene files
 
-`data/<namespace>/scenes/<scene_id>.json`. A scene file says when a scene can play, who it fits and how it behaves. The animations themselves are separate: a folder of clips for each role in the scene, and a layout file ([scene animations](doc:animations)).
+A scene is **one file**: its layout, `data/<namespace>/asset_sync/strut/scenes/<scene_id>.strutscene`. Beside its roles and clips ([scene animations](doc:animations)), the layout holds the scene's settings, which say when it can play, who it fits and how it behaves, in a `"settings"` object. (Scenes used to have a second file, `data/<namespace>/scenes/<scene_id>.json`, with these settings in it. A pack that still has one is told to move them in, and **Fix** does it; a new scene never makes the second file.)
 
 ```json
 {
-  "type": "on_bed",
-  "requires_affection": 3,
-  "body_types": ["jenny"],
-  "tags": ["romantic"]
+  "settings": {
+    "type": "on_bed",
+    "requires_affection": 3,
+    "min_stage": "close",
+    "tags": ["romantic"]
+  },
+  "roles": { "host": { "clipSet": "scenes/hug/host", "skeleton": "pleasurehorizons:jenny" }, "male": { "clipSet": "scenes/hug/male", "skeleton": "pleasurehorizons:male" } },
+  "clips": {}
 }
 ```
 
-Every setting, its range and its meaning is in [Scene settings](ref:scene). The scene form makes the file for you.
+Every setting, its range and its meaning is in [Scene settings](ref:scene). Open the layout in the editor and its **Form** shows the settings (the roles and clips are made in Blockbench with **Edit in Blockbench**, or in the JSON view); a setting the form does not know is kept as it is. `min_stage` (stranger, acquaintance, friend, close, lover or partner) is the stage of the relationship she needs before the scene is offered.
 
 ## Type
 

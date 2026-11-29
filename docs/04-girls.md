@@ -54,9 +54,20 @@ Her file is a set of **components**, each a block of settings named like `pleasu
 
 ## Skeleton (body type)
 
-`body_type` is the base model her animations were made for. The game's skeletons are `jenny`, `bia`, `ellie`, `luna`, `goblin`, `galath`, `kobold` and `copper_golem`. The skeleton decides which scenes fit her: a scene lists the body types it works with. Several girls can share one, and a scene's animation can be written once for a whole skeleton ([scene animations](doc:animations)).
+`body_type` is the base model her animations were made for. The game's skeletons are `jenny`, `bia`, `ellie`, `luna`, `goblin`, `galath` and `kobold`. The skeleton decides which scenes fit her: a scene lists the body types it works with. Several girls can share one, and a scene's animation can be written once for a whole skeleton ([scene animations](doc:animations)).
 
 A skeleton is a promise about **bones**. If your model's bones differ from the skeleton's, the scene animations will not drive her correctly. The new girl wizard checks this for you.
+
+### A skeleton of her own
+
+A girl who is not built on any of the game's skeletons (a dragon, a centaur, a rig with other bones) has a skeleton **of the pack's own**: an id such as `mypack:dragon`, written into her nude and dressed models and into every animation file made for her. The game compares these ids, not the body type, to decide who plays a clip or fills a scene role.
+
+- **New girl wizard:** on the skeleton step choose **A skeleton of her own** and type the id (empty makes one from your pack's namespace and her id). Her models carry it from the start, and the bone comparison with the game's skeletons is skipped.
+- **Importing:** tick **own skeleton** next to a girl in the import list. Her models and animation files get the id.
+- **Body type is still needed.** The game requires `body_type` in every girl file; for her own skeleton it is only a fallback, so pick the closest of the game's skeletons.
+- **Several girls can share one** by using the same id: type it next to each in **Skeleton ids**.
+- **Her scenes:** a scene's layout lists her skeleton in a role's `skeleton` or `compatible`, and her clips go in `<role>/skeletons/<name>.strutanim` (`dragon` for `mypack:dragon`) or in her own `characters/<girl>.strutanim`. Ctrl+Space in a layout lists the skeletons of the pack.
+- A skeleton of the pack's own is kept when ids are written again or the pack is updated: the body type never turns it back into one of the game's.
 
 ## Her files
 

@@ -128,7 +128,12 @@ pub struct NewGirl {
     id: String,
     name: String,
     archetype: String,
+    /// The game's body type: for a girl on one of the game's skeletons it is that skeleton, for one with a skeleton of her own it is the closest one, which the game falls back on.
     body_type: String,
+    /// A skeleton of the pack's own (`mypack:dragon`) for a girl who is not built on one of the game's: written into her models. Empty means one made from the pack's namespace and
+    /// her id; absent means she is on the game's skeleton of her body type.
+    #[serde(default)]
+    skeleton: Option<String>,
     tame_item: String,
     /// Real paths of the models and texture she brings, or `example:` paths when she starts from a base girl's.
     nude: String,
@@ -173,9 +178,32 @@ pub fn create_girl(app: State<App>, request: NewGirl) -> Reply<CreatedGirl> {
     }
 
     /* Everything is read and checked before anything is written. */
-    let nude_bytes = bytes_of(&request.nude)?;
-    let dressed_bytes = bytes_of(&request.dressed)?;
+    let mut nude_bytes = bytes_of(&request.nude)?;
+    let mut dressed_bytes = bytes_of(&request.dressed)?;
     let texture_bytes = bytes_of(&request.texture)?;
+
+    /* A skeleton of her own is written into both models, so the game and the scene tools know which rig she is. */
+    let own_skeleton = match request.skeleton.as_deref().map(str::trim) {
+        None => None,
+        Some(typed) => {
+            let wanted = if typed.is_empty() { format!("{}:{id}", meta.namespace) } else if typed.contains(':') { typed.to_string() } else { format!("{}:{typed}", meta.namespace) };
+
+            if !pc_core::skeleton_ids::is_valid_id(&wanted) {
+                return Err(format!("\"{wanted}\" is not a skeleton id. Write it as namespace:name, with lower case letters, digits and underscores, such as mypack:dragon."));
+            }
+
+            if pc_core::skeleton_ids::is_preset(&wanted) {
+                return Err(format!("{wanted} is one of the game's own skeletons. Choose it as her body type instead, or give her skeleton an id of your own."));
+            }
+
+            Some(wanted)
+        }
+    };
+
+    if let Some(wanted) = &own_skeleton {
+        nude_bytes = strut_model::set_skeleton_id(&nude_bytes, Some(wanted)).map_err(|e| format!("the nude model could not be given the skeleton id: {e}"))?;
+        dressed_bytes = strut_model::set_skeleton_id(&dressed_bytes, Some(wanted)).map_err(|e| format!("the dressed model could not be given the skeleton id: {e}"))?;
+    }
     let nude = strut_model::read(&nude_bytes).map_err(|e| format!("the nude model cannot be read: {e}"))?;
     let dressed = strut_model::read(&dressed_bytes).map_err(|e| format!("the dressed model cannot be read: {e}"))?;
 
@@ -185,7 +213,9 @@ pub fn create_girl(app: State<App>, request: NewGirl) -> Reply<CreatedGirl> {
 
     let mut notes = Vec::new();
 
-    if let Some(check) = skeleton(&request.body_type, &nude) {
+    if let Some(wanted) = &own_skeleton {
+        notes.push(format!("She has a skeleton of her own, {wanted}. Her scene animations go in a skeletons/{}.strutanim file of each scene's role (or in her own file), and a scene layout lists {wanted} to let her fill its role. Her body type ({}) is only what the game falls back on.", wanted.split_once(':').map_or(wanted.as_str(), |(_, p)| p), request.body_type));
+    } else if let Some(check) = skeleton(&request.body_type, &nude) {
         if !check.same {
             let reference = check.reference.unwrap_or_default();
 

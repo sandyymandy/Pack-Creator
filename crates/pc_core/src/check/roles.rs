@@ -3,7 +3,7 @@
 //! check of the project.
 
 use super::PackFacts;
-use crate::diagnostics::{file_level, Diagnostic, Severity};
+use crate::diagnostics::{file_level, file_level_fixed, file_level_offered, Diagnostic, Severity, Sink};
 use crate::layout::ASSET_SYNC;
 use crate::{strut_anim, strut_model};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -18,6 +18,11 @@ struct Info {
     /// A model: it still has the old male rig. An animation: its clips as (name, seconds, loop mode).
     has_male_rig: bool,
     clips: Vec<(String, f32, u8)>,
+    /// An animation: the clips that move nothing (no key on any bone).
+    still_clips: Vec<String>,
+    /// An animation: each clip's name and the group bones it has keys on. A model: its group bones are in `bones`.
+    clip_bones: Vec<(String, BTreeSet<String>)>,
+    bones: BTreeSet<String>,
     readable: bool,
     /// A model: its fingerprint. An animation: the fingerprint it carries.
     fingerprint: i32,
@@ -47,12 +52,15 @@ fn info_of(root: &Path, rel: &str) -> Info {
                 info.readable = true;
                 info.skeleton_id = model.skeleton_id.clone();
                 info.fingerprint = model.fingerprint();
+                info.bones = model.group_bones.iter().map(|b| b.name.clone()).collect();
                 info.has_male_rig = model.group_bones.iter().any(|b| b.name == crate::scene_split::MALE_ROOT && b.parent_index < 0);
             }
         } else if let Ok(clips) = strut_anim::read(&bytes) {
             info.readable = true;
             info.skeleton_id = strut_anim::skeleton_id(&bytes).ok().flatten();
             info.fingerprint = strut_anim::fingerprint(&bytes).unwrap_or(0);
+            info.clip_bones = clips.iter().map(|c| (c.name.clone(), c.channels.iter().filter(|ch| ch.kind == "GROUP_BONE").map(|ch| ch.target.clone()).collect())).collect();
+            info.still_clips = clips.iter().filter(|c| c.channels.is_empty()).map(|c| c.name.clone()).collect();
             info.clips = clips.into_iter().map(|c| (c.name, c.duration, c.loop_mode)).collect();
         }
     }
@@ -115,12 +123,14 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
 
     /* The animation files made for one girl's model carry that model's fingerprint; the game compares it when a file names no skeleton id. */
     let mut fingerprints: BTreeMap<String, i32> = BTreeMap::new();
+    let mut girl_bones: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
 
     for (rel, girl) in &models {
         let info = info_of(root, rel);
 
         if info.readable && (rel.contains("/nude/") || !fingerprints.contains_key(girl)) {
             fingerprints.insert(girl.clone(), info.fingerprint);
+            girl_bones.insert(girl.clone(), info.bones.clone());
         }
     }
 
@@ -137,11 +147,35 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
             None
         };
 
+        /* Her own file may only move her bones. Keys on bones her model has not are another role's (the male's, saved into her file by an export of a scene or of every animation of
+           a project that held both), which the game cannot play on her: the clip leaves her at rest, or moves only the bones the two share. */
+        if let Some(bones) = girl.as_ref().and_then(|g| girl_bones.get(g)).filter(|b| !b.is_empty()) {
+            let info = info_of(root, rel);
+            let foreign: Vec<String> = info
+                .clip_bones
+                .iter()
+                .filter_map(|(clip, targets)| {
+                    let unknown: Vec<&String> = targets.iter().filter(|t| !bones.contains(*t)).collect();
+
+                    (!unknown.is_empty()).then(|| format!("{clip} ({})", unknown.iter().take(3).map(|s| s.as_str()).collect::<Vec<_>>().join(", ")))
+                })
+                .collect();
+
+            if info.readable && !foreign.is_empty() {
+                found.push(file_level(
+                    Severity::Warning,
+                    "clip-bones-not-in-model",
+                    format!("{} clip{} animate bones her model does not have: {}{}. They are another character's keys (usually the male's) saved into her file, so she does not move as they say. Keep each character's keys in her own file.", foreign.len(), if foreign.len() == 1 { "" } else { "s" }, foreign.iter().take(4).cloned().collect::<Vec<_>>().join("; "), if foreign.len() > 4 { "; ..." } else { "" }),
+                    rel,
+                ));
+            }
+        }
+
         if let Some(wanted) = girl.as_ref().and_then(|g| fingerprints.get(g)) {
             let info = info_of(root, rel);
 
             if info.readable && info.fingerprint != *wanted {
-                found.push(file_level(Severity::Warning, "stale-fingerprint", format!("This animation was made for a model with a different set of bones (it carries 0x{:08x}, her model has 0x{:08x}). The game warns that it was authored against a different skeleton. The pack update stamps it again.", info.fingerprint as u32, *wanted as u32), rel));
+                found.push(file_level_fixed(Severity::Warning, "stale-fingerprint", format!("This animation was made for a model with a different set of bones (it carries 0x{:08x}, her model has 0x{:08x}). The game warns that it was authored against a different skeleton. The pack update stamps it again.", info.fingerprint as u32, *wanted as u32), rel, "restamp-fingerprint", "Stamp it with her model's bones"));
             }
         }
     }
@@ -161,7 +195,7 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
             Some(id) => {
                 girl_ids.entry(girl.clone()).or_insert_with(|| id.clone());
             }
-            None if !roles.is_empty() => found.push(file_level(Severity::Info, "model-without-skeleton-id", "This model has no skeleton id, so no scene role that names one can be filled by it. Give it one in the Skeleton ids dialog (or in Blockbench).", rel)),
+            None if !roles.is_empty() => found.push(file_level_fixed(Severity::Info, "model-without-skeleton-id", "This model has no skeleton id, so no scene role that names one can be filled by it. Give it one in the Skeleton ids dialog (or in Blockbench).", rel, "stamp-skeleton-id", "Write her skeleton id")),
             None => {}
         }
 
@@ -170,12 +204,24 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
         }
     }
 
+    /* The scene's settings are in its layout: with none, the game has nothing to read the scene's type and affection from. */
+    for (scene, layout_rel) in &layouts {
+        if crate::scene_settings::settings_of(&std::fs::read_to_string(root.join(layout_rel)).unwrap_or_default()).is_some() {
+            continue;
+        }
+
+        let legacy = facts.files.iter().any(|f| f.starts_with("data/") && f.contains("/scenes/") && !f.contains("/strut/") && f.ends_with(&format!("/scenes/{scene}.json")));
+        let message = format!("The layout of the scene {scene} has no \"settings\": the game reads the scene's type, affection, stage and the rest from there.{}", if legacy { " The scene still has them in a data file: move them in." } else { " Add them (the Settings of the layout in the editor make it a form)." });
+
+        found.push(if legacy { file_level_fixed(Severity::Warning, "layout-without-settings", message, layout_rel, "move-scene-settings", "Move the settings in from the data file") } else { file_level(Severity::Warning, "layout-without-settings", message, layout_rel) });
+    }
+
     let old_scene_files_left = !old_files.is_empty();
 
     for scene in roles.keys() {
         if let Some(old) = old_files.get(scene) {
             for rel in old {
-                found.push(file_level(Severity::Warning, "old-and-new-scene-files", format!("The scene {scene} also has a folder of role files. The game reads the folder, so this single file is never played: remove it."), rel));
+                found.push(file_level_offered(Severity::Warning, "old-and-new-scene-files", format!("The scene {scene} also has a folder of role files. The game reads the folder, so this single file is never played: remove it."), rel, "trash-file", "Move it to the Recycle Bin"));
             }
         }
     }
@@ -186,7 +232,7 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
         if layout_rel.is_none() {
             let first = by_role.values().flatten().next().map(|f| f.rel.clone()).unwrap_or_default();
 
-            found.push(file_level(Severity::Warning, "scene-without-layout", format!("The scene {scene} has role folders but no layout file (strut/scenes/{scene}.strutscene), so the game cannot tell which skeleton fills which role."), &first));
+            found.push(file_level_fixed(Severity::Warning, "scene-without-layout", format!("The scene {scene} has role folders but no layout file (strut/scenes/{scene}.strutscene), so the game cannot tell which skeleton fills which role."), &first, "make-layout", "Make the layout from the clips"));
         }
 
         let mut clip_by_role: BTreeMap<&String, BTreeMap<String, (f32, u8, String)>> = BTreeMap::new();
@@ -201,7 +247,16 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
                 }
 
                 if info.skeleton_id.is_none() {
-                    found.push(file_level(Severity::Warning, "animation-without-skeleton-id", "This animation file does not say which skeleton it was made for, so the game matches it by its bone fingerprint and cannot report a mismatch by name. Write the id in the Skeleton ids dialog.", &file.rel));
+                    found.push(file_level_fixed(Severity::Warning, "animation-without-skeleton-id", "This animation file does not say which skeleton it was made for, so the game matches it by its bone fingerprint and cannot report a mismatch by name. Write the id in the Skeleton ids dialog.", &file.rel, "stamp-skeleton-id", "Write the skeleton id"));
+                }
+
+                if !info.still_clips.is_empty() {
+                    found.push(file_level(
+                        Severity::Warning,
+                        "clip-without-motion",
+                        format!("These clips have no keys on any bone, so the {role} stands at rest while they play: {}. Exporting a scene from the editor does this for a role nobody animated there, replacing the clips the file had. Animate the role in the editor and export again, or put the earlier file back.", info.still_clips.iter().take(4).cloned().collect::<Vec<_>>().join(", ")),
+                        &file.rel,
+                    ));
                 }
 
                 for (name, seconds, mode) in &info.clips {
@@ -279,14 +334,49 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
 
         /* The lengths the layout states match the clips. */
         if let Some(clips) = layout.get("clips").and_then(|c| c.as_object()) {
+            let text = std::fs::read_to_string(root.join(layout_rel)).unwrap_or_default();
+            let ast = crate::json_ast::parse(&text).ok();
+
             for (name, entry) in clips {
                 let ticks = entry.get("length").and_then(|l| l.as_f64()).unwrap_or(0.0);
 
                 for (role, role_clips) in &clip_by_role {
                     if let Some((seconds, _, _)) = role_clips.get(name) {
                         if ((*seconds as f64 * 20.0) - ticks).abs() > 1.0 {
-                            found.push(file_level(Severity::Warning, "layout-clip-length", format!("The layout says the clip {name} is {ticks} ticks, but the role {role} has it at {:.0} ticks.", *seconds as f64 * 20.0), layout_rel));
+                            let wanted = (*seconds as f64 * 20.0).round() as i64;
+                            let message = format!("The layout says the clip {name} is {ticks} ticks, but the role {role} has it at {:.0} ticks.", *seconds as f64 * 20.0);
+                            /* Where the length is written in the layout, so it can be set to the clip's own. */
+                            let at = ast.as_ref().and_then(|a| a.get("clips")).and_then(|c| c.value.get(name)).and_then(|e| e.value.get("length")).map(|l| (l.value.start, l.value.end));
+
+                            match at {
+                                Some((start, end)) if wanted >= 1 => {
+                                    let mut sink = Sink::new(layout_rel, &text);
+
+                                    sink.report_safe_fix(Severity::Warning, "layout-clip-length", message, start, end, format!("Change to {wanted}"), wanted.to_string());
+                                    found.extend(sink.items);
+                                }
+                                _ => found.push(file_level(Severity::Warning, "layout-clip-length", message, layout_rel)),
+                            }
                         }
+                    }
+                }
+            }
+        }
+
+        /* The game plays what the layout lists: a clip it does not list is ignored, and a listed clip no file has plays nothing. With no match at all the scene finds no clips. */
+        if let (Some(listed), Some(host)) = (layout.get("clips").and_then(|c| c.as_object()), clip_by_role.iter().find(|(role, _)| role.as_str() == "host").map(|(_, clips)| clips)) {
+            if !host.is_empty() && !listed.is_empty() {
+                let matching = listed.keys().filter(|name| host.contains_key(*name)).count();
+
+                if matching == 0 {
+                    found.push(file_level(Severity::Error, "scene-finds-no-clips", format!("None of the clips the layout lists ({}) is in the host's animation files, which have {}. The game plays only the clips the layout lists, so this scene finds no clips and nothing animates. Rename the clips (Animations… in the viewer) to match the layout, or the layout to match them.", listed.keys().take(4).cloned().collect::<Vec<_>>().join(", "), host.keys().take(4).cloned().collect::<Vec<_>>().join(", ")), layout_rel));
+                } else {
+                    for name in listed.keys().filter(|name| !host.contains_key(*name)) {
+                        found.push(file_level(Severity::Warning, "layout-clip-missing", format!("The layout lists the clip {name}, but no animation file of the host has it, so it plays nothing."), layout_rel));
+                    }
+
+                    for (name, (_, _, rel)) in host.iter().filter(|(name, _)| !listed.contains_key(*name)) {
+                        found.push(file_level_fixed(Severity::Warning, "clip-not-in-layout", format!("The clip {name} is not in the scene's layout, so the game ignores it. Add it to \"clips\" with its length, loop mode and phase."), rel, "add-clips-to-layout", "Add the clips to the layout"));
                     }
                 }
             }

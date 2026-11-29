@@ -20,6 +20,8 @@ interface Props {
   onSeek: (time: number) => void;
   /** The clips as the file holds them after a save. */
   onSaved: (clips: ClipData[]) => void;
+  /** The editor was closed with Done. */
+  onDone?: () => void;
 }
 
 const same = (a: CueEvent[], b: CueEvent[]) => a.length === b.length && a.every((e, i) => e.time === b[i].time && e.kind === b[i].kind && e.payload === b[i].payload && e.authority === b[i].authority);
@@ -29,7 +31,7 @@ const same = (a: CueEvent[], b: CueEvent[]) => a.length === b.length && a.every(
  * (`pound-doggymoan`); a name nothing in the game or the pack fires is flagged, because it would never do anything. Edits save themselves a moment after the last one;
  * only the cues change, the motion in the file is copied as it was.
  */
-export function CueEditor({ rel, clip, time, onSeek, onSaved }: Props) {
+export function CueEditor({ rel, clip, time, onSeek, onSaved, onDone }: Props) {
   const [draft, setDraft] = useState<CueEvent[]>(clip.events);
   const [names, setNames] = useState<Set<string>>(new Set());
   const [state, setState] = useState<'saved' | 'waiting' | 'failed'>('saved');
@@ -91,6 +93,7 @@ export function CueEditor({ rel, clip, time, onSeek, onSaved }: Props) {
         <b>Cues of {clip.name.replace(/^animation\./, '')}</b>
         <span class="muted">{state === 'saved' ? 'saved' : state === 'waiting' ? 'saving...' : 'could not save'}</span>
         <button class="btn small primary" style="margin-left:auto" onClick={add} title="Add a cue at the time shown on the slider">＋ Add a cue at {time.toFixed(2)} s</button>
+        {onDone && <button class="btn small" onClick={onDone}>Done</button>}
       </div>
 
       {draft.length === 0 && <div class="muted" style="padding:6px 2px">This clip fires no cues. Scrub to the moment and add one.</div>}

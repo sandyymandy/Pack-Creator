@@ -43,8 +43,7 @@
             "luna",
             "goblin",
             "galath",
-            "kobold",
-            "copper_golem"
+            "kobold"
           ]
         },
         {
@@ -2507,6 +2506,19 @@
         "min": 0,
         "max": 10,
         "description": "The affection a girl needs before she agrees."
+      },
+      {
+        "name": "min_stage",
+        "kind": "choice",
+        "options": [
+          "stranger",
+          "acquaintance",
+          "friend",
+          "close",
+          "lover",
+          "partner"
+        ],
+        "description": "The stage of the relationship she needs to be at before she agrees (the warm ladder only). The default is stranger."
       },
       {
         "name": "cum_threshold",

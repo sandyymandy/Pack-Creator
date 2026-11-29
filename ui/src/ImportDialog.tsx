@@ -9,6 +9,8 @@ import type { Choices, ImportResult, ScenePlan } from './types';
 interface GirlChoice {
   on: boolean;
   bodyType: string;
+  /** Her model is not built on one of the game's skeletons: she gets a skeleton id of her own (the body type is then only what the game falls back on). */
+  own: boolean;
   profile: string;
   /** The scenes settled in the review, or null to use the ones her profile lists. */
   scenes: ScenePlan[] | null;
@@ -85,7 +87,7 @@ export function ImportDialog({ onImported, onClose }: { onImported: (result: Imp
 
       setHave(existing);
       setRewritten(found.rewritten);
-      setGirls(Object.fromEntries(found.girls.map(id => [id, { on: id === firstNew, bodyType, profile: '', scenes: null, reviewed: false }])));
+      setGirls(Object.fromEntries(found.girls.map(id => [id, { on: id === firstNew, bodyType, own: false, profile: '', scenes: null, reviewed: false }])));
     } catch (error) {
       notify(messageOf(error));
     }
@@ -220,7 +222,7 @@ export function ImportDialog({ onImported, onClose }: { onImported: (result: Imp
         const rules = Object.entries(cues ?? {})
           .filter(([, c]) => c.action !== 'marker' || c.authority !== 0)
           .map(([token, c]) => ({ token, action: c.action, value: c.value.trim() || null, authority: c.authority }));
-        const jobs = chosen.map(id => ({ girl: id, profile: girls[id].profile.trim() || null, body_type: girls[id].bodyType, scenes: girls[id].reviewed ? girls[id].scenes : null }));
+        const jobs = chosen.map(id => ({ girl: id, profile: girls[id].profile.trim() || null, body_type: girls[id].bodyType, skeleton: girls[id].own ? '' : null, scenes: girls[id].reviewed ? girls[id].scenes : null }));
 
         onImported(await api.importOldPack(pack.trim(), jobs, liquid, physics, rules));
       } else {
@@ -299,9 +301,12 @@ export function ImportDialog({ onImported, onClose }: { onImported: (result: Imp
                       </label>
                       <span class="ig-body">
                         <select class={'input small-select' + (g.on && !hasAlready(id) && g.bodyType === '' ? ' need' : '')} value={g.bodyType} disabled={hasAlready(id)} onChange={e => setGirl(id, { bodyType: (e.target as HTMLSelectElement).value })} title="The skeleton her model was built from">
-                          <option value="">Body type…</option>
+                          <option value="">{g.own ? 'Closest body type…' : 'Body type…'}</option>
                           {bodyTypes.map(b => <option key={b} value={b}>{b}</option>)}
                         </select>
+                        <label class="check-inline own-rig" title="Her model is not built on any of the game's skeletons. She gets a skeleton id of her own (the pack's namespace and her name), written into her models and animations. The body type is then only what the game falls back on.">
+                          <input type="checkbox" checked={g.own} disabled={hasAlready(id)} onChange={e => setGirl(id, { own: (e.target as HTMLInputElement).checked })} /> own skeleton
+                        </label>
                       </span>
                       <span class="ig-profile">
                         {g.reviewed && <span class="muted" title="Looked over in the review">✓ {g.scenes ? `${g.scenes.length} scene${g.scenes.length === 1 ? '' : 's'}` : 'seen'}</span>}

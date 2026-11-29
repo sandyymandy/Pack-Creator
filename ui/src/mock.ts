@@ -45,7 +45,7 @@ function diagnose(rel: string, text: string): Diagnostic[] {
   if (!rel.endsWith('.json') && !rel.endsWith('.mcmeta')) return [];
 
   const make = (code: string, message: string, line: number, column: number, endColumn: number, fix: Diagnostic['fix'] = null, severity: Diagnostic['severity'] = 'error'): Diagnostic =>
-    ({ severity, code, message, file: rel, line, column, end_line: line, end_column: endColumn, fix });
+    ({ severity, code, message, file: rel, line, column, end_line: line, end_column: endColumn, fix, title: code.replace(/-/g, ' '), help: null });
 
   try {
     JSON.parse(text);
@@ -150,7 +150,7 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
       return delay({ located: { kind: kindOf(rel), namespace: null, id: null }, diagnostics: diagnose(rel, text), stamp: String(text.length) });
     }
     case 'check_text': return delay(diagnose(String(args.rel), String(args.textValue)));
-    case 'check_project': return delay([...files].flatMap(([rel, text]) => diagnose(rel, text)));
+    case 'check_project': return delay({ files: [...files].flatMap(([rel, text]) => diagnose(rel, text)), pack: [] });
     case 'create_entry': files.set(String(args.rel) + (args.isDir ? '/.keep' : ''), ''); return delay(null);
     case 'rename_entry': {
       for (const [path, body] of [...files]) {
@@ -171,7 +171,7 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
       files.set(rel, request.kind === 'girl' ? `{\n  "id": "${request.id}",\n  "type": "settler",\n  "components": {}\n}\n` : '{}\n');
       return delay(rel);
     }
-    case 'choices': return delay({ archetypes: ['merchant', 'settler', 'wild'], body_types: ['jenny', 'bia', 'ellie', 'luna', 'goblin', 'galath', 'kobold', 'copper_golem'], scene_types: ['on_player', 'on_bed', 'stationary'], trait_categories: ['movement', 'temperament', 'combat', 'interaction', 'routine'] });
+    case 'choices': return delay({ archetypes: ['merchant', 'settler', 'wild'], body_types: ['jenny', 'bia', 'ellie', 'luna', 'goblin', 'galath', 'kobold'], scene_types: ['on_player', 'on_bed', 'stationary'], trait_categories: ['movement', 'temperament', 'combat', 'interaction', 'routine'] });
     case 'import_profile': {
       files.set('data/pleasurehorizons/girls/imported.json', '{\n  "id": "imported",\n  "type": "settler",\n  "components": {}\n}\n');
       return delay({ girl: 'data/pleasurehorizons/girls/imported.json', written: ['data/pleasurehorizons/girls/imported.json'], notes: [{ level: 'kept', message: 'Imported (mock).' }, { level: 'dropped', message: '"gui_size" is not used any more.' }, { level: 'review', message: 'Her model is not imported yet.' }] });
@@ -179,14 +179,30 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
     case 'old_pack_cues': return delay([{ token: 'thrust', count: 4 }, { token: 'hugmoan', count: 2 }]);
     case 'find_profiles': return delay([null, null]);
     case 'old_pack_look': return delay({ id: args.girl, models: ['nude', 'dressed'], texture: true, clips: ['idle', 'walk', 'doggy_intro', 'doggy_slow', 'doggy_fast', 'doggy_cum', 'ride_slow', 'ride_fast', 'wave'], scenes: [{ name: 'Doggy', scene_type: 'on_bed', parts: { intro: ['doggy_intro'], slow: ['doggy_slow'], fast: ['doggy_fast'], cum: ['doggy_cum'] } }, { name: 'Ride', scene_type: 'on_player', parts: { slow: ['ride_slow'], fast: ['ride_fast'] } }, { name: 'Wave', scene_type: 'stationary', parts: { loop: ['wave'] } }], scenes_from: 'names', files_layout: false, bones: ['root', 'body', 'head', 'boobL', 'boobR'] });
-    case 'skeleton_plan': return { assignments: [], groups: [{ id: 'pleasurehorizons:jenny', models: ['jenny', 'amber'], animations: 4 }], unreadable: [] };
+    case 'skeleton_plan': return { assignments: [], groups: [{ id: 'pleasurehorizons:jenny', models: ['jenny', 'amber'], animations: 4, preset: true }], unreadable: [], rejected: [] };
     case 'skeleton_apply': return { written: 6, already: 0, failed: [] };
-    case 'check_app_update': return { current: '1.1.0', latest: 'v1.1.0', newer: false, url: '', notes: '', asset: null, asset_name: null };
+    case 'check_app_update': return { current: '1.1.0', latest: 'v1.1.0', newer: false, url: '', notes: '', asset: null, asset_name: null, digest: null };
     case 'register_actors': return { base: 15, pack: 2, folders: [], announced: false };
     case 'migration_status': return { format: 2, current: 2, needed: false, reason: null, steps: [], newer: false };
     case 'split_scenes': return { applied: !!args.apply, stamp: args.apply ? '1' : null, scenes: 3, files_written: 12, files_removed: 6, models_stripped: 2, dropped_bones: [], approximate: [], skipped: [], findings: [] };
     case 'model_fixes_scan': return [{ fix: 'armour', girl: 'amber', title: 'Armour', detail: 'Cuts her armour (head, chest, legs, feet) out of her dressed model.' }, { fix: 'arms', girl: 'amber', title: 'Arms', detail: 'Moves the rotation of the lower arms into their cubes.' }];
     case 'model_fixes_apply': return { stamp: '2', notes: ['amber: armour cut out.'], written: [] };
+    case 'move_conflicts': return [];
+    case 'mod_work_available': return false;
+    case 'open_mod': return { root: 'C:/views/Pleasure Horizons', meta: { format: 5, name: 'Pleasure Horizons (the mod)', namespace: 'pleasurehorizons', author: '', description: '', contents: [], created: 0, mod_source: 'C:/mod/src/main/resources' } };
+    case 'ignored_list': return [];
+    case 'ignore_add': case 'ignore_remove': return undefined;
+    case 'fix_all_problems': return { text_fixes: 0, files: 0, actions: 0, failed: [] };
+    case 'apply_problem_action': return 'Done.';
+    case 'skeleton_file': return { kind: 'model', current: 'pleasurehorizons:jenny', character: 'amber', others: 3, known: ['pleasurehorizons:jenny', 'pleasurehorizons:bia'] };
+    case 'skeleton_set_file': return { written: 1, already: 0, failed: [] };
+    case 'drag_begin': case 'drag_end': return undefined;
+    case 'drag_peek': return null;
+    case 'drag_copy_conflicts': return [];
+    case 'drag_copy': return { copied: 1, replaced: 0, skipped: 0, rel: 'x' };
+    case 'merge_move_entry': return { moved: 1, replaced: 0, skipped: 0, merged: false };
+    case 'open_scene_in_blockbench': return { mode: 'pieces', notes: [] };
+    case 'install_app_update': return undefined;
     case 'undo_split_scenes': return 12;
     case 'old_pack_model': return mock('read_model', {});
     case 'old_pack_texture': return delay('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
@@ -199,7 +215,7 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
       files.set('data/pleasurehorizons/girls/zoe.json', '{\n  "id": "zoe",\n  "type": "settler",\n  "components": {}\n}\n');
       return delay({ girl: 'data/pleasurehorizons/girls/zoe.json', written: [], notes: [{ level: 'kept', message: 'The nude model: 40 bones, 120 cubes.' }, { level: 'kept', message: 'Her animations: 12 base animation(s) and 3 scene file(s).' }, { level: 'error', message: 'The scene "Hug" uses the animation "x", but her animation file has no such animation.' }] });
     }
-    case 'viewer_files': return delay({ id: 'amber', models: ['data/pleasurehorizons/asset_sync/strut/models/entities/girls/nude/amber.strutmodel'], texture: null, armour: [], armourTexture: null, animations: ['data/pleasurehorizons/asset_sync/strut/animations/entities/girls/base.amber.strutanim'] });
+    case 'viewer_files': return delay({ id: 'amber', models: ['data/pleasurehorizons/asset_sync/strut/models/entities/girls/nude/amber.strutmodel'], texture: null, armour: [], armourTexture: null, animations: ['data/pleasurehorizons/asset_sync/strut/animations/entities/girls/base.amber.strutanim'], girls: [] });
     case 'add_basic_physics': return delay({ path: 'data/pleasurehorizons/asset_sync/strut/physics/models/entities/girls/nude/amber.json', added: ['boobL', 'boobR', 'assL', 'assR'] });
     case 'read_model': return delay({
       version: 101, unitsPerBlock: 16, boundsMin: [0, 0, 0], boundsMax: [0, 0, 0], textures: [{ name: 't', width: 64, height: 64, uvWidth: 64, uvHeight: 64 }],

@@ -53,7 +53,7 @@ export function ScopeDialog({ focus, onClose, onChanged }: { focus?: string; onC
     const problems: string[] = [];
 
     for (const scene of scenes) {
-      for (const file of scene.files.filter(f => f.character_kind === 'girl')) {
+      for (const file of scene.files.filter(f => f.character_kind === 'girl' && !f.role)) {
         try {
           await api.sceneMakeSkeletonWide(scene.id, file.character);
           done++;
@@ -70,12 +70,12 @@ export function ScopeDialog({ focus, onClose, onChanged }: { focus?: string; onC
   };
 
   const shown = scenes.filter(s => s.id.includes(filter.trim().toLowerCase()));
-  const aloneCount = scenes.reduce((n, s) => n + s.files.filter(f => f.character_kind === 'girl').length, 0);
+  const aloneCount = scenes.reduce((n, s) => n + s.files.filter(f => f.character_kind === 'girl' && !f.role).length, 0);
 
   return (
     <Dialog title="Who each scene is for" onClose={onClose}>
       <div class="scope">
-        <p class="muted" style="margin-top:0">A scene can be for one girl (her animation file and her name in the scene file) or for every girl on a skeleton. Making it skeleton-wide moves her animation file to <code>scene.skeleton.strutanim</code> and takes her name out of the scene file; the other way puts it back.</p>
+        <p class="muted" style="margin-top:0">Each scene's animation files and whose they are. A scene in the current layout has a folder for each role (<code>host</code>, <code>male</code>), with a file for one girl (<code>characters</code>) or for every girl on a skeleton (<code>skeletons</code>); its layout file says who may fill the roles. A scene still in the old single-file layout can be made skeleton-wide here (its file moves to <code>scene.skeleton.strutanim</code> and her name leaves the scene file), or hers only again; Update the pack converts it to the current layout.</p>
         <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">
           <input class="input grow" value={filter} placeholder="Find a scene…" onInput={e => setFilter((e.target as HTMLInputElement).value)} />
           <button class="btn small" disabled={busy || aloneCount === 0} title="Every scene animation file that belongs to one girl becomes a skeleton one" onClick={() => void everything()}>Make all {aloneCount} skeleton-wide</button>
@@ -92,14 +92,14 @@ export function ScopeDialog({ focus, onClose, onChanged }: { focus?: string; onC
               {scene.files.length === 0 && <span class="muted">No animation file in this pack.</span>}
               {scene.files.map(file => (
                 <div class="scope-file" key={file.rel}>
-                  <span class="row-name" title={file.rel}>{file.rel.slice(file.rel.lastIndexOf('/') + 1)}</span>
+                  <span class="row-name" title={file.rel}>{file.role ? `${file.role} · ` : ''}{file.rel.slice(file.rel.lastIndexOf('/') + 1)}</span>
                   <span class="muted">{file.character_kind === 'girl' ? `${file.character} only` : file.character_kind === 'skeleton' ? `every ${file.character} girl` : 'everyone'}</span>
-                  {file.character_kind === 'girl' && <button class="btn small" disabled={busy} onClick={() => void run(() => api.sceneMakeSkeletonWide(scene.id, file.character))}>Make skeleton-wide</button>}
-                  {file.character_kind !== 'girl' && (
+                  {!file.role && file.character_kind === 'girl' && <button class="btn small" disabled={busy} onClick={() => void run(() => api.sceneMakeSkeletonWide(scene.id, file.character))}>Make skeleton-wide</button>}
+                  {!file.role && file.character_kind !== 'girl' && (
                     <>
                       <select class="input small-select" value={pick[file.rel] ?? ''} onChange={e => setPick(previous => ({ ...previous, [file.rel]: (e.target as HTMLSelectElement).value }))}>
                         <option value="">Only for…</option>
-                        {girls.filter(g => file.character_kind === 'shared' || g.body_type === file.character).map(g => <option key={g.id} value={g.id}>{g.id}</option>)}
+                        {girls.filter(g => file.character_kind === 'shared' || (g.skeleton ?? g.body_type) === file.character).map(g => <option key={g.id} value={g.id}>{g.id}</option>)}
                       </select>
                       <button class="btn small" disabled={busy || !pick[file.rel]} onClick={() => void run(() => api.sceneMakeGirlSpecific(scene.id, pick[file.rel], keep))}>Make hers only</button>
                     </>

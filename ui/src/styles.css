@@ -59,7 +59,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field { display: grid; gap: 5px; margin-bottom: 16px; }
 .field > label { font-weight: 600; }
 .field .hint { color: var(--muted); font-size: 12px; }
-.field .problem { color: var(--error); font-size: 12px; }
+/* "problem" is also a row of the Problems panel (positioned absolutely, below); in forms it is plain red text. */
+.field .problem, .wiz-report .problem, .inline-problem { position: static; height: auto; display: block; padding: 0; margin: 4px 0; cursor: default; white-space: normal; color: var(--error); font-size: 12px; }
+.field .problem:hover, .wiz-report .problem:hover, .inline-problem:hover { background: none; }
 
 .input, select.input {
   width: 100%; padding: 7px 10px; border-radius: var(--radius);
@@ -605,3 +607,68 @@ details.more > summary { cursor: pointer; color: var(--muted); font-weight: 600;
 
 .form-section { margin: 12px 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 8px; }
 .form-section legend { padding: 0 6px; font-weight: 600; }
+
+/* The problems panel: grouped by file, with a plain title for each problem and a detail strip for the one picked. */
+.problems-body { flex: 1; min-height: 0; display: flex; }
+.problems-body .problems-list { flex: 1; min-width: 0; }
+.problems-search { width: 200px; }
+.problem { height: 44px; align-items: center; white-space: normal; }
+.problem .msg { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.problem .ptitle { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.problem .pmessage { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.problem.selected { background: var(--hover); }
+.problem-file { position: absolute; left: 0; right: 0; height: 28px; display: flex; gap: 8px; align-items: center; padding: 0 10px; cursor: pointer; background: var(--bg); border-top: 1px solid var(--border); }
+.problem-file .file-name { font-weight: 600; }
+.problem-file .file-path { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.problem-detail { width: 340px; flex: none; overflow: auto; padding: 10px 14px; border-left: 1px solid var(--border); background: var(--bg); }
+.problem-detail .detail-head { display: flex; align-items: center; gap: 8px; }
+.problem-detail .detail-head .grow { flex: 1; }
+.problem-detail p { margin: 8px 0; }
+.problem-detail .detail-help { color: var(--muted); }
+.problem-detail .detail-actions { display: flex; gap: 8px; }
+
+.update-problem { color: var(--error); font-size: 12px; margin: 4px 0; }
+
+/* Right click menus in the manner of Visual Studio Code: a dark panel, a line for each choice with its shortcut at the right edge, thin lines between groups, flyouts. */
+.vsc-menu { min-width: 240px; padding: 4px 0; background: var(--panel-2); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); font-size: 13px; user-select: none; }
+.vsc-item { position: relative; display: flex; align-items: center; gap: 24px; height: 26px; margin: 0 4px; padding: 0 10px 0 22px; border-radius: 4px; cursor: default; color: var(--text); white-space: nowrap; }
+.vsc-item.active { background: var(--select); color: #fff; }
+.vsc-item.disabled { opacity: 0.45; }
+.vsc-item.disabled.active { background: transparent; color: var(--text); }
+.vsc-label { flex: 1; }
+.vsc-key { color: var(--muted); font-size: 12px; margin-left: 12px; }
+.vsc-item.active .vsc-key { color: rgba(255, 255, 255, 0.78); }
+.vsc-arrow { position: absolute; right: 8px; font-size: 16px; line-height: 1; }
+.vsc-item:has(.vsc-arrow) .vsc-key { display: none; }
+.vsc-sep { height: 1px; margin: 4px 10px; background: var(--border); }
+.vsc-sub { position: fixed; }
+
+.mod-chip { background: var(--accent-soft); color: var(--accent); }
+
+/* The selected row of the file tree is bright only while the tree has the keyboard focus (so it is plain which pane Ctrl+C, F2 and Delete act on), and dim otherwise. */
+.tree { outline: none; }
+.tree-row.selected { background: var(--hover); box-shadow: inset 2px 0 0 var(--faint); }
+.tree:focus-within .tree-row.selected { background: var(--select); box-shadow: inset 2px 0 0 var(--accent); }
+.tree-row.active:not(.selected) { background: var(--hover); }
+
+/* The name of a file or folder in the tree while it is being renamed. */
+.tree-rename { height: 20px; padding: 0 4px; margin: 0; flex: 1; min-width: 0; font-size: inherit; border-color: var(--accent); }
+
+/* Several rows selected: the one the keys go by is marked with a thin line round it. */
+.tree-row.focused { outline: 1px solid var(--accent); outline-offset: -1px; }
+
+
+/* Dragging a tab along the bar (as in a Chromium browser): it follows the pointer above the others, which slide aside. */
+.tab { touch-action: none; user-select: none; }
+.tab.sliding { transition: transform 150ms ease; }
+.tab.dragging { z-index: 5; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5); background: var(--raised); cursor: grabbing; }
+
+/* The arrow of a folder in the tree has a roomy target: the whole 24 px square round it opens or closes the folder (it takes no more room in the row than the arrow did). */
+.chev-hit { display: flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin: 0 -6px 0 -4px; cursor: pointer; border-radius: 4px; }
+.chev-hit:hover { background: var(--hover); }
+
+/* The bottom of the viewer is one bar; the cues and the physics open in panels above it, as the View menu opens below the top bar. */
+.view-panel.up { top: auto; bottom: calc(100% + 6px); }
+.view-panel.wide { min-width: 360px; width: min(560px, 80vw); }
+.pop-cues { display: flex; flex-wrap: wrap; gap: 5px; max-height: 240px; overflow: auto; }
+.view-panel .physics { background: none; border: 0; padding: 0; }

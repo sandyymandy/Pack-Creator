@@ -33,6 +33,9 @@ pub struct ProjectMeta {
     pub contents: Vec<String>,
     /// When it was made, in seconds since 1970.
     pub created: u64,
+    /// Set when the project is the mod itself (see `modview`): the mod's `src/main/resources` folder, which the project's own folder only links to.
+    #[serde(default)]
+    pub mod_source: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -104,6 +107,7 @@ pub fn create(request: &NewProject) -> Result<(PathBuf, ProjectMeta)> {
         description: request.description.trim().to_string(),
         contents: request.contents.iter().filter(|c| CONTENTS.iter().any(|(id, _)| id == c)).cloned().collect(),
         created: now(),
+        mod_source: None,
     };
 
     fs::create_dir_all(&root).map_err(|e| Error::io(&root, e))?;
@@ -122,7 +126,10 @@ pub fn create(request: &NewProject) -> Result<(PathBuf, ProjectMeta)> {
             _ => FileKind::Dialogue,
         };
 
-        if let Some(folder) = folder_for(&kind) {
+        /* A scene is its layout, in the namespace's asset sync: it has no folder of data files. */
+        if kind == FileKind::Scene {
+            make_dir(&root.join("data").join(&meta.namespace).join(ASSET_SYNC).join("strut").join("scenes"))?;
+        } else if let Some(folder) = folder_for(&kind) {
             make_dir(&root.join("data").join(&meta.namespace).join(folder))?;
         }
 
@@ -174,10 +181,51 @@ pub fn open(root: &Path) -> Result<ProjectMeta> {
         description: String::new(),
         contents,
         created: now(),
+        mod_source: None,
     };
 
     save_meta(root, &meta)?;
     Ok(meta)
+}
+
+/// The mod's resources folder when the project is the mod itself, None for an ordinary pack.
+pub fn mod_source(root: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(root.join(META_DIR).join(META_FILE)).ok()?;
+
+    serde_json::from_str::<ProjectMeta>(&text).ok()?.mod_source.map(PathBuf::from)
+}
+
+/// Opens the mod as a project: the view folder is made or brought up to date, and its project file says where the mod is. Returns the view folder.
+pub fn open_mod(chosen: &Path, views: &Path) -> Result<(PathBuf, ProjectMeta)> {
+    let resources = crate::modview::resources_of(chosen)?;
+    let mut name = resources.ancestors().nth(3).and_then(|p| p.file_name()).map(|n| folder_name(&n.to_string_lossy())).unwrap_or_default();
+
+    if name.is_empty() {
+        name = "mod".into();
+    }
+
+    /* One view for each mod folder: the same folder opened again finds its own. */
+    let hash = resources.to_string_lossy().to_lowercase().bytes().fold(5381u64, |h, b| h.wrapping_mul(33) ^ b as u64);
+    let view = views.join(format!("{name}-{hash:08x}"));
+
+    crate::modview::build(&resources, &view)?;
+
+    let meta = match open(&view) {
+        Ok(meta) if meta.mod_source.is_some() => meta,
+        _ => ProjectMeta {
+            format: FORMAT,
+            name: format!("{name} (the mod)"),
+            namespace: GAME_NAMESPACE.to_string(),
+            author: String::new(),
+            description: "The mod's own resources, edited in place".into(),
+            contents: vec!["girls".into(), "scenes".into(), "traits".into(), "dialogue".into()],
+            created: now(),
+            mod_source: Some(resources.to_string_lossy().to_string()),
+        },
+    };
+
+    save_meta(&view, &meta)?;
+    Ok((view, meta))
 }
 
 pub fn save_meta(root: &Path, meta: &ProjectMeta) -> Result<()> {

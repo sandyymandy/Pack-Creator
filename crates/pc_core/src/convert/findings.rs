@@ -39,8 +39,4 @@ impl Findings {
     pub fn add(&mut self, severity: Severity, message: impl Into<String>, at: &Where) {
         self.items.push(Finding { severity, message: message.into(), file: at.file.clone(), clip: at.clip.clone(), bone: at.bone.clone() });
     }
-
-    pub fn lossy(&self) -> usize {
-        self.items.iter().filter(|f| f.severity == Severity::Lossy).count()
-    }
 }

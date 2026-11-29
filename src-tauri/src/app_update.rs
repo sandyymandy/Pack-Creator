@@ -1,6 +1,7 @@
 //! Looking for a newer Pack Creator on GitHub. The newest release of the repository is read (its tag, notes and the file to download), compared with the version this build is, and
-//! the person is told. The download is the release's own file, taken from that repository only, saved in the Downloads folder and shown in Explorer: the running program is not
-//! replaced by itself.
+//! the person is told. The download is the release's own file, taken from that repository only. It is either saved in the Downloads folder and shown in Explorer, or installed: the
+//! file is downloaded to a temporary folder, checked (its hash when GitHub gives one, and that it is a program), and put in place of the running program, which is renamed aside
+//! (Windows allows that) and removed on the next start; the new one is started and the old one closes.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -20,6 +21,8 @@ pub struct Update {
     /// The file to download (the program, or a zip of it), when the release has one.
     pub asset: Option<String>,
     pub asset_name: Option<String>,
+    /// The release file's checksum (`sha256:...`) when GitHub gives one, to check the download against.
+    pub digest: Option<String>,
 }
 
 /// The numbers of a version (`v1.2.3`, `1.2`), for comparing. A part that is not a number counts as 0.
@@ -67,6 +70,7 @@ pub fn check() -> Result<Update, String> {
         notes,
         asset: asset.and_then(|a| a["browser_download_url"].as_str()).map(String::from),
         asset_name: asset.and_then(|a| a["name"].as_str()).map(String::from),
+        digest: asset.and_then(|a| a["digest"].as_str()).map(String::from),
     })
 }
 
@@ -100,6 +104,97 @@ pub fn download(url: &str, name: &str) -> Result<String, String> {
     crate::blockbench::curl(&["-sSL", "-f", "--max-time", "1800", "-o", &target.display().to_string(), url]).map_err(|e| format!("The update could not be downloaded: {e}"))?;
     std::process::Command::new("explorer").raw_arg(format!("/select,{}", target.display().to_string().replace('/', "\\"))).spawn().map_err(|e| format!("Explorer could not be opened: {e}"))?;
     Ok(target.display().to_string())
+}
+
+/// The file the running program is, and the name it is renamed to while it is replaced.
+fn running() -> Result<(PathBuf, PathBuf), String> {
+    let exe = std::env::current_exe().map_err(|e| format!("The program's own place could not be found: {e}"))?;
+    let stem = exe.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "pack-creator".into());
+
+    Ok((exe.clone(), exe.with_file_name(format!("{stem}.old.exe"))))
+}
+
+/// Removes what a replaced program left (called when the program starts).
+pub fn clean_up() {
+    if let Ok((_, old)) = running() {
+        let _ = std::fs::remove_file(old);
+    }
+}
+
+/// The SHA-256 of a file as lower case hex, by Windows' own `certutil`.
+fn sha256_of(path: &std::path::Path) -> Result<String, String> {
+    use std::os::windows::process::CommandExt;
+
+    let out = std::process::Command::new("certutil").arg("-hashfile").arg(path).arg("SHA256").creation_flags(0x0800_0000).output().map_err(|e| format!("The download could not be checked: {e}"))?;
+
+    String::from_utf8_lossy(&out.stdout).lines().map(|l| l.trim().replace(' ', "").to_lowercase()).find(|l| l.len() == 64 && l.chars().all(|c| c.is_ascii_hexdigit())).ok_or_else(|| "The download could not be checked: no hash came back.".to_string())
+}
+
+/// Downloads the release's file, checks it and puts it in place of the running program, then starts the new one. The caller closes the old one. When the program's folder cannot be
+/// written to (or the file is not a program), nothing is changed and the reason is returned, so the person can take the file by hand.
+pub fn install(url: &str, name: &str, digest: Option<&str>) -> Result<(), String> {
+    if !is_ours(url) {
+        return Err("The Pack Creator only installs from its own GitHub releases.".into());
+    }
+
+    let name: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')).collect();
+    let lower = name.to_lowercase();
+
+    if !(lower.ends_with(".exe") || lower.ends_with(".zip")) {
+        return Err("The release file is not a program or a zip of one, so it cannot be installed here.".into());
+    }
+
+    let folder = std::env::temp_dir().join(format!("ph-update-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).map_err(|e| format!("A folder for the download could not be made: {e}"))?;
+
+    let result = (|| -> Result<(), String> {
+        let downloaded = folder.join(&name);
+
+        crate::blockbench::curl(&["-sSL", "-f", "--max-time", "1800", "-o", &downloaded.display().to_string(), url]).map_err(|e| format!("The update could not be downloaded: {e}"))?;
+
+        if let Some(wanted) = digest.and_then(|d| d.strip_prefix("sha256:")) {
+            if sha256_of(&downloaded)? != wanted.to_lowercase() {
+                return Err("The download is not the file GitHub has for this release (its checksum is different), so it was not installed.".into());
+            }
+        }
+
+        let program = if lower.ends_with(".zip") {
+            let mut archive = zip::ZipArchive::new(std::fs::File::open(&downloaded).map_err(|e| e.to_string())?).map_err(|e| format!("The download is not a readable zip: {e}"))?;
+            let names: Vec<String> = (0..archive.len()).map(|i| archive.by_index(i).map(|f| f.name().to_lowercase()).unwrap_or_default()).collect();
+            let index = (0..names.len()).filter(|i| names[*i].ends_with(".exe")).min_by_key(|i| (!names[*i].ends_with("pack-creator.exe"), names[*i].len())).ok_or("The zip has no program in it.")?;
+            let target = folder.join("new.exe");
+            let mut file = archive.by_index(index).map_err(|e| e.to_string())?;
+
+            std::io::copy(&mut file, &mut std::fs::File::create(&target).map_err(|e| e.to_string())?).map_err(|e| format!("The program could not be unpacked: {e}"))?;
+            target
+        } else {
+            downloaded
+        };
+
+        let head = std::fs::read(&program).map_err(|e| e.to_string())?;
+
+        if head.len() < 1_000_000 || &head[..2] != b"MZ" {
+            return Err("The downloaded file is not a Windows program, so it was not installed.".into());
+        }
+
+        let (exe, old) = running()?;
+
+        let _ = std::fs::remove_file(&old);
+        std::fs::rename(&exe, &old).map_err(|e| format!("The running program could not be set aside ({e}): its folder may not allow changes. Download the update and replace it yourself."))?;
+
+        if let Err(e) = std::fs::copy(&program, &exe) {
+            let _ = std::fs::remove_file(&exe);
+            let _ = std::fs::rename(&old, &exe);
+            return Err(format!("The new program could not be put in place ({e}); the old one is as it was."));
+        }
+
+        std::process::Command::new(&exe).spawn().map_err(|e| format!("The new program could not be started: {e}"))?;
+        Ok(())
+    })();
+
+    let _ = std::fs::remove_dir_all(&folder);
+    result
 }
 
 /// Opens one of the repository's pages in the browser.

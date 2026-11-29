@@ -4,7 +4,7 @@ import type { Reference } from './types';
 type Json = Record<string, unknown>;
 
 /** A scene file as a form: one input for each setting the game has for a scene. It writes the whole file back, as the girl's form does. */
-export function SceneForm({ text, reference, onChange, onShowJson }: { text: string; reference: Reference; onChange: (text: string) => void; onShowJson: () => void }) {
+export function SceneForm({ text, reference, onChange, onShowJson, layout }: { text: string; reference: Reference; onChange: (text: string) => void; onShowJson: () => void; layout?: boolean }) {
   let scene: Json | null = null;
 
   try {
@@ -43,8 +43,8 @@ export function SceneForm({ text, reference, onChange, onShowJson }: { text: str
     <div class="form-pane">
       <div class="form-inner">
         <div class="form-card">
-          <h3>Scene</h3>
-          <div class="hint">Settings a scene sets for every girl who has it. Anything left empty uses the game's default.</div>
+          <h3>{layout ? 'Scene settings' : 'Scene'}</h3>
+          <div class="hint">Settings a scene sets for every girl who has it. Anything left empty uses the game's default.{layout ? ' They are saved in this layout\'s "settings"; its roles and clips are made in Blockbench (Edit in Blockbench) or in the JSON view.' : ''}</div>
           <div class="form-grid">
             {fields.map(field => (
               <Labeled key={field.name} label={field.name.replace(/_/g, ' ')} hint={field.description}>
@@ -139,5 +139,43 @@ function MinigameCard({ value, onChange }: { value: unknown; onChange: (value: u
         })}
       </div>
     </div>
+  );
+}
+
+/**
+ * A scene's layout (`.strutscene`) as a form: the scene's settings, which are the layout's `"settings"` object (what the scene's data file used to hold). Only that object is
+ * edited; the roles, the clips and any key the form does not know are written back exactly as they were. The roles and clips are made in Blockbench (Edit in Blockbench) or in the
+ * JSON view.
+ */
+export function LayoutSettingsForm({ text, reference, onChange, onShowJson }: { text: string; reference: Reference; onChange: (text: string) => void; onShowJson: () => void }) {
+  let layout: Json | null = null;
+
+  try {
+    const parsed: unknown = JSON.parse(text);
+
+    layout = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Json) : null;
+  } catch {
+    layout = null;
+  }
+
+  const settings = layout && typeof layout.settings === 'object' && layout.settings !== null && !Array.isArray(layout.settings) ? (layout.settings as Json) : {};
+
+  return (
+    <SceneForm
+      text={JSON.stringify(settings)}
+      reference={reference}
+      onShowJson={onShowJson}
+      onChange={settingsText => {
+        if (!layout) return;
+
+        /* The settings go first in the file, as the mod writes them; every other key keeps its place and its value. */
+        const next: Json = { settings: JSON.parse(settingsText) };
+
+        for (const [key, value] of Object.entries(layout)) if (key !== 'settings') next[key] = value;
+
+        onChange(JSON.stringify(next, null, 2) + '\n');
+      }}
+      layout
+    />
   );
 }

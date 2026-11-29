@@ -18,6 +18,9 @@ pub struct AnimFile {
     pub character_kind: String,
     /// The girl's id, the body type, or empty for the shared file.
     pub character: String,
+    /// The role folder the file is in (`host`, `male`) when the scene is in the current layout (`scenes/<scene>/<role>/characters|skeletons/`); empty for a file of the old kind.
+    #[serde(default)]
+    pub role: String,
 }
 
 /// A scene, who its file says it is for, and its animation files.
@@ -33,6 +36,12 @@ pub struct SceneScope {
 fn scene_id_of(rel: &str) -> Option<String> {
     let rest = rel.strip_prefix("data/")?;
     let (_, tail) = rest.split_once('/')?;
+
+    /* A scene is its layout (which holds its settings); a data file of the older kind is the same scene when it has no layout. */
+    if let Some(name) = tail.strip_prefix("asset_sync/strut/scenes/").and_then(|n| n.strip_suffix(".strutscene")) {
+        return (!name.contains('/')).then(|| name.to_string());
+    }
+
     let name = tail.strip_prefix("scenes/")?.strip_suffix(".json")?;
 
     (!name.contains('/')).then(|| name.to_string())
@@ -45,6 +54,27 @@ fn anim_name_of(rel: &str) -> Option<(String, String)> {
     let name = tail.strip_prefix("asset_sync/strut/animations/scenes/")?.strip_suffix(".strutanim")?;
 
     (!name.contains('/')).then(|| (format!("data/{namespace}/asset_sync/strut/animations/scenes/"), name.to_string()))
+}
+
+/// A file of the current layout: the scene, the role, `characters` or `skeletons`, and the name of the girl or skeleton.
+pub fn role_file_of(rel: &str) -> Option<(String, String, String, String)> {
+    let rest = rel.strip_prefix("data/")?.split_once('/')?.1;
+    let tail = rest.strip_prefix("asset_sync/strut/animations/scenes/")?.strip_suffix(".strutanim")?;
+    let parts: Vec<&str> = tail.split('/').collect();
+
+    match parts.as_slice() {
+        [scene, role, kind @ ("characters" | "skeletons"), name] => Some((scene.to_string(), role.to_string(), kind.to_string(), name.to_string())),
+        _ => None,
+    }
+}
+
+/// The scene a scene animation file belongs to, whichever layout it is in (`scenes/<scene>/...`, `<scene>-<girl>`, `<scene>.<skeleton>` or `<scene>`).
+pub fn scene_of_file(rel: &str) -> Option<String> {
+    if let Some((scene, ..)) = role_file_of(rel) {
+        return Some(scene);
+    }
+
+    anim_name_of(rel).map(|(_, name)| split(&name).0)
 }
 
 /// Splits `cowgirl-momo`, `cowgirl.bia` or `cowgirl` into the scene and the character (kind and name), as the game does: a dot before any dash is a skeleton.
@@ -68,19 +98,41 @@ pub fn scopes(root: &Path) -> Vec<SceneScope> {
     let files = walk(root);
     let mut scenes: Vec<SceneScope> = Vec::new();
 
-    for rel in &files {
+    /* Layouts first: their settings are the scene's. A data file only stands for a scene that has no layout. */
+    let mut order: Vec<&String> = files.iter().filter(|r| r.ends_with(".strutscene")).collect();
+
+    order.extend(files.iter().filter(|r| r.ends_with(".json")));
+
+    for rel in order {
         let Some(id) = scene_id_of(rel) else { continue };
-        let json: Value = fs_ops::resolve(root, rel).ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+
+        if scenes.iter().any(|s| s.id == id) {
+            continue;
+        }
+
+        let whole: Value = fs_ops::resolve(root, rel).ok().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(Value::Null);
+        let json = if rel.ends_with(".strutscene") { whole.get("settings").cloned().unwrap_or(Value::Null) } else { whole };
 
         scenes.push(SceneScope { id, file: rel.clone(), supported_girls: strings_of(json.get("supported_girls")), body_types: strings_of(json.get("body_types")), files: Vec::new() });
     }
 
     for rel in &files {
+        /* The current layout: scenes/<scene>/<role>/characters/<girl>.strutanim or .../skeletons/<skeleton>.strutanim. */
+        if let Some((scene, role, kind, name)) = role_file_of(rel) {
+            if let Some(found) = scenes.iter_mut().find(|s| s.id == scene) {
+                let kind = if kind == "characters" { "girl" } else { "skeleton" };
+
+                found.files.push(AnimFile { rel: rel.clone(), character_kind: kind.into(), character: name, role });
+            }
+
+            continue;
+        }
+
         let Some((_, name)) = anim_name_of(rel) else { continue };
         let (scene, kind, character) = split(&name);
 
         if let Some(found) = scenes.iter_mut().find(|s| s.id == scene) {
-            found.files.push(AnimFile { rel: rel.clone(), character_kind: kind, character });
+            found.files.push(AnimFile { rel: rel.clone(), character_kind: kind, character, role: String::new() });
         }
     }
 
@@ -107,16 +159,39 @@ fn body_of(root: &Path, girl: &str) -> Option<String> {
     None
 }
 
+/// The skeleton a girl's scene files are named for: the path of her model's id when it is a skeleton of the pack's own (`dragon` for `mypack:dragon`), else her body type. The
+/// flag is true for the pack's own, which the scene file's `body_types` (the game's body types only) cannot name.
+fn skeleton_name(root: &Path, girl: &str) -> Option<(String, bool)> {
+    if let Some(id) = crate::skeleton_ids::girl_skeleton(root, girl).filter(|id| crate::skeleton_ids::is_custom(id)) {
+        return Some((id.split_once(':').map_or(id.clone(), |(_, path)| path.to_string()), true));
+    }
+
+    body_of(root, girl).map(|body| (body, false))
+}
+
+/// The settings of a scene (the `settings` of its layout, or the whole of its data file) and the file's text as it is.
 fn read_scene(root: &Path, scene: &SceneScope) -> Result<(Value, String)> {
     let path = fs_ops::resolve(root, &scene.file)?;
     let text = std::fs::read_to_string(&path).map_err(|e| Error::io(&path, e))?;
     let json: Value = serde_json::from_str(&text).map_err(|e| Error::invalid(format!("{} is not valid JSON: {e}", scene.file)))?;
 
-    Ok((json, text))
+    Ok((if scene.file.ends_with(".strutscene") { json.get("settings").cloned().unwrap_or_else(|| serde_json::json!({})) } else { json }, text))
 }
 
 fn write_scene(root: &Path, scene: &SceneScope, json: &Value, before: &str) -> Result<()> {
-    let text = serde_json::to_string_pretty(json).map_err(|e| Error::Other(e.to_string()))? + "\n";
+    /* For a layout the settings go back into it, and everything else in it stays as it was. */
+    let whole = if scene.file.ends_with(".strutscene") {
+        let mut layout: Value = serde_json::from_str(before).map_err(|e| Error::invalid(format!("{} is not valid JSON: {e}", scene.file)))?;
+
+        if let Some(object) = layout.as_object_mut() {
+            object.insert("settings".into(), json.clone());
+        }
+
+        layout
+    } else {
+        json.clone()
+    };
+    let text = serde_json::to_string_pretty(&whole).map_err(|e| Error::Other(e.to_string()))? + "\n";
 
     fs_ops::write_text(root, &scene.file, &text)?;
     history::record_now(root, &scene.file, Some(before), &text);
@@ -133,7 +208,7 @@ fn find(root: &Path, scene: &str) -> Result<SceneScope> {
 /// unless they have a file of their own.
 pub fn make_skeleton_wide(root: &Path, scene_id: &str, girl: &str) -> Result<Vec<String>> {
     let scene = find(root, scene_id)?;
-    let body = body_of(root, girl).ok_or_else(|| Error::invalid(format!("{girl} has no girl file with a body type in this pack, so her skeleton is not known.")))?;
+    let (body, own) = skeleton_name(root, girl).ok_or_else(|| Error::invalid(format!("{girl} has no girl file with a body type in this pack, so her skeleton is not known.")))?;
     let source = scene.files.iter().find(|f| f.character_kind == "girl" && f.character == girl).ok_or_else(|| Error::invalid(format!("The scene {scene_id} has no animation file of {girl}'s ({scene_id}-{girl}.strutanim).")))?;
     let (folder, _) = anim_name_of(&source.rel).ok_or_else(|| Error::invalid("not a scene animation file"))?;
     let target = format!("{folder}{scene_id}.{body}.strutanim");
@@ -159,7 +234,9 @@ pub fn make_skeleton_wide(root: &Path, scene_id: &str, girl: &str) -> Result<Vec
 
         let bodies = strings_of(object.get("body_types"));
 
-        if !bodies.contains(&body) {
+        if own {
+            notes.push(format!("{body} is a skeleton of this pack's own, so the scene's body types are left as they are; the scene's layout says which skeletons fill each role."));
+        } else if !bodies.contains(&body) {
             let mut next = bodies;
 
             next.push(body.clone());
@@ -177,7 +254,7 @@ pub fn make_skeleton_wide(root: &Path, scene_id: &str, girl: &str) -> Result<Vec
 /// `<scene>-<girl>.strutanim` (or copied, when `keep_original` is set, so the others on the skeleton keep theirs), and the scene file names her (`supported_girls`).
 pub fn make_girl_specific(root: &Path, scene_id: &str, girl: &str, keep_original: bool) -> Result<Vec<String>> {
     let scene = find(root, scene_id)?;
-    let body = body_of(root, girl).ok_or_else(|| Error::invalid(format!("{girl} has no girl file with a body type in this pack, so her skeleton is not known.")))?;
+    let (body, _) = skeleton_name(root, girl).ok_or_else(|| Error::invalid(format!("{girl} has no girl file with a body type in this pack, so her skeleton is not known.")))?;
     let source = scene
         .files
         .iter()
@@ -290,6 +367,24 @@ mod tests {
         make_girl_specific(root, "hug", "amy", true).unwrap();
 
         assert_eq!(scopes(root)[0].files.len(), 2);
+    }
+
+    #[test]
+    fn the_current_layout_is_listed_by_role() {
+        let dir = pack();
+        let root = dir.path();
+
+        put(root, "data/pleasurehorizons/asset_sync/strut/animations/scenes/hug/host/characters/amy.strutanim", "A");
+        put(root, "data/pleasurehorizons/asset_sync/strut/animations/scenes/hug/male/skeletons/male.strutanim", "M");
+
+        let files = &scopes(root)[0].files;
+        let host = files.iter().find(|f| f.role == "host").unwrap();
+        let male = files.iter().find(|f| f.role == "male").unwrap();
+
+        assert_eq!((host.character_kind.as_str(), host.character.as_str()), ("girl", "amy"));
+        assert_eq!((male.character_kind.as_str(), male.character.as_str()), ("skeleton", "male"));
+        assert_eq!(scene_of_file("data/x/asset_sync/strut/animations/scenes/hug/host/characters/amy.strutanim").as_deref(), Some("hug"));
+        assert_eq!(scene_of_file("data/x/asset_sync/strut/animations/scenes/hug.jenny.strutanim").as_deref(), Some("hug"));
     }
 
     #[test]

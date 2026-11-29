@@ -19,7 +19,7 @@ pub fn mcmeta(sink: &mut Sink, root: &Node) {
         None => sink.error("missing-field", format!("Add \"pack_format\": {PACK_FORMAT} (the data pack format of Minecraft 1.21.1)."), pack.value.start, pack.value.start + 1),
         Some(member) => match &member.value.value {
             Value::Number { value, .. } if *value as i64 == PACK_FORMAT => {}
-            Value::Number { value, .. } => sink.warn("pack-format", format!("pack_format {} is not the format of Minecraft 1.21.1, which is {PACK_FORMAT}. The game may refuse the pack or show a warning.", *value as i64), member.value.start, member.value.end),
+            Value::Number { value, .. } => sink.report_safe_fix(crate::diagnostics::Severity::Warning, "pack-format", format!("pack_format {} is not the format of Minecraft 1.21.1, which is {PACK_FORMAT}. The game may refuse the pack or show a warning.", *value as i64), member.value.start, member.value.end, format!("Change to {PACK_FORMAT}"), PACK_FORMAT.to_string()),
             _ => sink.error("wrong-type", "\"pack_format\" must be a number.", member.value.start, member.value.end),
         },
     }
@@ -190,7 +190,7 @@ pub fn dialogue(sink: &mut Sink, root: &Node, reference: &Reference, facts: &Pac
 
                 if ids.contains(&id) {
                     sink.error("duplicate-id", format!("The id \"{id}\" is used by another line in this file."), member.value.start, member.value.end);
-                } else if reference.dialogue_ids.contains(id) {
+                } else if !facts.mod_mode && reference.dialogue_ids.contains(id) {
                     sink.warn("duplicate-id", format!("The game already has a line called \"{id}\"; this one may replace it or be ignored."), member.value.start, member.value.end);
                 }
 

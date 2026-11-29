@@ -17,7 +17,7 @@
 
 - A placeholder model: her id or model path does not match ([assets](doc:assets)).
 - Black or wrong texture: the PNG's file name must be her id, in `textures/entities/`.
-- A turned arm: use **Fix arms** in the viewer.
+- A turned arm: use **Fix the models** in the tools dock.
 - Her item sits wrong in her hand: use `held_item_offset`, `held_item_rotation` and `held_item_scale`.
 
 ## A scene does nothing

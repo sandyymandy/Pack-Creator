@@ -11,6 +11,7 @@ mod misc;
 mod roles;
 mod scene;
 mod social;
+pub mod strutscene;
 mod trait_file;
 pub mod values;
 
@@ -43,57 +44,92 @@ pub struct PackFacts {
     pub dialogue_ids: BTreeSet<String>,
     /// The bones of each model the pack has, by the model's path, for the checks that name bones.
     pub model_bones: BTreeMap<String, BTreeSet<String>>,
+    /// The project is the mod itself: its `assets` are not sent by asset sync, so the rules of asset sync (allowed kinds, sizes) do not apply.
+    pub mod_mode: bool,
+}
+
+/// What one file of the pack says about the pack.
+enum Fact {
+    Girl(String),
+    Trait(String, Vec<String>),
+    Dialogue(Vec<String>),
+    Sounds(BTreeSet<String>),
+    Cues(Vec<String>),
+    Bones(String, BTreeSet<String>),
+    Nothing,
+}
+
+/// Runs `work` on every item, on as many threads as the machine has (up to eight), and returns the results in the order of the items. A pack has thousands of files and checking
+/// them is reading and parsing, which is what slows a check down.
+fn parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(2).min(8);
+
+    if items.len() < 64 || threads < 2 {
+        return items.iter().map(&work).collect();
+    }
+
+    let chunk = items.len().div_ceil(threads);
+    let work = &work;
+
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = items.chunks(chunk).map(|part| scope.spawn(move || part.iter().map(work).collect::<Vec<R>>())).collect();
+
+        handles.into_iter().flat_map(|h| h.join().unwrap_or_default()).collect()
+    })
+}
+
+fn fact_of(root: &Path, rel: &str) -> Fact {
+    let located = locate(rel);
+
+    match located.kind {
+        FileKind::Girl => located.id.map_or(Fact::Nothing, Fact::Girl),
+        FileKind::Trait => {
+            let (Some(namespace), Some(id)) = (located.namespace, located.id) else { return Fact::Nothing };
+            let params = read_text(&root.join(rel))
+                .and_then(|text| json_ast::parse(&text).ok())
+                .and_then(|node| node.get("params").and_then(|p| p.value.as_object().map(|o| o.iter().map(|m| m.key.clone()).collect::<Vec<_>>())))
+                .unwrap_or_default();
+
+            Fact::Trait(qualified(&format!("{namespace}:{id}")), params)
+        }
+        FileKind::Dialogue => {
+            let lines = read_text(&root.join(rel)).and_then(|text| json_ast::parse(&text).ok());
+
+            Fact::Dialogue(lines.as_ref().and_then(|n| n.as_array()).unwrap_or(&[]).iter().filter_map(|line| line.get("id").and_then(|m| m.value.as_str()).map(str::to_string)).collect())
+        }
+        FileKind::SoundsJson => match (located.namespace, read_text(&root.join(rel)).and_then(|text| json_ast::parse(&text).ok())) {
+            (Some(namespace), Some(node)) => Fact::Sounds(cues::sound_events_of(&namespace, &node).into_iter().collect()),
+            _ => Fact::Nothing,
+        },
+        FileKind::Animation => animation_checked(root, rel).map_or(Fact::Nothing, |(_, fired)| Fact::Cues(fired)),
+        FileKind::Model => model_bones(&root.join(rel)).map_or(Fact::Nothing, |bones| Fact::Bones(rel.to_string(), bones)),
+        _ => Fact::Nothing,
+    }
 }
 
 /// Reads the pack's files to learn what it defines.
 pub fn collect_facts(root: &Path) -> PackFacts {
-    let mut facts = PackFacts::default();
+    let mut facts = PackFacts { mod_mode: crate::project::mod_source(root).is_some(), ..Default::default() };
+    let files = walk(root);
+    let found = parallel(&files, |rel| fact_of(root, rel));
 
-    for rel in walk(root) {
-        facts.files.insert(rel.clone());
+    facts.files.extend(files);
 
-        let located = locate(&rel);
-
-        match located.kind {
-            FileKind::Girl => {
-                if let Some(id) = located.id {
-                    facts.girls.insert(id);
-                }
+    for fact in found {
+        match fact {
+            Fact::Girl(id) => {
+                facts.girls.insert(id);
             }
-            FileKind::Trait => {
-                let (Some(namespace), Some(id)) = (located.namespace, located.id) else { continue };
-                let params = read_text(&root.join(&rel))
-                    .and_then(|text| json_ast::parse(&text).ok())
-                    .and_then(|node| node.get("params").and_then(|p| p.value.as_object().map(|o| o.iter().map(|m| m.key.clone()).collect::<Vec<_>>())))
-                    .unwrap_or_default();
-
-                facts.traits.insert(qualified(&format!("{namespace}:{id}")), params);
+            Fact::Trait(id, params) => {
+                facts.traits.insert(id, params);
             }
-            FileKind::Dialogue => {
-                let lines = read_text(&root.join(&rel)).and_then(|text| json_ast::parse(&text).ok());
-
-                for line in lines.as_ref().and_then(|n| n.as_array()).unwrap_or(&[]) {
-                    if let Some(id) = line.get("id").and_then(|m| m.value.as_str()) {
-                        facts.dialogue_ids.insert(id.to_string());
-                    }
-                }
+            Fact::Dialogue(ids) => facts.dialogue_ids.extend(ids),
+            Fact::Sounds(events) => facts.sound_events.extend(events),
+            Fact::Cues(fired) => facts.cues.extend(fired),
+            Fact::Bones(rel, bones) => {
+                facts.model_bones.insert(rel, bones);
             }
-            FileKind::SoundsJson => {
-                if let (Some(namespace), Some(node)) = (located.namespace, read_text(&root.join(&rel)).and_then(|text| json_ast::parse(&text).ok())) {
-                    facts.sound_events.extend(cues::sound_events_of(&namespace, &node));
-                }
-            }
-            FileKind::Animation => {
-                if let Some((_, fired)) = animation_checked(root, &rel) {
-                    facts.cues.extend(fired);
-                }
-            }
-            FileKind::Model => {
-                if let Some(bones) = model_bones(&root.join(&rel)) {
-                    facts.model_bones.insert(rel.clone(), bones);
-                }
-            }
-            _ => {}
+            Fact::Nothing => {}
         }
     }
 
@@ -141,19 +177,23 @@ fn model_bones(path: &Path) -> Option<BTreeSet<String>> {
 
     let meta = fs::metadata(path).ok()?;
     let stamp = (meta.len(), meta.modified().ok()?);
-    let mut guard = CACHE.lock().ok()?;
-    let cache = guard.get_or_insert_with(HashMap::new);
 
-    if let Some((len, modified, bones)) = cache.get(path) {
-        if (*len, *modified) == stamp {
-            return Some(bones.clone());
+    if let Ok(guard) = CACHE.lock() {
+        if let Some((len, modified, bones)) = guard.as_ref().and_then(|c| c.get(path)) {
+            if (*len, *modified) == stamp {
+                return Some(bones.clone());
+            }
         }
     }
 
+    /* Read outside the lock, so models are read on several threads at once. */
     let model = crate::strut_model::read(&fs::read(path).ok()?).ok()?;
     let bones: BTreeSet<String> = model.group_bones.iter().map(|b| b.name.clone()).collect();
 
-    cache.insert(path.to_path_buf(), (stamp.0, stamp.1, bones.clone()));
+    if let Ok(mut guard) = CACHE.lock() {
+        guard.get_or_insert_with(HashMap::new).insert(path.to_path_buf(), (stamp.0, stamp.1, bones.clone()));
+    }
+
     Some(bones)
 }
 
@@ -161,17 +201,52 @@ fn model_bones(path: &Path) -> Option<BTreeSet<String>> {
 pub fn check_text(rel: &str, text: &str, reference: &Reference, facts: &PackFacts) -> Vec<Diagnostic> {
     let located = locate(rel);
     let mut sink = Sink::new(rel, text);
-    let json_kind = rel.ends_with(".json") || rel.ends_with(".mcmeta");
+    let json_kind = rel.ends_with(".json") || rel.ends_with(".mcmeta") || rel.ends_with(".strutscene");
 
     if !json_kind {
         return sink.items;
     }
 
+    /* What the file needs from the rest of the pack is checked here too, so the problems of a file are the same whether it was checked as it is typed or with the whole pack. */
+    let mut extra: Vec<Diagnostic> = Vec::new();
+
+    if !facts.mod_mode && rel.starts_with("data/") && rel.split('/').nth(2) == Some(ASSET_SYNC) {
+        extra.extend(assets::check(rel, text.len() as u64, &text.as_bytes()[..text.len().min(32)]));
+    }
+
+    match (&located.kind, &located.id) {
+        (FileKind::Girl, Some(id)) => extra.extend(girl_files(rel, id, facts)),
+        (FileKind::Scene, Some(id)) => {
+            extra.extend(scene_animation(rel, id, facts));
+            extra.extend(scene_json_legacy(rel, id, facts));
+        }
+        _ => {}
+    }
+
     let root = match json_ast::parse(text) {
         Ok(root) => root,
         Err(error) => {
-            sink.error("syntax", error.message, error.offset, error.offset + 1);
-            return sink.items;
+            /* A comma before a closing bracket is the commonest slip when editing by hand, and the repair is certain: the comma goes. */
+            let comma = if error.message.contains("trailing comma") {
+                let at = error.offset.min(text.len());
+
+                if text[at..].starts_with(',') {
+                    Some(at)
+                } else {
+                    let before = text[..at].trim_end();
+
+                    before.ends_with(',').then(|| before.len() - 1)
+                }
+            } else {
+                None
+            };
+
+            match comma {
+                Some(at) => sink.report(Severity::Error, "syntax", error.message, at, at + 1, Some(crate::diagnostics::QuickFix::safe("Remove the comma", String::new()))),
+                None => sink.error("syntax", error.message, error.offset, error.offset + 1),
+            }
+
+            return enriched(sink.items);
         }
     };
 
@@ -195,14 +270,32 @@ pub fn check_text(rel: &str, text: &str, reference: &Reference, facts: &PackFact
         FileKind::EventBindings => cues::bindings(&mut sink, &root, reference, facts),
         FileKind::KeyframeEvents => cues::old_keyframe_events(&mut sink, &root),
         FileKind::SoundsJson => cues::sounds_json(&mut sink, &root, located.namespace.as_deref().unwrap_or(GAME_NAMESPACE), facts),
+        FileKind::StrutScene => strutscene::check(&mut sink, &root, rel, reference),
         _ => {}
     }
 
-    sink.items
+    sink.items.extend(extra);
+    enriched(sink.items)
+}
+
+/// The problems with their plain-language explanation filled in.
+fn enriched(mut items: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    crate::explain::fill(&mut items);
+    items
 }
 
 /// Checks the whole pack: every file, and what the pack as a whole needs.
 pub fn check_project(root: &Path, reference: &Reference) -> Vec<Diagnostic> {
+    let (mut files, pack) = check_project_layers(root, reference);
+
+    files.extend(pack);
+    files
+}
+
+/// The same, in two parts: the problems of each file as it is (what checking that file on its own gives) and the problems that come from the pack as a whole (the scene
+/// layouts and their role folders), which no single file's check can see. A tool that keeps the two apart can replace a file's own problems as it is typed without
+/// losing the others.
+pub fn check_project_layers(root: &Path, reference: &Reference) -> (Vec<Diagnostic>, Vec<Diagnostic>) {
     let facts = collect_facts(root);
     let mut found = Vec::new();
 
@@ -210,45 +303,41 @@ pub fn check_project(root: &Path, reference: &Reference) -> Vec<Diagnostic> {
         found.push(file_level(Severity::Error, "missing-mcmeta", "The pack has no pack.mcmeta, so Minecraft will not load it. Add one with a pack_format and a description.", "pack.mcmeta"));
     }
 
-    for rel in &facts.files {
+    let files: Vec<&String> = facts.files.iter().collect();
+    let per_file = parallel(&files, |rel| {
+        let rel: &str = rel;
+        let mut here = Vec::new();
         let path = root.join(rel);
         let located = locate(rel);
         let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let is_text = rel.ends_with(".json") || rel.ends_with(".mcmeta") || rel.ends_with(".strutscene");
+        let text = if is_text && size <= MAX_TEXT_BYTES { read_text(&path) } else { None };
 
-        if rel.starts_with(&format!("data/")) && rel.split('/').nth(2) == Some(ASSET_SYNC) {
-            let head = read_head(&path);
-
-            found.extend(assets::check(rel, size, &head));
-        }
-
-        if (rel.ends_with(".json") || rel.ends_with(".mcmeta")) && size <= MAX_TEXT_BYTES {
-            if let Some(text) = read_text(&path) {
-                found.extend(check_text(rel, &text, reference, &facts));
+        match text {
+            Some(text) => here.extend(check_text(rel, &text, reference, &facts)),
+            None => {
+                if !facts.mod_mode && rel.starts_with("data/") && rel.split('/').nth(2) == Some(ASSET_SYNC) {
+                    here.extend(assets::check(rel, size, &read_head(&path)));
+                }
             }
         }
 
         if located.kind == FileKind::Animation {
             if let Some((problems, _)) = animation_checked(root, rel) {
-                found.extend(problems);
+                here.extend(problems);
             }
         }
 
-        if located.kind == FileKind::Girl {
-            if let Some(id) = &located.id {
-                found.extend(girl_files(rel, id, &facts));
-            }
-        }
+        here
+    });
 
-        if located.kind == FileKind::Scene {
-            if let Some(id) = &located.id {
-                found.extend(scene_animation(rel, id, &facts));
-            }
-        }
-    }
+    found.extend(per_file.into_iter().flatten());
 
-    found.extend(roles::check(root, &facts));
+    let mut pack = roles::check(root, &facts);
 
-    found
+    crate::explain::fill(&mut found);
+    crate::explain::fill(&mut pack);
+    (found, pack)
 }
 
 /// The scenes the game ships, whose animations are in the game: a pack that overrides one does not have to bring its animation.
@@ -265,7 +354,7 @@ fn scene_animation(scene_file: &str, id: &str, facts: &PackFacts) -> Vec<Diagnos
         let in_scenes = path.contains(&format!("/{ASSET_SYNC}/strut/animations/scenes/"));
         let name = path.rsplit('/').next().unwrap_or("");
 
-        let split = path.contains(&format!("/{ASSET_SYNC}/strut/animations/scenes/{id}/")) || path.ends_with(&format!("/{ASSET_SYNC}/strut/scenes/{id}.strutscene"));
+        let split = path.contains(&format!("/{ASSET_SYNC}/strut/animations/scenes/{id}/")) || path.ends_with(&format!("/strut/scenes/{id}.strutscene"));
 
         split || (in_scenes && name.ends_with(".strutanim") && (name.starts_with(&format!("{id}.")) || name.starts_with(&format!("{id}-"))))
     });
@@ -275,6 +364,18 @@ fn scene_animation(scene_file: &str, id: &str, facts: &PackFacts) -> Vec<Diagnos
     } else {
         vec![file_level(Severity::Warning, "scene-without-animation", format!("The scene {id} has no animation in the pack: add {id}.strutanim (everyone), {id}.<skeleton>.strutanim or {id}-<girl>.strutanim under data/{GAME_NAMESPACE}/{ASSET_SYNC}/strut/animations/scenes/. Until then it is offered and nothing plays."), scene_file)]
     }
+}
+
+/// A scene's settings are in its layout now; a data file for the scene is the older way, and the game reads only the layout (once Strut lists layouts), so it is to be moved in.
+fn scene_json_legacy(scene_file: &str, id: &str, facts: &PackFacts) -> Vec<Diagnostic> {
+    let has_layout = facts.files.iter().any(|f| f.ends_with(&format!("/strut/scenes/{id}.strutscene")));
+    let message = if has_layout {
+        format!("The settings of the scene {id} belong in its layout (strut/scenes/{id}.strutscene, the \"settings\" object). The game reads the layout's settings, and a scene with a data file as well is two places to keep in step.")
+    } else {
+        format!("The scene {id} has its settings in a data file and no layout. A scene is one layout file (strut/scenes/{id}.strutscene) that holds its settings, roles and clips; the game reads the settings from there.")
+    };
+
+    vec![crate::diagnostics::file_level_fixed(Severity::Warning, "scene-json-legacy", message, scene_file, "move-scene-settings", "Move the settings into the layout")]
 }
 
 /// A girl's own files: the model, the texture and the animations the game looks for under her id. Missing all of them is how a girl with no art looks (the game shows
@@ -330,6 +431,12 @@ pub fn walk(root: &Path) -> Vec<String> {
             match entry.file_type() {
                 Ok(kind) if kind.is_dir() => visit(&entry.path(), &rel, found),
                 Ok(kind) if kind.is_file() => found.push(rel),
+                /* A link (the mod's folders are linked into its view, see `modview`) is followed to what it is. */
+                Ok(kind) if kind.is_symlink() => match fs::metadata(entry.path()) {
+                    Ok(meta) if meta.is_dir() => visit(&entry.path(), &rel, found),
+                    Ok(meta) if meta.is_file() => found.push(rel),
+                    _ => {}
+                },
                 _ => {}
             }
         }

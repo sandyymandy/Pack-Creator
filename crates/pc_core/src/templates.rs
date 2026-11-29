@@ -90,6 +90,11 @@ pub fn path_for(meta: &ProjectMeta, kind: &FileKind, id: &str) -> Result<String>
         return Err(Error::invalid(problem));
     }
 
+    /* A scene is its layout, with its settings in it: one file, in the namespace's asset sync. */
+    if *kind == FileKind::Scene {
+        return Ok(crate::scene_settings::layout_rel(&meta.namespace, id));
+    }
+
     let folder = folder_for(kind).ok_or_else(|| Error::invalid("That kind of file has no folder of its own."))?;
 
     Ok(format!("data/{}/{folder}/{id}.json", meta.namespace))
@@ -120,7 +125,7 @@ mod tests {
 
     #[test]
     fn ids_and_paths() {
-        let meta = ProjectMeta { format: 1, name: "n".into(), namespace: "mypack".into(), author: String::new(), description: String::new(), contents: vec![], created: 0 };
+        let meta = ProjectMeta { format: 1, name: "n".into(), namespace: "mypack".into(), author: String::new(), description: String::new(), contents: vec![], created: 0, mod_source: None };
 
         assert_eq!(path_for(&meta, &FileKind::Girl, "amber").unwrap(), "data/mypack/girls/amber.json");
         assert!(path_for(&meta, &FileKind::Girl, "Amber").is_err());

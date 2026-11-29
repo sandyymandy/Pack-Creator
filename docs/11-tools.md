@@ -13,7 +13,7 @@ Open a `.strutmodel` or `.strutanim` to see it.
 - Under the model, a **Physics** strip lists the soft bones from her physics file (preset, frequency, damping, length, squish; hover for the rest). Tick **Simulate** to run the soft bones the way the game does (the same spring solver, presets and limits): they feel the model's own motion, so pick how it is moved (standing still, walking back and forth, hopping, turning), give it a **Bump**, or add **Wind**; **Reset** puts them at rest. A bone the model has no bone for is greyed and says so. Chains, cloth, flesh and the ragdoll are listed as not simulated, and so are collisions and squish, because they need the bodies around her. Tune the values in Blockbench's Physics tab (or the file) and the viewer picks the change up when it is saved.
 - **Add basic physics.** The button in the Physics strip puts the usual **soft bodies** in the model's physics file in one click, making the file if there is none: the chest (`boobL` and `boobR`, `breastL`..., or a single `boobs`), the bottom (`cheekL`, `cheekR`, `assL`, `assR`, `buttL`...) and the belly, whichever of them the model has, found by name. A bone made of **meshes** becomes flesh; a bone made of **cubes** (or of meshes bound to an armature) cannot be moved by flesh, so it becomes a spring bone (`soft-bone`) instead. Flesh goes in the `flesh` section Strut reads (its old name `soft` still loads, and a file that has it is renamed when basic physics is added) (`{ "breasts": { "preset": "pouch", "bones": ["boobL", "boobR"] } }`; the left and right of a pair are one entry so they press each other). A soft body moves the **meshes** of those bones as one piece that swings from its attachment, presses against hands and the partner, and flattens against its pair; a bone that is made of cubes is not moved, and neither is a mesh bound to an armature or turned on its own pivot (the game's log says which). Bones the file already has, as spring bones or in a `flesh` entry, are left exactly as they are. Tune the entries in the JSON (`softness`, `limit`, `anchor`, `lump`, `node`, `volume`, `presses`... are listed in Strut's physics guide). The viewer lists the soft bodies but does not simulate them; spring bones, hair and tails are simulated here as before.
 - **Edit in Blockbench** opens the file in Blockbench. For an animation you choose the model to put it on. **Save to pack** in Blockbench writes it back, and the viewer reloads.
-- **Fix arms** repairs a turned lower arm bone and removes the old weapon bones ([assets](doc:assets)).
+- **Fix the models** (in the tools dock) repairs a turned lower arm bone, cuts the armour out of a girl's model and takes the old male rig out ([assets](doc:assets)).
 
 ## The cue editor
 
@@ -61,9 +61,39 @@ The **Convert a model or animation file** tab of the same dialog takes a single 
 
 The **Blockbench** button installs Blockbench and the Strut Toolkit for you and links to your own Blockbench. Use it to make models and animations, and, with **Strut Scenes**, whole scenes with several characters on one timeline. The Pack Creator gives Blockbench the game's characters (the base girls, the male and your pack's girls) and its kinds of scene. See [Blockbench and Strut Scenes](doc:blockbench), [assets](doc:assets) and [animations](doc:animations).
 
+## Working on the mod itself
+
+**Work on the mod** on the start page opens the game mod's own content, its `src/main/resources` folder, as a project, so the base game's girls, scenes, traits, dialogue, models, animations and sounds can be fixed in place with the same editor, checks, viewer, simulator, repairs and Blockbench link. The button is only there in the Windows account of the mod's developer. Choose the mod's folder (or its `src/main/resources`) the first time; the next time it is one click (the **…** button chooses again).
+
+- The mod is shown as a pack: `data/<namespace>/...` is the mod's `data/<namespace>/...`, and `data/<namespace>/asset_sync/...` is the mod's `assets/<namespace>/...` (what a pack sends through asset sync is what the mod keeps as assets). Everything you save, rename or move is a change to the mod's files, so Git in the mod's repository shows exactly that and nothing else.
+- This works through a small **view** folder in the program's data folder (outside the mod's repository), whose folders are links to the mod's. The tool's own files (history, backups, undo copies) are kept there, not in the mod. A folder you make in the tree is moved into the mod. A linked top-level folder (a section such as `girls`, or `asset_sync`) cannot be deleted or renamed from the tree; do that in the mod itself.
+- The checks know it is the mod: asset sync's rules (which kinds of file, how big) and "the game already has a line with this id" do not apply, since these files are the game's.
+- The mod is a project like any other, and appears in the recent projects list. The Update-the-pack prompt is not shown for it.
+
+## Fixing problems
+
+The Problems panel and the editor repair what has an obvious repair, as the lightbulb of a code editor does.
+
+- **Fix** on a problem makes its repair: a quick fix changes the text where the problem is (the layout's `length` becomes the clip's real length in ticks, a capital letter in a skeleton id, a comma before a closing bracket), and a file repair does something to the whole file (writes the skeleton id into a model or an animation, stamps an animation with the bones of her model again).
+- **Fix all (N)** in the Problems header makes every repair that is **certain**, in the whole pack; **Fix all in this file** in a problem's details does it for one file. A guess, such as the nearest of several words, or a change that has to be made in another file too (renaming a clip in the layout only), is never made by Fix all: pick it yourself.
+- In the editor, **Alt+Enter** (or Ctrl+. or the lightbulb) offers the repairs of the problem under the cursor and **Fix all certain problems in this file** (Ctrl+Alt+Enter) when there are several. In the Problems list, the arrow keys move, Enter goes to a problem, Alt+Enter repairs it. In the file tree, Alt+Enter (or **Fix Problems Here** in the right click menu) repairs the selected file or folder. Unsaved edits are saved first, and the open files are read again.
+- Some repairs make a file: **Make the layout from the clips** writes a scene's layout from its role folders (the skeleton each role's files are for, the clips with their lengths and loop modes), and **Add the clips to the layout** lists the host's clips the layout does not. **Move it to the Recycle Bin** (a scene file the game never plays) is only done when you pick it, not by Fix all.
+
+## Ignoring a problem
+
+A problem that is a fact of your pack and not a mistake can be set aside: select it in the Problems panel and choose **Ignore** (just this problem), **Ignore in this file** (this kind of problem in this file) or **Ignore this kind** (everywhere in the project). Ignored problems are not shown, not counted and not repaired by Fix all. Right-click a problem for the same choices and more (Go to the Problem, its fix, Fix All in This File, Show File in the Tree, Copy Message), and in the editor Alt+Enter offers the ignore choices too. **Ignored…** in the Problems header lists them, with **Stop ignoring** to bring one back. They are kept in the project (`.packcreator/ignored.json`), so they stay ignored.
+
+## Skeleton id of one file
+
+Right-click a model or an animation file and choose **Skeleton id…** (or the **Skeleton id of this file** tool in the dock while it is open). It shows the id the file has, lets you type another or pick one (the game's skeletons and the ones the pack uses are offered), and, for a girl's file, can give her other models and animation files the same id so she stays one rig. A copy of each file as it was is kept in `.packcreator/backups`. The viewer's info line shows a model's skeleton id.
+
+## Between Pack Creator windows
+
+Start the Pack Creator twice (each opens its own pack), and drag a file or folder from the tree of one onto a folder in the tree of the other: it is **copied** there, and the first pack keeps it. A folder dropped on a folder of the same name merges into it, and when files with the same name are in the way you are asked whether to replace them or keep the ones that are there. A drop on the empty part of the tree puts it at the top of the pack.
+
 ## Skeleton ids
 
-The **Skeleton ids** button (joints) lists every model and animation file with the skeleton id it should carry, grouped by id. Girls on one id share a rig. Type another id beside a girl whose model is built differently, then **Write ids**: a copy of each file as it was is kept, and the file is checked to read back with its id ([scene animations](doc:animations)).
+The **Skeleton ids** button (joints) lists every model and animation file with the skeleton id it should carry, grouped by id. Girls on one id share a rig. Type another id beside a girl whose model is built differently (an id of the pack's own, such as `mypack:dragon`, is shown as "this pack's own skeleton" and is kept from then on; an id that is not one is set aside with a message), then **Write ids**: a copy of each file as it was is kept, and the file is checked to read back with its id ([scene animations](doc:animations)).
 
 ## Update the pack
 
