@@ -318,8 +318,11 @@ pub fn check(root: &Path, facts: &PackFacts) -> Vec<Diagnostic> {
                     None => {
                         seen.insert(name, (role, *seconds, *mode));
                     }
-                    Some((other, s, m)) if (s - seconds).abs() > 0.026 || m != mode => {
-                        found.push(file_level(Severity::Warning, "clip-differs-between-roles", format!("The clip {name} is {seconds:.2} s ({}) for the role {role} but {s:.2} s ({}) for {other}. The roles of a scene play one clip together, so the length and loop mode must agree.", loop_name(*mode), loop_name(*m)), rel));
+                    /* The loop mode of the male's clip is not used (the scene loops as its host's clip does), so it is not compared; the length is. */
+                    Some((other, s, m)) if (s - seconds).abs() > 0.026 || (m != mode && role.as_str() != "male" && other.as_str() != "male") => {
+                        let loops = if role.as_str() == "male" || other.as_str() == "male" { String::new() } else { " and loop mode".to_string() };
+
+                        found.push(file_level(Severity::Warning, "clip-differs-between-roles", format!("The clip {name} is {seconds:.2} s ({}) for the role {role} but {s:.2} s ({}) for {other}. The roles of a scene play one clip together, so the length{loops} must agree.", loop_name(*mode), loop_name(*m)), rel));
                     }
                     _ => {}
                 }

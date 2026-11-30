@@ -204,6 +204,8 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
     case 'open_scene_in_blockbench': return { mode: 'pieces', notes: [] };
     case 'install_app_update': return undefined;
     case 'undo_split_scenes': return 12;
+    case 'journal_view': return { steps: [], cursor: 0 };
+    case 'journal_undo': case 'journal_redo': case 'journal_goto': return null;
     case 'old_pack_model': return mock('read_model', {});
     case 'old_pack_texture': return delay('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
     case 'old_pack_clips': return Promise.all(['idle', 'walk', 'doggy_intro', 'doggy_slow', 'doggy_fast', 'doggy_cum', 'ride_slow', 'ride_fast', 'wave'].map(async name => ({ ...((await mock('read_animation', {})) as { name: string }[])[0], name })));

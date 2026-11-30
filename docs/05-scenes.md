@@ -69,6 +69,10 @@ The simulator plays exactly this, so tune it there: change a number, press Simul
 
 With `use_keyframe_events` on, the scene's clips change on the cues in the animation itself. The sounds and chat lines of a cue come from the girl's event bindings ([cues](doc:cues)).
 
+## Physics
+
+`disable_physics` turns the girl's physics (breasts, hair, tails) off while the scene plays, whatever the player's config says, and back on when it ends. It can also go in one girl's `girl_overrides`, to switch it off for her alone.
+
 ## Naming
 
 The file name is the scene's id. The scene's layout (`strut/scenes/<scene>.strutscene`) and its animation folder (`strut/animations/scenes/<scene>/`) are named for it too, and the clips inside must be named `animation.<scene>.<part>`, so renaming a scene means renaming those as well. The checks flag a clip that does not follow the pattern.

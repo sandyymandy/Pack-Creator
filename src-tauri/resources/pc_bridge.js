@@ -5,19 +5,24 @@
    is registered first (so Blockbench shows what it is even if a permission is refused), and the file system is asked for once, for that one folder. */
 (function () {
   const DIR = '__JOBS_DIR__';
-  const VERSION = '1.0.1';
+  const VERSION = '1.1.0';
   let timer = null;
+
+  /*__BED__*/
 
   BBPlugin.register('pc_bridge', {
     title: 'Pack Creator Link',
     author: 'Pleasure Horizons Pack Creator',
-    description: 'Lets the Pleasure Horizons Pack Creator open models and animations in this Blockbench while it is already open.',
+    description: 'Lets the Pleasure Horizons Pack Creator open models and animations in this Blockbench while it is already open, and shows the bed of the game as a reference.',
     about: 'The Pleasure Horizons Pack Creator uses this plugin to open a girl\'s model, texture and animations in the Blockbench you already have open, instead of starting another one.\n\n'
       + 'It watches one folder for job files from the Pack Creator (`' + DIR + '`) and writes a small file there every half second to show it is running. It does nothing else, and it needs permission to use files in that folder only.',
     icon: 'link',
     version: VERSION,
     variant: 'desktop',
     onload() {
+      /* The bed reference needs no files, so it does not wait for the folder's permission. */
+      try { PcBed.load(); } catch (e) { console.error('Pack Creator Link: the bed reference could not be loaded', e); }
+
       let fs = null;
 
       try {
@@ -68,6 +73,8 @@
       }, 500);
     },
     onunload() {
+      try { PcBed.unload(); } catch (e) { /* gone */ }
+
       if (timer) clearInterval(timer);
       timer = null;
     }

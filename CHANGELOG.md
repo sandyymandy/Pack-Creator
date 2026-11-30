@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0
+
+Undo for the whole project, the game's bed in Blockbench, and fixes to saving scenes from Blockbench.
+
+- **The game's bed in Blockbench.** The Pack Creator's link plugin (the bed is the game's, so it is not in the Strut Toolkit) can draw the game's own bed, with its model and texture, in the viewport as a reference, in a model or in Strut Scenes: where a scene on a bed puts it, with the scene's `bed_alignment_offset` read from the scene as soon as it has one and written back when changed in the panel, or where a sleeping girl lies, on a single or a double bed. It is not part of the model and is not exported.
+- **One undo history for the whole project.** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z) now work the same wherever the focus is, in the editor too, and take back the last thing done to the project's files: typing, a rename, a move, a delete (the file comes back), a new file, a duplicate, an import, a repair, a skeleton id, a clip rename, the pack update. Each step keeps what every file was and became, so nothing is lost by undoing, and a new step after an undo replaces the steps that were undone, as in Blender. The Undo history (in the tools menu) lists every step, newest first, and goes back to any of them with a click. Typing is one step until you pause for two seconds. If another program changed a file after the step, its text is kept in the file's history before the undo writes over it.
+- **The male's loop mode is not compared.** "A clip is not the same length in both roles" no longer fires because the male's clip loops and the host's plays once: the scene loops as the host's clip does. A different length is still reported.
+- **The viewer remembers what each file was showing.** Switch to another tab and back and the file is on the same clip, at the same place on the timeline (paused there), at the same speed, with the same girl, model and animation file. Two animation files can be compared by switching between them.
+- **Saving a scene from Blockbench writes only what it opened.** A scene whose host role had both `skeletons/jenny.strutanim` and `characters/slime.strutanim` opened the slime's file first, because it took the first character file, and a model chosen without looking at the skeleton. It now opens the file of the layout's own skeleton with a girl on that skeleton, and the male takes a girl's own clips only when she was opened from hers. Saving writes only the files that were opened (and the layout), and says which files it left alone.
+- **A scene can switch the physics off.** The new `disable_physics` setting (strut/073) is in the layout's settings form, checked, and allowed in a girl's overrides.
+- **A layout using another scene's folder is an error.** A clipSet such as `scenes/anal/host` in `anal_downed.strutscene` played another scene's animations without a word; it is now reported, with a quick fix to the layout's own folder.
+- **The viewer's floor is where Blockbench's is.** The grid sits at the model's own ground level (y = 0 of its coordinates) and is centred on its origin, widening to reach a big model, instead of under the lowest part of whatever is drawn. The quick-fix list (Alt+Enter) no longer shows a choice twice when two problems sit on the same text, and a clip whose length differs from the layout's is one problem, not one for each role.
+- **Smoother, still quick.** Colours ease between states (buttons, tabs, rows, chips, inputs), a press answers at once, dialogs, toasts, menus and panels fade and settle in within 100 to 180 ms, start-page cards lift, the arrow of a folder turns, and the start page and a project fade in. Only opacity and transform move, and a system set to reduce motion gets none.
+
 ## 1.4.0
 
 Scene layouts in the editor and in Blockbench, a friendlier Problems panel, merging folders, and fixes for scenes that found no clips.

@@ -1,4 +1,4 @@
-import type { IgnoreRule, FixApplied, FileSkeleton, DragRecord, CopiedIn, FixItem, FixOutcome, ActorSummary, AppUpdate, MigrationStatus, SplitReport, SkeletonPlan, SkeletonWritten, SceneScope, GirlLook, ScenePlan, SearchHit, SimFiles, SimGirl, BlockbenchStatus, FileVersion, GameLogView, ClipData, CueEvent, ModelData, ViewerFiles, ImportResult, Choices, Reference, Content, Diagnostic, Entry, Located, NewFile, NewProject, Opened, RecentView, Written } from './types';
+import type { JournalApplied, JournalView, IgnoreRule,FixApplied, FileSkeleton, DragRecord, CopiedIn, FixItem, FixOutcome, ActorSummary, AppUpdate, MigrationStatus, SplitReport, SkeletonPlan, SkeletonWritten, SceneScope, GirlLook, ScenePlan, SearchHit, SimFiles, SimGirl, BlockbenchStatus, FileVersion, GameLogView, ClipData, CueEvent, ModelData, ViewerFiles, ImportResult, Choices, Reference, Content, Diagnostic, Entry, Located, NewFile, NewProject, Opened, RecentView, Written } from './types';
 import { mock } from './mock';
 
 /** Whether the page runs inside the Pack Creator's window. In a plain browser (for developing the page) a small in-memory stand-in answers instead. */
@@ -66,6 +66,10 @@ export const api = {
   modelFixesApply: (chosen: { fix: string; girl: string }[]) => call<FixOutcome>('model_fixes_apply', { chosen }),
   splitScenes: (apply: boolean) => call<SplitReport>('split_scenes', { apply }),
   undoSplitScenes: (stamp: string) => call<number>('undo_split_scenes', { stamp }),
+  journalView: () => call<JournalView>('journal_view'),
+  journalUndo: () => call<JournalApplied | null>('journal_undo'),
+  journalRedo: () => call<JournalApplied | null>('journal_redo'),
+  journalGoto: (cursor: number) => call<JournalApplied | null>('journal_goto', { cursor }),
   /** Puts the basic soft bones (chest, belly, cheeks, ass: those the model has, by name) in a model's physics file. */
   addBasicPhysics: (rel: string) => call<{ path: string; added: string[] }>('add_basic_physics', { rel }),
   readAnimation: (rel: string) => call<ClipData[]>('read_animation', { rel }),

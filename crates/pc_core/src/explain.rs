@@ -59,6 +59,7 @@ pub fn explain(code: &str) -> Option<(&'static str, &'static str)> {
         "bad-layout" => ("A scene layout that cannot be read", "Fix the JSON of the layout; the message says where."),
         "layout-no-host" => ("A scene with no host", "Add a \"host\" role: the girl the scene is about."),
         "role-no-skeleton" => ("A role with no skeleton", "Add \"skeleton\" with the id of the rig that fills the role."),
+        "clip-set-other-scene" => ("A clip set of another scene", "A layout plays the animation files in its own scene's folder: scenes/<this scene>/<role>. Point clipSet there, or move the layout if it is the other scene."),
         "role-no-clip-set" | "bad-clip-set" => ("A role with no usable clip set", "clipSet is the folder of the role's animation files, such as \"scenes/hug/host\"."),
         "bad-skeleton-id" => ("Not a skeleton id", "A skeleton id looks like pleasurehorizons:jenny. Ctrl+Space lists the ones in this pack."),
         "clip-name" | "clip-name-scene" => ("A clip with an unusual name", "The game looks for animation.<scene>.<part>. Rename the clip in its file (Animations… in the viewer) and in the layout."),

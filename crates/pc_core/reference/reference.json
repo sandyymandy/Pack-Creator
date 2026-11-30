@@ -2548,6 +2548,11 @@
         "description": "Whether the clips' markers play chat lines and sounds."
       },
       {
+        "name": "disable_physics",
+        "kind": "boolean",
+        "description": "Her physics (breasts, hair, tails) is off while this scene plays, whatever the player's config says."
+      },
+      {
         "name": "replace_default_animations",
         "kind": "boolean",
         "description": "Whether her own scene file replaces the shared one."

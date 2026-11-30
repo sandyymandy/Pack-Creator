@@ -18,6 +18,7 @@ pub mod gamelog;
 pub mod history;
 pub mod ignore;
 pub mod import;
+pub mod journal;
 pub mod json_ast;
 pub mod migrate;
 pub mod modview;

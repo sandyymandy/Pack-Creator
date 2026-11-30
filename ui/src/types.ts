@@ -359,6 +359,13 @@ export interface AppUpdate { current: string; latest: string; newer: boolean; ur
 
 /** A problem set aside on purpose: its kind, and optionally one file and one message. */
 export interface IgnoreRule { code: string; file?: string | null; message?: string | null }
+
+/** One step of the project's undo history. */
+export interface JournalStep { id: number; label: string; at: number; files: number }
+/** The steps, oldest first, and how many are done. */
+export interface JournalView { steps: JournalStep[]; cursor: number }
+/** What an undo, a redo or a jump did: the paths that changed. */
+export interface JournalApplied { label: string; rels: string[]; cursor: number; total: number }
 export interface FixApplied { text_fixes: number; files: number; actions: number; failed: string[] }
 export interface FileSkeleton { kind: 'model' | 'animation'; current: string | null; character: string | null; others: number; known: string[] }
 export interface DragRecord { root: string; rel: string; is_dir: boolean; at: number }

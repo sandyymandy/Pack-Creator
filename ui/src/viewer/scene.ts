@@ -414,6 +414,8 @@ interface Bone {
 }
 
 export interface Viewer {
+  /** Reads and decodes a texture ahead of `loadModel`, so the model is drawn with its skin from the first picture and not white until it arrives. */
+  preloadTexture(url: string): Promise<void>;
   loadModel(model: ModelData, textureUrl: string | null, keepCamera?: boolean): void;
   /** Armour worn by the loaded model: each piece is a model made on the same skeleton, drawn on its own texture and following the bones of the same name. Kept across model loads. */
   setArmour(pieces: { model: ModelData; texture: string | null }[]): void;
@@ -794,7 +796,12 @@ export function createViewer(container: HTMLElement): Viewer {
       controls.target.copy(center);
       camera.position.set(center.x, center.y + size.y * 0.1, center.z - distance);
       controls.update();
-      grid.position.y = box.min.y;
+      /* The floor is where Blockbench puts it: at the model's own ground level (y = 0 of its coordinates) and centred on its origin, so a model stands on it where its feet are and
+         the grid says where the origin is. It is widened to reach under a model that is wider than it. */
+      const reach = Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z)) * 2.2;
+
+      grid.position.set(0, 0, 0);
+      grid.scale.setScalar(Math.max(1, Math.ceil(reach / 4)));
     }
   }
 
@@ -959,6 +966,17 @@ export function createViewer(container: HTMLElement): Viewer {
   requestAnimationFrame(frame);
 
   const viewer: Viewer = {
+    async preloadTexture(url) {
+      if (textureCache.has(url)) return;
+
+      const loaded = await new THREE.TextureLoader().loadAsync(url);
+
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      loaded.magFilter = THREE.NearestFilter;
+      loaded.minFilter = THREE.NearestFilter;
+      textureCache.set(url, loaded);
+    },
+
     loadModel(model, textureUrl, keepCamera) {
       if (root) scene.remove(root);
 

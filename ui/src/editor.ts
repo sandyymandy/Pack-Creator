@@ -144,6 +144,16 @@ monaco.editor.registerCommand('pc.ignore', (_accessor, rel: string, code: string
 monaco.languages.registerCodeActionProvider('json', {
   provideCodeActions(model, _range, context) {
     const actions: monaco.languages.CodeAction[] = [];
+    /* Two problems can sit on the same text and say the same thing (a clip two roles disagree with the layout about): each choice is offered once. */
+    const offered = new Set<string>();
+    const offer = (key: string, action: monaco.languages.CodeAction) => {
+      if (offered.has(key)) return;
+
+      offered.add(key);
+      actions.push(action);
+    };
+    const own = context.markers.filter(m => m.source === 'pack');
+    const distinct = (code: string) => new Set(own.filter(m => (typeof m.code === 'string' ? m.code : m.code?.value ?? '') === code).map(m => m.message)).size;
 
     for (const marker of context.markers) {
       const code = typeof marker.code === 'string' ? marker.code : marker.code?.value ?? '';
@@ -152,15 +162,17 @@ monaco.languages.registerCodeActionProvider('json', {
       /* Any problem of the pack's checks can be set aside from here too (Alt+Enter): just this one, its kind in this file, or its kind in the project. */
       if (marker.source === 'pack' && code) {
         const rel = model.uri.path.replace(/^\//, '');
+        /* With several different problems of one kind in view, "this problem" says which. */
+        const which = distinct(code) > 1 ? ` (${marker.message.slice(0, 44)}${marker.message.length > 44 ? '…' : ''})` : '';
 
-        for (const [how, title] of [['one', 'Ignore this problem'], ['file', `Ignore "${code}" in this file`], ['kind', `Ignore "${code}" in this project`]] as const) {
-          actions.push({ title, kind: 'quickfix', diagnostics: [marker], command: { id: 'pc.ignore', title, arguments: [rel, code, marker.message, how] } });
+        for (const [how, title] of [['one', `Ignore this problem${which}`], ['file', `Ignore "${code}" in this file`], ['kind', `Ignore "${code}" in this project`]] as const) {
+          offer(`ignore|${how}|${code}|${how === 'one' ? marker.message : ''}`, { title, kind: 'quickfix', diagnostics: [marker], command: { id: 'pc.ignore', title, arguments: [rel, code, marker.message, how] } });
         }
       }
 
       if (!fix) continue;
 
-      actions.push({
+      offer(`fix|${fix.title}|${marker.startLineNumber}:${marker.startColumn}-${marker.endLineNumber}:${marker.endColumn}|${fix.replacement}`, {
         title: fix.title,
         kind: 'quickfix',
         isPreferred: true,

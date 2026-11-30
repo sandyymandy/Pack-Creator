@@ -672,3 +672,86 @@ details.more > summary { cursor: pointer; color: var(--muted); font-weight: 600;
 .view-panel.wide { min-width: 360px; width: min(560px, 80vw); }
 .pop-cues { display: flex; flex-wrap: wrap; gap: 5px; max-height: 240px; overflow: auto; }
 .view-panel .physics { background: none; border: 0; padding: 0; }
+
+/* ---------- Motion ----------
+   Small, quick movements (100 to 180 ms) so the program feels smooth and nothing waits on an animation: colours ease, things that open fade and settle in, the pointer is
+   answered at once. Only opacity and transform move (they cost the page no layout), and a person who asks their system for less motion gets none. */
+
+:root {
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --t-fast: 0.12s;
+  --t-med: 0.16s;
+}
+
+/* Colours ease between states. */
+.btn, .seg, .icon-btn, .chip, .input, select.input, .tab, .tab .close, .tree-row, .chev-hit, .card, .problem, .problem-file, .vsc-item, .menu button, .cue, .dock-item, .tour-btn {
+  transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, color var(--t-fast) ease, box-shadow var(--t-fast) ease, opacity var(--t-fast) ease, filter var(--t-fast) ease;
+}
+.input:focus { transition-duration: 0.08s; }
+
+/* Pressing answers at once. */
+.btn:not(:disabled):active, .icon-btn:active, .seg:active { transform: translateY(1px); transition-duration: 0.04s; }
+
+/* The arrow of a folder turns. */
+.chev { transition: transform 0.14s var(--ease); }
+
+/* A keyboard user sees where they are, and a mouse user does not get a ring. */
+.btn:focus-visible, .icon-btn:focus-visible, .seg:focus-visible, .tab:focus-visible, .cue:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Cards on the start page lift a little. */
+.card { transition: background-color var(--t-fast) ease, border-color var(--t-fast) ease, transform var(--t-med) var(--ease), box-shadow var(--t-med) ease; }
+.card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); }
+.card:active { transform: translateY(0); }
+.card .remove { transition: opacity var(--t-fast) ease; }
+
+/* Things that open settle in. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes rise-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes menu-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+
+.scrim { animation: fade-in 0.12s ease-out; }
+.dialog { animation: pop-in 0.18s var(--ease); }
+.toast { animation: rise-in 0.18s var(--ease); }
+.vsc-menu { animation: menu-in 0.1s ease-out; transform-origin: top left; }
+.vsc-sub { animation: fade-in 0.08s ease-out; }
+.view-panel { animation: drop-in 0.14s var(--ease); }
+.view-panel.up { animation-name: rise-up; }
+@keyframes rise-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.problem-detail, .cue-editor, .update-note, .viewer-note { animation: fade-in 0.16s ease-out; }
+.home-inner { animation: drop-in 0.22s var(--ease); }
+.workspace { animation: fade-in 0.2s ease-out; }
+.tab, .tree-row { animation: fade-in 0.14s ease-out; }
+.tour-card, .tour-pop { animation: pop-in 0.2s var(--ease); }
+
+::-webkit-scrollbar-thumb { transition: background-color 0.12s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* The undo history: the steps newest first, the ones that are undone dimmed, the state the project is in marked. */
+.undo-list { display: flex; flex-direction: column; gap: 2px; max-height: 55vh; overflow: auto; margin-bottom: 10px; }
+.undo-step { display: flex; justify-content: space-between; gap: 12px; align-items: center; text-align: left; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; transition: background .12s ease; }
+.undo-step:hover { background: var(--hover, rgba(127,127,127,.14)); }
+.undo-step.undone { opacity: .5; }
+.undo-step.now { border-color: var(--accent, #6aa9ff); background: rgba(106,169,255,.12); opacity: 1; }
+.undo-step .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-step .when { font-size: 11px; flex: none; }
+.undo-step.original { font-style: italic; }
+
+/* The detail of a problem: a title, its code, the message, what to do in a quiet callout, the main actions, and the ignore choices as small links. */
+.problem-detail { padding: 14px 16px; }
+.problem-detail .detail-head { align-items: flex-start; gap: 10px; }
+.problem-detail .detail-title { flex: 1; min-width: 0; font-size: 14px; line-height: 1.3; }
+.problem-detail .icon-x { flex: none; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; line-height: 1; transition: background .12s ease, color .12s ease; }
+.problem-detail .icon-x:hover { background: rgba(127,127,127,.18); color: var(--fg, inherit); }
+.problem-detail .detail-code { display: inline-block; margin: 6px 0 0 28px; padding: 1px 7px; border-radius: 999px; background: rgba(127,127,127,.14); color: var(--muted); font-size: 11px; font-family: var(--mono, monospace); }
+.problem-detail .detail-message { margin: 12px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.problem-detail .detail-help { margin: 0 0 14px; padding: 9px 12px; border-left: 3px solid var(--accent, #6aa9ff); border-radius: 0 6px 6px 0; background: var(--accent-soft); color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.problem-detail .detail-help .label { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent, #6aa9ff); }
+.problem-detail .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.problem-detail .detail-ignore { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; }
+.problem-detail .detail-ignore .link { padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color .12s ease, text-decoration-color .12s ease; }
+.problem-detail .detail-ignore .link:hover { color: inherit; text-decoration-color: currentColor; }

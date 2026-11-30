@@ -21,13 +21,16 @@ const PORT: u16 = 9339;
 const TOOLKIT: &[u8] = include_bytes!("../resources/strut_toolkit.js");
 const TOOLKIT_ICON: &[u8] = include_bytes!("../resources/strut_icon.png");
 const BRIDGE: &[u8] = include_bytes!("../resources/pc_bridge.js");
+/// The bed reference (the game's bed, drawn in Blockbench as a reference) goes inside the link plugin, where `/*__BED__*/` is: the bed is the game's, not Strut's.
+const BED_DATA: &str = include_str!("../resources/pc_bed_data.js");
+const BED_CODE: &str = include_str!("../resources/pc_bed.js");
 const BUNDLED_TAG: &str = "bundled";
 /// The release of the plugin the bundled copy was built on top of, and what the Pack Creator needs of it that that release does not have (opening a whole scene). While the newest
 /// release is still that one, the bundled copy is kept in Blockbench; a newer release replaces it.
-const BUNDLED_BASE: &str = "1.2.0";
+const BUNDLED_BASE: &str = "1.3.0";
 const NEEDS: &str = "importScene";
 /// The version `pc_bridge.js` says it is; a Blockbench that holds an older one (or one that never registered) gets it installed again.
-const BRIDGE_VERSION: &str = "1.0.1";
+const BRIDGE_VERSION: &str = "1.1.0";
 /// Where the plugin's releases are.
 const PLUGIN_REPO: &str = "sandyysandy/Strut-BlockBench-Plugin";
 /// How long a look at the releases is trusted, in seconds.
@@ -113,6 +116,12 @@ const ANNOUNCE: &str = r#"(async (job) => {
   } catch (e) { return 'The preset folders could not be registered: ' + e; }
   return 'ok';
 })"#;
+
+/// The Windows account of the person who builds the toolkit: there the copy that comes with this build is the one that is installed (it is the toolkit as it is being worked on, which a
+/// release downloaded from GitHub is not), and it is kept against that release while it is the newest.
+fn on_developers_account() -> bool {
+    std::env::var("USERPROFILE").is_ok_and(|profile| profile.trim_end_matches(['\\', '/']).eq_ignore_ascii_case(r"C:\Users\Sandyy"))
+}
 
 fn plugin_dir() -> PathBuf {
     data_dir().join("plugin")
@@ -490,6 +499,11 @@ fn plugin_files() -> Result<(PathBuf, PathBuf), String> {
         std::fs::write(&toolkit, TOOLKIT).map_err(|e| format!("could not write the toolkit: {e}"))?;
         std::fs::write(folder.join("version.txt"), BUNDLED_TAG).ok();
         std::fs::write(folder.join("release.txt"), format!("bundled-{}", TOOLKIT.len())).ok();
+    } else if (installed_marker().starts_with("bundled-") || on_developers_account()) && std::fs::read(&toolkit).map(|t| t != TOOLKIT).unwrap_or(true) {
+        /* The copy in the folder is a bundled one of an older build of the Pack Creator: this build's is newer, so it is taken, and Blockbench installs it again (the marker names its size). */
+        std::fs::write(&toolkit, TOOLKIT).map_err(|e| format!("could not write the toolkit: {e}"))?;
+        std::fs::write(folder.join("version.txt"), BUNDLED_TAG).ok();
+        std::fs::write(folder.join("release.txt"), format!("bundled-{}", TOOLKIT.len())).ok();
     }
 
     if !folder.join("icon.png").is_file() {
@@ -501,7 +515,7 @@ fn plugin_files() -> Result<(PathBuf, PathBuf), String> {
     let jobs = jobs_dir().display().to_string().replace('\\', "/").replace('\'', "\\'");
 
     /* Blockbench gives a plugin no way to find this folder itself, so it is written into the file. */
-    write_if_different(&bridge, String::from_utf8_lossy(BRIDGE).replace("__JOBS_DIR__", &jobs).as_bytes())?;
+    write_if_different(&bridge, String::from_utf8_lossy(BRIDGE).replace("__JOBS_DIR__", &jobs).replace("/*__BED__*/", &format!("{BED_DATA}{BED_CODE}")).as_bytes())?;
 
     Ok((toolkit, bridge))
 }
@@ -781,12 +795,22 @@ const SCENE_SCRIPT: &str = r#"(async (job) => {
         if (!out.ok) { Blockbench.showMessageBox({ title: 'The scene cannot be saved yet', message: errors.join('\n') || 'Nothing could be exported.' }); return; }
 
         let written = 0;
+        const skipped = [];
+        const allowed = (job.writable || []).map(p => String(p).toLowerCase());
+        const layoutFile = job.layout_file;
 
         for (const file of out.files) {
           const parts = file.path.split('/');
           if (parts[0] !== 'assets' || parts.length < 3) continue;
 
-          const target = root + '/data/' + parts[1] + '/asset_sync/' + parts.slice(2).join('/');
+          let target = root + '/data/' + parts[1] + '/asset_sync/' + parts.slice(2).join('/');
+
+          /* The layout goes back to the file it was opened from, whatever namespace the toolkit gave it. */
+          if (layoutFile && file.path.endsWith('/strut/scenes/' + job.scene + '.strutscene')) target = layoutFile;
+
+          /* Only what was opened is written: a file that was not part of this scene as it was opened (another girl's own clips, say) is never overwritten. */
+          if (allowed.length && !allowed.includes(String(target).toLowerCase())) { skipped.push(target.split('/').slice(-4).join('/')); continue; }
+
           const content = file.b64 !== undefined ? Uint8Array.from(atob(file.b64), c => c.charCodeAt(0)).buffer : file.text;
 
           Blockbench.writeFile(target, { content, savetype: file.b64 !== undefined ? 'buffer' : 'text' }, () => {});
@@ -794,6 +818,8 @@ const SCENE_SCRIPT: &str = r#"(async (job) => {
         }
 
         const warnings = out.problems.filter(p => p.severity !== 'error').map(p => p.message);
+
+        if (skipped.length) Blockbench.showMessageBox({ title: 'Some files were left as they are', message: 'These were not part of the scene as it was opened, so they were not written:\n' + skipped.join('\n') });
 
         Blockbench.showQuickMessage('Scene saved to the pack: ' + written + ' files' + (warnings.length ? ' (with warnings: see the Pack Creator\'s checks)' : ''), 2600);
       }
@@ -806,7 +832,7 @@ const SCENE_SCRIPT: &str = r#"(async (job) => {
     const done = await api.importScene(job);
 
     if (done === true || done === 'ok' || (done && done.ok)) {
-      try { Project.pc_pack_root = job.packRoot; register(); } catch (e) { /* saving is only a convenience */ }
+      try { Project.pc_pack_root = job.packRoot; Project.pc_job = job; register(); } catch (e) { /* saving is only a convenience */ }
       try { currentwindow.show(); currentwindow.focus(); } catch (e) { /* in front already */ }
       return 'ok';
     }

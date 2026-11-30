@@ -218,6 +218,40 @@ fn read_image(app: State<App>, rel: String) -> Reply<String> {
     Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
+/// One step of the project's undo history (`pc_core::journal`): made when it is created, kept when it is dropped (so an early return with `?` still keeps what was done up to
+/// there). Name what an operation is about (`of`), or that it may change any file a repair can (`tracked`), and add the paths it makes that were not known before (`made`).
+struct Step {
+    pending: Option<pc_core::journal::Pending>,
+    created: Vec<String>,
+}
+
+impl Step {
+    fn of(root: &std::path::Path, label: &str, scope: &[String]) -> Step {
+        Step { pending: pc_core::journal::begin(root, label, scope), created: Vec::new() }
+    }
+
+    fn tracked(root: &std::path::Path, label: &str) -> Step {
+        Step { pending: pc_core::journal::begin_tracked(root, label), created: Vec::new() }
+    }
+
+    fn made(&mut self, rel: impl Into<String>) {
+        self.created.push(rel.into());
+    }
+}
+
+impl Drop for Step {
+    fn drop(&mut self) {
+        if let Some(pending) = self.pending.take() {
+            let _ = pending.finish(&self.created);
+        }
+    }
+}
+
+/// What a path is called in a step's name.
+fn short(rel: &str) -> &str {
+    rel.rsplit('/').next().unwrap_or(rel)
+}
+
 /// Saves a file and checks it, so the page shows the problems of what was just saved.
 #[tauri::command(async)]
 fn write_file(app: State<App>, rel: String, text_value: String) -> Reply<Written> {
@@ -229,6 +263,7 @@ fn write_file(app: State<App>, rel: String, text_value: String) -> Reply<Written
 
     fs_ops::write_text(&root, &rel, &text_value).map_err(text)?;
     pc_core::history::record_now(&root, &rel, previous.as_deref(), &text_value);
+    pc_core::journal::record_text(&root, &rel, previous.as_deref(), &text_value);
 
     let facts = check::collect_facts(&root);
 
@@ -285,6 +320,7 @@ struct ProjectProblems {
 #[tauri::command(async)]
 fn create_entry(app: State<App>, rel: String, is_dir: bool) -> Reply<()> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("New {}", short(&rel)), &[rel.clone()]);
 
     if is_dir { fs_ops::create_dir(&root, &rel) } else { fs_ops::create_file(&root, &rel, "") }.map_err(text)
 }
@@ -292,6 +328,7 @@ fn create_entry(app: State<App>, rel: String, is_dir: bool) -> Reply<()> {
 #[tauri::command(async)]
 fn rename_entry(app: State<App>, from: String, to: String) -> Reply<()> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("Rename {} to {}", short(&from), short(&to)), &[from.clone(), to.clone()]);
 
     fs_ops::rename(&root, &from, &to).map_err(text)
 }
@@ -308,6 +345,7 @@ fn move_conflicts(app: State<App>, from: String, to: String) -> Reply<Vec<String
 #[tauri::command(async)]
 fn merge_move_entry(app: State<App>, from: String, to: String, replace: bool) -> Reply<fs_ops::Merged> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("Move {}", short(&from)), &[from.clone(), to.clone()]);
 
     fs_ops::merge_move(&root, &from, &to, replace).map_err(text)
 }
@@ -386,6 +424,8 @@ fn drag_copy_conflicts(app: State<App>, record: DragRecord, folder: String) -> R
 #[tauri::command(async)]
 fn drag_copy(app: State<App>, record: DragRecord, folder: String, replace: bool) -> Reply<fs_ops::Copied> {
     let (root, _) = app.open()?;
+    let name = short(&record.rel).to_string();
+    let _step = Step::of(&root, &format!("Copy {name} from another window"), &[if folder.is_empty() { name.clone() } else { format!("{folder}/{name}") }]);
 
     fs_ops::copy_from_pack(&PathBuf::from(&record.root), &record.rel, &root, &folder, replace).map_err(text)
 }
@@ -421,6 +461,7 @@ fn ignore_remove(app: State<App>, index: usize) -> Reply<()> {
 #[tauri::command(async)]
 fn fix_all_problems(app: State<App>, rel: Option<String>) -> Reply<pc_core::fixes::Applied> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, &match rel.as_deref() { Some(file) if !file.is_empty() => format!("Fix problems in {}", short(file)), _ => "Fix problems in the pack".to_string() });
 
     Ok(pc_core::fixes::fix_all(&root, &app.reference, rel.as_deref()))
 }
@@ -429,6 +470,7 @@ fn fix_all_problems(app: State<App>, rel: Option<String>) -> Reply<pc_core::fixe
 #[tauri::command(async)]
 fn apply_problem_action(app: State<App>, rel: String, action: String) -> Reply<String> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, &format!("Repair {}", short(&rel)));
 
     pc_core::fixes::apply_action(&root, &rel, &action).map_err(text)
 }
@@ -445,6 +487,7 @@ fn skeleton_file(app: State<App>, rel: String) -> Reply<pc_core::skeleton_ids::F
 #[tauri::command(async)]
 fn skeleton_set_file(app: State<App>, rel: String, id: String, with_others: bool) -> Reply<pc_core::skeleton_ids::Written> {
     let (root, _) = app.open()?;
+    let _step = if with_others { Step::tracked(&root, &format!("Skeleton id of {} and its files", short(&rel))) } else { Step::of(&root, &format!("Skeleton id of {}", short(&rel)), &[rel.clone()]) };
 
     pc_core::skeleton_ids::set_file(&root, &rel, &id, with_others).map_err(text)
 }
@@ -452,6 +495,7 @@ fn skeleton_set_file(app: State<App>, rel: String, id: String, with_others: bool
 #[tauri::command(async)]
 fn delete_entry(app: State<App>, rel: String) -> Reply<()> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("Delete {}", short(&rel)), &[rel.clone()]);
 
     fs_ops::delete(&root, &rel).map_err(text)
 }
@@ -505,6 +549,8 @@ fn new_file(app: State<App>, request: NewFile) -> Reply<String> {
         FileKind::Social => templates::social(if option.is_empty() { "line" } else { &option }),
         _ => return Err("That kind of file cannot be made from a template.".into()),
     };
+
+    let _step = Step::of(&root, &format!("New {}", short(&rel)), &[rel.clone()]);
 
     fs_ops::create_file(&root, &rel, &body).map_err(text)?;
     Ok(rel)
@@ -615,6 +661,7 @@ fn search_text(app: State<App>, query: String, case_sensitive: bool) -> Reply<Ve
 #[tauri::command(async)]
 fn replace_in_files(app: State<App>, query: String, replacement: String, case_sensitive: bool, files: Vec<String>) -> Reply<usize> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("Replace \"{query}\" with \"{replacement}\" in {} file{}", files.len(), if files.len() == 1 { "" } else { "s" }), &files);
     let mut count = 0;
 
     if query.is_empty() {
@@ -695,7 +742,9 @@ fn duplicate_entry(app: State<App>, rel: String) -> Reply<String> {
     }
 
     let target = fs_ops::resolve(&root, &candidate).map_err(text_of)?;
+    let mut step = Step::of(&root, &format!("Duplicate {}", short(&rel)), &[]);
 
+    step.made(candidate.clone());
     copy_recursively(&source, &target).map_err(|e| format!("{rel} could not be copied: {e}"))?;
     Ok(candidate)
 }
@@ -732,6 +781,7 @@ fn import_files(app: State<App>, folder: String, files: Vec<Incoming>) -> Reply<
     let prefix = if folder.is_empty() { String::new() } else { format!("{folder}/") };
     let mut tops: std::collections::BTreeMap<String, String> = std::collections::BTreeMap::new();
     let mut made = Vec::new();
+    let mut step = Step::of(&root, "Add files to the pack", &[]);
 
     for file in files {
         let parts: Vec<&str> = file.rel.split('/').filter(|part| !part.is_empty()).collect();
@@ -751,6 +801,7 @@ fn import_files(app: State<App>, folder: String, files: Vec<Incoming>) -> Reply<
                 let chosen = free_name(&root, &folder, first, parts.len() > 1)?;
 
                 made.push(format!("{prefix}{chosen}"));
+                step.made(format!("{prefix}{chosen}"));
                 tops.insert(first.to_string(), chosen.clone());
                 chosen
             }
@@ -785,7 +836,9 @@ fn copy_into(app: State<App>, rel: String, folder: String) -> Reply<String> {
     let chosen = free_name(&root, &folder, &name, source.is_dir())?;
     let target_rel = if folder.is_empty() { chosen } else { format!("{folder}/{chosen}") };
     let target = fs_ops::resolve(&root, &target_rel).map_err(text_of)?;
+    let mut step = Step::of(&root, &format!("Copy {name}"), &[]);
 
+    step.made(target_rel.clone());
     copy_recursively(&source, &target).map_err(|e| format!("{rel} could not be copied: {e}"))?;
     Ok(target_rel)
 }
@@ -1293,6 +1346,7 @@ fn skeleton_plan(app: State<App>, choices: std::collections::BTreeMap<String, St
 fn skeleton_apply(app: State<App>, choices: std::collections::BTreeMap<String, String>) -> Reply<pc_core::skeleton_ids::Written> {
     let (root, _) = app.open()?;
     let plan = pc_core::skeleton_ids::plan(&root, &choices);
+    let _step = Step::tracked(&root, "Give the models and animations their skeleton ids");
 
     pc_core::skeleton_ids::apply(&root, &plan.assignments).map_err(text)
 }
@@ -1301,6 +1355,7 @@ fn skeleton_apply(app: State<App>, choices: std::collections::BTreeMap<String, S
 #[tauri::command(async)]
 fn split_scenes(app: State<App>, apply: bool) -> Reply<pc_core::pack_split::Report> {
     let (root, _) = app.open()?;
+    let _step = apply.then(|| Step::tracked(&root, "Update the pack"));
 
     pc_core::migrate::update(&root, apply).map_err(text)
 }
@@ -1317,6 +1372,7 @@ fn model_fixes_scan(app: State<App>) -> Reply<Vec<pc_core::model_fixes::Item>> {
 #[tauri::command(async)]
 fn model_fixes_apply(app: State<App>, chosen: Vec<pc_core::model_fixes::Selection>) -> Reply<pc_core::model_fixes::Outcome> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, "Fix the models");
 
     pc_core::model_fixes::apply(&root, &chosen).map_err(text)
 }
@@ -1338,6 +1394,42 @@ fn undo_split_scenes(app: State<App>, stamp: String) -> Reply<usize> {
     pc_core::pack_split::undo_split(&root, &stamp).map_err(text)
 }
 
+// =================================================================
+// The undo history
+// =================================================================
+
+/// The steps of the project's undo history, oldest first, and how many are done.
+#[tauri::command(async)]
+fn journal_view(app: State<App>) -> Reply<pc_core::journal::View> {
+    let (root, _) = app.open()?;
+
+    Ok(pc_core::journal::view(&root))
+}
+
+/// Takes back the last step (None when there is none).
+#[tauri::command(async)]
+fn journal_undo(app: State<App>) -> Reply<Option<pc_core::journal::Applied>> {
+    let (root, _) = app.open()?;
+
+    pc_core::journal::undo(&root).map_err(text)
+}
+
+/// Does again the step taken back last (None when there is none).
+#[tauri::command(async)]
+fn journal_redo(app: State<App>) -> Reply<Option<pc_core::journal::Applied>> {
+    let (root, _) = app.open()?;
+
+    pc_core::journal::redo(&root).map_err(text)
+}
+
+/// Goes to the state after `cursor` steps.
+#[tauri::command(async)]
+fn journal_goto(app: State<App>, cursor: usize) -> Reply<Option<pc_core::journal::Applied>> {
+    let (root, _) = app.open()?;
+
+    pc_core::journal::goto(&root, cursor).map_err(text)
+}
+
 /// Removes clips from an animation file. A copy of the file as it was is kept in the project's `.packcreator/backups` folder, and the new file must read back before it replaces the old.
 #[tauri::command(async)]
 fn delete_clips(app: State<App>, rel: String, clips: Vec<String>) -> Reply<Vec<pc_core::strut_anim::Clip>> {
@@ -1347,6 +1439,7 @@ fn delete_clips(app: State<App>, rel: String, clips: Vec<String>) -> Reply<Vec<p
     let left = pc_core::strut_anim::read(&edited).map_err(|e| format!("{rel} was not changed: the file did not read back ({e})"))?;
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let folder = root.join(project::META_DIR).join("backups").join(rel.replace(['/', '\\', ':'], "~"));
+    let _step = Step::of(&root, &format!("Delete {} clip{} of {}", clips.len(), if clips.len() == 1 { "" } else { "s" }, short(&rel)), &[rel.clone()]);
 
     std::fs::create_dir_all(&folder).map_err(text)?;
     std::fs::write(folder.join(format!("{stamp}.strutanim")), &bytes).map_err(text)?;
@@ -1365,6 +1458,7 @@ fn rename_clips(app: State<App>, rel: String, renames: Vec<(String, String)>) ->
     let left = pc_core::strut_anim::read(&edited).map_err(|e| format!("{rel} was not changed: the file did not read back ({e})"))?;
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let folder = root.join(project::META_DIR).join("backups").join(rel.replace(['/', '\\', ':'], "~"));
+    let _step = Step::tracked(&root, &format!("Rename clips of {}", short(&rel)));
 
     std::fs::create_dir_all(&folder).map_err(text)?;
     std::fs::write(folder.join(format!("{stamp}.strutanim")), &bytes).map_err(text)?;
@@ -1420,6 +1514,7 @@ fn scene_scopes(app: State<App>) -> Reply<Vec<pc_core::scope::SceneScope>> {
 #[tauri::command(async)]
 fn scene_make_skeleton_wide(app: State<App>, scene: String, girl: String) -> Reply<Vec<String>> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, &format!("Make {scene} work for every girl on {girl}'s skeleton"));
 
     pc_core::scope::make_skeleton_wide(&root, &scene, &girl).map_err(text)
 }
@@ -1427,6 +1522,7 @@ fn scene_make_skeleton_wide(app: State<App>, scene: String, girl: String) -> Rep
 #[tauri::command(async)]
 fn scene_make_girl_specific(app: State<App>, scene: String, girl: String, keep_original: bool) -> Reply<Vec<String>> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, &format!("Make {scene} specific to {girl}"));
 
     pc_core::scope::make_girl_specific(&root, &scene, &girl, keep_original).map_err(text)
 }
@@ -1459,6 +1555,7 @@ struct PhysicsAdded {
 #[tauri::command(async)]
 fn add_basic_physics(app: State<App>, rel: String) -> Reply<PhysicsAdded> {
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, &format!("Add basic physics to {}", short(&rel)));
     let path = if rel.contains("/strut/models/") && rel.ends_with(".strutmodel") {
         pc_core::paths::physics_of(&rel)
     } else {
@@ -1501,6 +1598,7 @@ fn read_animation(app: State<App>, rel: String) -> Reply<Vec<pc_core::strut_anim
 #[tauri::command(async)]
 fn save_clip_events(app: State<App>, rel: String, clip: String, events: Vec<pc_core::strut_anim::Event>) -> Reply<Vec<pc_core::strut_anim::Clip>> {
     let (root, _) = app.open()?;
+    let _step = Step::of(&root, &format!("Edit the cues of {clip} in {}", short(&rel)), &[rel.clone()]);
     let bytes = fs_ops::read_bytes(&root, &rel, 64 * 1024 * 1024).map_err(text)?;
     let edited = pc_core::strut_anim::edit_events(&bytes, &[pc_core::strut_anim::ClipEvents { clip, events }]).map_err(|e| format!("{rel} was not changed: {e}"))?;
 
@@ -1703,7 +1801,23 @@ async fn open_scene_in_blockbench(app: State<'_, App>, rel: String) -> Reply<Sce
         }));
     }
 
-    let data = serde_json::json!({ "scene": layout.0, "layout": layout.1, "actors": list, "packRoot": root.display().to_string().replace('\\', "/") });
+    /* Saving writes only the files that were opened (and the layout): a file that was not part of the scene as it was opened is never overwritten. */
+    let pack = root.display().to_string().replace('\\', "/");
+    let mut writable: Vec<String> = actors
+        .iter()
+        .map(|a| match &a.animation {
+            Some(file) => file.display().to_string().replace('\\', "/"),
+            None => {
+                let (namespace, path) = a.skeleton.split_once(':').unwrap_or(("pleasurehorizons", "none"));
+
+                format!("{pack}/data/{namespace}/asset_sync/strut/animations/scenes/{}/{}/skeletons/{path}.strutanim", layout.0, a.role)
+            }
+        })
+        .collect();
+
+    writable.push(root.join(&rel).display().to_string().replace('\\', "/"));
+
+    let data = serde_json::json!({ "scene": layout.0, "layout": layout.1, "actors": list, "packRoot": pack, "writable": writable, "layout_file": root.join(&rel).display().to_string().replace('\\', "/") });
     let whole = tauri::async_runtime::spawn_blocking(move || blockbench::open_scene(&data)).await.map_err(text)?;
 
     match whole {
@@ -1786,9 +1900,21 @@ fn scene_actors(root: &std::path::Path, rel: &str) -> Result<((String, String), 
             continue;
         }
 
-        /* A girl: the one the role has her own file for, else any girl of the pack who has a model. */
-        let named = characters.first().and_then(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutanim").to_string());
-        let any = || files.iter().find(|f| f.contains("/strut/models/entities/girls/nude/") && f.ends_with(".strutmodel")).and_then(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutmodel").to_string());
+        /* A girl. The role's own skeleton file is what a layout is for, so it is what opens (with a girl who has that skeleton): a character's file is a copy made for her alone, and
+           opening it by chance would edit hers while the person thinks it is the skeleton's. Only a role with no file for its skeleton opens a character's. */
+        let skeleton_path = skeleton.split_once(':').map(|(_, path)| path.to_string()).unwrap_or_default();
+        let skeleton_file = (!skeleton_path.is_empty()).then(|| skeletons.iter().copied().find(|f| f.ends_with(&format!("/skeletons/{skeleton_path}.strutanim")))).flatten();
+        let model_girls: Vec<String> = files.iter().filter(|f| f.contains("/strut/models/entities/girls/nude/") && f.ends_with(".strutmodel")).filter_map(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutmodel").to_string()).collect();
+        let has_own_file = |girl: &String| characters.iter().any(|f| f.ends_with(&format!("/characters/{girl}.strutanim")));
+        let named = if skeleton_file.is_some() {
+            /* A girl on this skeleton who has no file of her own in the role, else any girl on it. */
+            let on_skeleton: Vec<&String> = model_girls.iter().filter(|g| pc_core::skeleton_ids::girl_skeleton_in(root, &files, g).as_deref() == Some(skeleton.as_str())).collect();
+
+            on_skeleton.iter().copied().find(|g| !has_own_file(g)).or_else(|| on_skeleton.first().copied()).cloned()
+        } else {
+            characters.first().and_then(|f| f.rsplit('/').next()).map(|n| n.trim_end_matches(".strutanim").to_string())
+        };
+        let any = || model_girls.first().cloned();
         let Some(girl) = named.or_else(any) else {
             notes.push(format!("The role {role} has no girl with a model in this pack, so it was left out."));
             continue;
@@ -1799,13 +1925,21 @@ fn scene_actors(root: &std::path::Path, rel: &str) -> Result<((String, String), 
             continue;
         };
         let texture = files.iter().find(|f| f.ends_with(&format!("/textures/entities/{girl}.png"))).map(|f| root.join(f));
-        let animation = characters.iter().copied().find(|f| f.ends_with(&format!("/characters/{girl}.strutanim"))).or_else(|| skeletons.first().copied()).map(|f| root.join(f));
+        let animation = skeleton_file.or_else(|| characters.iter().copied().find(|f| f.ends_with(&format!("/characters/{girl}.strutanim")))).or_else(|| skeletons.first().copied()).map(|f| root.join(f));
 
         if animation.is_none() {
             notes.push(format!("The role {role} has no animation file, so {girl} was opened without clips."));
         }
 
-        host_girl = Some(girl.clone());
+        /* What is not opened is said, so it is clear what saving will and will not touch. */
+        let left: Vec<String> = in_role.iter().copied().filter(|f| animation.as_ref().map(|a| !a.ends_with(f.as_str())).unwrap_or(true)).filter_map(|f| f.rsplit('/').next().map(|n| n.trim_end_matches(".strutanim").to_string())).collect();
+
+        if animation.is_some() && !left.is_empty() {
+            notes.push(format!("The role {role} opened {}; the files of {} are not part of it and stay as they are.", animation.as_ref().and_then(|a| a.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_default(), left.join(", ")));
+        }
+
+        /* The male takes his clips from the girl's own file only when she was opened from one. */
+        host_girl = animation.as_ref().and_then(|a| character_of(a)).map(|_| girl.clone());
 
         let character = animation.as_ref().and_then(|a| character_of(a));
 
@@ -1834,6 +1968,7 @@ struct ImportResult {
 #[tauri::command(async)]
 fn import_profile(app: State<App>, path: String, body_type: String) -> Reply<ImportResult> {
     let (root, meta) = app.open()?;
+    let _step = Step::tracked(&root, "Import a girl's profile");
     let file = PathBuf::from(&path);
     let text = std::fs::read_to_string(&file).map_err(|e| format!("{path} could not be read: {e}"))?;
     let stem = file.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
@@ -1939,6 +2074,7 @@ fn convert_file(app: State<App>, source: String, role: String, girl: String, sce
     use pc_core::convert::standalone::{convert, Role};
 
     let (root, _) = app.open()?;
+    let _step = Step::tracked(&root, "Convert a file");
     let path = PathBuf::from(&source);
     let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{source} could not be read: {e}"))?;
@@ -2093,6 +2229,7 @@ fn import_old_pack(app: State<App>, pack: String, jobs: Vec<GirlJob>, liquid: bo
     use pc_core::convert::events::{CueAction, CueRule, Mapping};
 
     let (root, meta) = app.open()?;
+    let _step = Step::tracked(&root, "Import from an old pack");
     let mut mapping = Mapping::new();
 
     for rule in rules {
@@ -2362,6 +2499,10 @@ fn main() {
             split_scenes,
             migration_status,
             undo_split_scenes,
+            journal_view,
+            journal_undo,
+            journal_redo,
+            journal_goto,
             file_history,
             read_version,
             check_text,

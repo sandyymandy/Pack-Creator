@@ -30,9 +30,18 @@ function animationLabel(rel: string): string {
   return base ? `everyday · ${base[1]}` : nameOf(rel);
 }
 
+/** What each file's viewer was showing when it was left (the tabs are switched, so a viewer is made again each time): the clip, where the timeline was, the speed and the choices of girl,
+ *  model and animation file. It is put back when the file is shown again, so two animations can be compared by switching between them. */
+interface Remembered { clip: string; time: number; speed: number; animation: string | null; model: string | null; girlId: string | null }
+const remembered = new Map<string, Remembered>();
+
 export function Viewer({ rel }: { rel: string }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<Scene | null>(null);
+  const saved = useRef(remembered.get(rel)).current;
+  /* The time to go back to once the clip and the model are both there. */
+  const pendingTime = useRef<number | null>(saved ? saved.time : null);
+  const modelReady = useRef(false);
   const [files, setFiles] = useState<ViewerFiles | null>(null);
   const [model, setModel] = useState<string | null>(null);
   /* The girls a skeleton's clips can be shown on, and the one chosen. */
@@ -40,10 +49,10 @@ export function Viewer({ rel }: { rel: string }) {
   const [girlId, setGirlId] = useState<string | null>(null);
   const [animation, setAnimation] = useState<string | null>(null);
   const [clips, setClips] = useState<ClipData[]>([]);
-  const [clipName, setClipName] = useState('');
+  const [clipName, setClipName] = useState(saved?.clip ?? '');
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(saved?.speed ?? 1);
   const [rigHidden, setRigHidden] = useState(true);
   const [shading, setShading] = useState<Shading>('lit');
   const [brightness, setBrightness] = useState(1);
@@ -74,6 +83,23 @@ export function Viewer({ rel }: { rel: string }) {
 
   latestClip.current = clip;
 
+  /* What is shown now, kept for when this file is left. */
+  const snapshot = useRef<Remembered>({ clip: clipName, time, speed, animation, model, girlId });
+
+  snapshot.current = { clip: clipName, time, speed, animation, model, girlId };
+
+  /* Goes back to where the timeline was, once there is a clip on a loaded model to put it on. */
+  const restoreTime = () => {
+    const at = pendingTime.current;
+
+    if (at === null || !modelReady.current || !latestClip.current) return;
+
+    pendingTime.current = null;
+    scene.current?.pause();
+    scene.current?.seek(at);
+    setTime(at);
+  };
+
   /* The scene is made once; what it shows follows the choices below. */
   useEffect(() => {
     const created = createViewer(host.current!);
@@ -81,7 +107,13 @@ export function Viewer({ rel }: { rel: string }) {
     created.onTick((t, p) => { setTime(t); setPlaying(p); });
     scene.current = created;
 
-    return () => { created.dispose(); scene.current = null; };
+    return () => {
+      /* A file that was never shown (its clips not read) keeps what it had. */
+      if (snapshot.current.clip !== '' || !remembered.has(rel)) remembered.set(rel, snapshot.current);
+
+      created.dispose();
+      scene.current = null;
+    };
   }, []);
 
   /* The girl's files. */
@@ -92,16 +124,19 @@ export function Viewer({ rel }: { rel: string }) {
       if (!current) return;
 
       /* A skeleton's clips are shown on the first girl who is on that skeleton (the one to show them on is chosen at the top). */
-      const first = found.girls?.[0];
+      const first = found.girls?.find(g => g.id === saved?.girlId) ?? found.girls?.[0];
 
       setFiles(first ? { ...found, models: first.models, texture: first.texture, id: first.id } : found);
-      setModel(isModel ? rel : isMale ? MALE_MODEL : first ? first.models[0] ?? null : found.models[0] ?? null);
+
+      const models = first ? first.models : found.models;
+
+      setModel(isModel ? rel : isMale ? MALE_MODEL : saved?.model && models.includes(saved.model) ? saved.model : models[0] ?? null);
       setGirlId(first?.id ?? null);
       setGirls(found.girls ?? []);
 
       const base = found.animations.find(a => nameOf(a) === `base.${found.id}.strutanim`);
 
-      setAnimation(isModel ? base ?? found.animations[0] ?? null : rel);
+      setAnimation(isModel ? (saved?.animation && found.animations.includes(saved.animation) ? saved.animation : base ?? found.animations[0] ?? null) : rel);
     }).catch(error => setProblem(messageOf(error)));
 
     return () => { current = false; };
@@ -168,10 +203,14 @@ export function Viewer({ rel }: { rel: string }) {
         const data = model === MALE_MODEL ? await api.bundledMale() : await api.readModel(model);
         const texture = model === MALE_MODEL ? '/player_skin.png' : files.texture ? await api.readImage(files.texture).catch(() => null) : model.includes('/strut/models/armour/') ? await api.bundledArmourTexture().catch(() => null) : null;
 
+        if (texture) await scene.current?.preloadTexture(texture).catch(() => undefined);
+
         if (!current) return;
 
         scene.current?.loadModel(data, texture);
         scene.current?.setClip(latestClip.current);
+        modelReady.current = true;
+        restoreTime();
         setInfo(`${data.groupBones.length} bones, ${data.cubes.length} cubes${data.meshes.length ? `, ${data.meshes.length} meshes` : ''}${data.extensions.length ? ', physics' : ''}${data.skeletonId ? `, skeleton ${data.skeletonId}` : ', no skeleton id'}`);
         setProblem(null);
       } catch (error) {
@@ -184,9 +223,9 @@ export function Viewer({ rel }: { rel: string }) {
 
   /* The clips of the chosen animation file. */
   useEffect(() => {
+    /* No file yet (it is found a moment after the viewer opens): the clip that was remembered stays, and is looked for when the file's clips are read. */
     if (!animation) {
       setClips([]);
-      setClipName('');
       return;
     }
 
@@ -206,6 +245,7 @@ export function Viewer({ rel }: { rel: string }) {
     scene.current?.setClip(clip);
     setTime(0);
     setPlaying(false);
+    restoreTime();
   }, [clipName, clips]);
 
   useEffect(() => { scene.current?.setSpeed(speed); }, [speed]);

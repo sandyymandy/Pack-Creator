@@ -46,6 +46,13 @@ The **Scene** panel then lists what is missing:
 
 A scene's name is its id. Clips are named `animation.<scene>.<phase>` (a side adds `_L`, `_R`..., a second variant `_2`).
 
+## The game's bed
+
+For a scene on a bed or a sleeping clip, the Pack Creator's link in Blockbench (the *Pack Creator Link* plugin, not the Strut Toolkit: the bed is the game's) can draw the game's own bed in the viewport, with its own model and texture, where the game puts it, so the character can be put where she has to be. Turn it on in the **Bed** panel (or View, *Pack Creator: Show or Hide the Game's Bed*), in a model or in Strut Scenes. It is only a reference: it is not part of the model and is not exported.
+
+- **A scene on a bed.** The bed's foot block is `1 - bed_alignment_offset` blocks in front of the character, as the game places it. In Strut Scenes the offset is the scene's own setting, read from the scene as soon as it has one (a scene made for a bed starts with the bed on); a change in the panel is written into the scene, so the layout you export carries the offset you looked at. A double bed is drawn as its two halves, with the scene on the line between them.
+- **Sleeping.** A girl asleep is put in the middle of the head block, half a block above the bed's bottom, facing the way the bed points. A girl who needs a double bed lies in the left half. A mob and a morphed player look the same in the game, so there is one placement. Choose a single or a double bed, and which half she lies in.
+
 ## Getting the scene into the pack
 
 **Export Workspace** (File, Export) writes every character's clips into its role folder and the scene's layout, under `assets/<namespace>/strut/...`. A pack keeps those files under `data/<namespace>/asset_sync/`, and the **Update the pack** window moves what Blockbench wrote under `assets/` there for you: open it after an export. Then open the scene in the **simulator** to play it, and look at the **Problems** panel ([checks](doc:checks)).

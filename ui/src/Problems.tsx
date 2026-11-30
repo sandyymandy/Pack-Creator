@@ -284,17 +284,25 @@ export function Problems({ problems, activeFile, checking, collapsed, height, on
 
           {current && (
             <div class="problem-detail">
-              <div class="detail-head"><SeverityIcon severity={current.severity} /><strong>{current.title || current.code}</strong><span class="code">{current.code}</span><span class="grow" /><button class="btn ghost small" onClick={() => setSelected(null)}>✕</button></div>
+              <div class="detail-head">
+                <SeverityIcon severity={current.severity} />
+                <strong class="detail-title">{current.title || current.code}</strong>
+                <button class="icon-x" title="Close" aria-label="Close" onClick={() => setSelected(null)}>✕</button>
+              </div>
+              <span class="code detail-code">{current.code}</span>
               <p class="detail-message">{current.message}</p>
-              {current.help && <p class="detail-help"><strong>What to do: </strong>{current.help}</p>}
+              {current.help && <div class="detail-help"><span class="label">What to do</span>{current.help}</div>}
               <div class="detail-actions">
-                <button class="btn small" onClick={() => onJump(current)}>Go to it</button>
                 {current.fix && <button class="btn small primary" title="Alt+Enter" onClick={() => onFix(current)}>{current.fix.title}</button>}
                 {!current.fix && current.action && <button class="btn small primary" title="Alt+Enter" onClick={() => onAction(current)}>{current.action.title}</button>}
-                <button class="btn small" title="Do not show this problem again" onClick={() => onIgnore(current, 'one')}>Ignore</button>
-                <button class="btn small" title={`Do not show ${current.code} in ${current.file} again`} onClick={() => onIgnore(current, 'file')}>Ignore in this file</button>
-                <button class="btn small" title={`Do not show ${current.code} anywhere in the project again`} onClick={() => onIgnore(current, 'kind')}>Ignore this kind</button>
+                <button class="btn small" onClick={() => onJump(current)}>Go to it</button>
                 {problems.filter(p => p.file === current.file && certain(p)).length > 1 && <button class="btn small" title="Every certain repair in this file (Ctrl+Alt+Enter)" onClick={() => onFixAll(current.file)}>Fix all in this file</button>}
+              </div>
+              <div class="detail-ignore">
+                <span class="muted">Ignore</span>
+                <button class="link" title="Do not show this problem again" onClick={() => onIgnore(current, 'one')}>this one</button>
+                <button class="link" title={`Do not show ${current.code} in ${current.file} again`} onClick={() => onIgnore(current, 'file')}>in this file</button>
+                <button class="link" title={`Do not show ${current.code} anywhere in the project again`} onClick={() => onIgnore(current, 'kind')}>this kind</button>
               </div>
             </div>
           )}

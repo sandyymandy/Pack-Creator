@@ -52,7 +52,7 @@ pub fn check(sink: &mut Sink, root: &Node, rel: &str, reference: &crate::referen
 
     match root.get("roles") {
         None => sink.error("missing-field", "A scene layout needs \"roles\": who plays in the scene (host, male).", root.start, root.start + 1),
-        Some(roles) => roles_of(sink, &roles.value),
+        Some(roles) => roles_of(sink, &roles.value, scene),
     }
 
     if let Some(clips) = root.get("clips") {
@@ -69,7 +69,7 @@ pub fn check(sink: &mut Sink, root: &Node, rel: &str, reference: &crate::referen
     }
 }
 
-fn roles_of(sink: &mut Sink, roles: &Node) {
+fn roles_of(sink: &mut Sink, roles: &Node, scene: &str) {
     let Some(list) = roles.as_object() else {
         sink.error("wrong-type", format!("\"roles\" is an object with one entry for each role, not {}.", roles.describe()), roles.start, roles.end);
         return;
@@ -103,7 +103,17 @@ fn roles_of(sink: &mut Sink, roles: &Node) {
 
         if let Some(set) = role.value.get("clipSet") {
             match text_of(set) {
-                Some(path) if path.starts_with("scenes/") && !path.ends_with('/') => {}
+                Some(path) if path.starts_with("scenes/") && !path.ends_with('/') => {
+                    /* The folder is the scene's own: scenes/<this scene>/<role>. Another scene's folder plays that scene's animations here. */
+                    let folder = path.split('/').nth(1).unwrap_or("");
+
+                    if !scene.is_empty() && folder != scene {
+                        let fixed = format!("scenes/{scene}/{}", role.key);
+                        let message = format!("The clip set \"{path}\" is the folder of another scene ({folder}), but this layout is for \"{scene}\". Its animations would be played here instead of this scene's own.");
+
+                        sink.report(crate::diagnostics::Severity::Error, "clip-set-other-scene", message, set.value.start, set.value.end, Some(crate::diagnostics::QuickFix::new(format!("Change to \"{fixed}\""), quoted(&fixed))));
+                    }
+                }
                 Some(path) => sink.warn("bad-clip-set", format!("\"{path}\" is not a clip set of a scene. It is a folder like \"scenes/<scene>/{}\".", role.key), set.value.start, set.value.end),
                 None => sink.error("wrong-type", "\"clipSet\" is text: the folder of the role's animation files, such as \"scenes/<scene>/host\".", set.value.start, set.value.end),
             }

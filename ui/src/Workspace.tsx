@@ -38,7 +38,8 @@ import { ALL_TOURS, markTours, tourSeen } from './tourState';
 import { workspaceSteps } from './tourSteps';
 import { collect, hasFiles } from './dropped';
 import { Tree } from './Tree';
-import type { Diagnostic, DragRecord, Entry, FileKind, ImportResult, Opened, Reference } from './types';
+import type { Diagnostic, DragRecord, Entry, FileKind, ImportResult, JournalApplied, Opened, Reference } from './types';
+import { UndoHistoryDialog } from './UndoHistoryDialog';
 
 interface Tab {
   rel: string;
@@ -62,6 +63,7 @@ type Dialog =
   | { type: 'skeletons' }
   | { type: 'file-skeleton'; rel: string }
   | { type: 'ignored' }
+  | { type: 'undo-history' }
   | { type: 'external'; record: DragRecord; folder: string; conflicts: string[] }
   | { type: 'split' }
   | { type: 'fixes' }
@@ -776,13 +778,6 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         return;
       }
 
-      /* Ctrl+Z undoes the last move or rename of a file or folder (and Ctrl+Shift+Z or Ctrl+Y does it again), unless the person is typing: there Ctrl+Z is the editor's own. */
-      if (inTree && (key === 'z' || key === 'y')) {
-        event.preventDefault();
-        void (key === 'y' || event.shiftKey ? redoFileMove() : undoFileMove());
-        return;
-      }
-
       /* Ctrl+Shift+F searches every file; Ctrl+Tab goes to the next tab and Ctrl+Shift+Tab to the one before. */
       if (key === 'j') { event.preventDefault(); setDockOpen(open => !open); return; }
       if (key === 'f' && event.shiftKey) { event.preventDefault(); setDialog({ type: 'search' }); return; }
@@ -813,6 +808,29 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [active, selected, selection]);
+
+  /* Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z are the project's, wherever the focus is (the editor's own undo is not used, so there is one history and it does what it says). They are taken
+     before the editor sees them. Only a text box of a form or a dialog keeps its own, which is about what is typed in it. */
+  const stepRef = useRef<(how: 'undo' | 'redo') => Promise<void>>(async () => undefined);
+
+  useEffect(() => {
+    const onUndoKeys = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+      const key = event.key.toLowerCase();
+
+      if (key !== 'z' && key !== 'y') return;
+      if ((event.target as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"]') && !(event.target as Element).closest('.monaco-editor')) return;
+      if (document.querySelector('.dialog')) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      void stepRef.current(key === 'y' || event.shiftKey ? 'redo' : 'undo');
+    };
+
+    window.addEventListener('keydown', onUndoKeys, true);
+    return () => window.removeEventListener('keydown', onUndoKeys, true);
+  }, []);
 
   /* Ctrl+V: files copied in Explorer (or another program) are copied into the pack, and otherwise what Ctrl+C or Ctrl+X took in the tree is pasted. Not while typing, where a
      paste is text. */
@@ -885,48 +903,86 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
   const parentFolder = (entry: Entry | null) => (entry ? (entry.is_dir ? entry.rel : parentOf(entry.rel)) : '');
 
-  /* The moves and renames made in the tree, so Ctrl+Z can take them back (and Ctrl+Y put them back). The editor's own undo only knows about text. */
-  const fileMoves = useRef<{ done: { from: string; to: string }[]; undone: { from: string; to: string }[] }>({ done: [], undone: [] });
+  /*
+   * The undo history of the project: one list of everything done to its files (typing, moves, renames, deletes, repairs, imports), kept by the Pack Creator itself and not by the
+   * editor, so Ctrl+Z takes back the last thing that was done wherever the focus is, and Ctrl+Y does it again. What the history changed on disk is read again into the open files.
+   */
+  const [epoch, setEpoch] = useState(0);
+  const undoing = useRef(false);
 
-  const rememberMove = (from: string, to: string) => {
-    fileMoves.current.done.push({ from, to });
-    fileMoves.current.undone = [];
+  const afterHistory = async (done: JournalApplied) => {
+    for (const rel of done.rels) {
+      const tab = tabsRef.current.find(t => t.rel === rel);
+
+      if (!tab) continue;
+
+      window.clearTimeout(saveTimers.current.get(rel));
+      saveTimers.current.delete(rel);
+
+      if (tab.view === 'text') {
+        try {
+          const content = await api.readFile(rel);
+          const model = ide.monaco.editor.getModel(ide.uriOf(rel));
+
+          if (content.type === 'text' && model && model.getValue() !== content.text) model.pushEditOperations([], [{ range: model.getFullModelRange(), text: content.text }], () => null);
+
+          window.clearTimeout(saveTimers.current.get(rel));
+          saveTimers.current.delete(rel);
+          stamps.current.set(rel, (await api.stamps([rel]))[0]);
+          setTabs(previous => previous.map(t => (t.rel === rel ? { ...t, dirty: false } : t)));
+        } catch {
+          await closeTab(rel, true);
+        }
+      }
+    }
+
+    /* A file the history took away is closed; the viewers of files it changed show them again. */
+    const now = await api.stamps(tabsRef.current.filter(t => t.view !== 'sim').map(t => t.rel)).catch(() => []);
+
+    tabsRef.current.filter(t => t.view !== 'sim').forEach((t, i) => { if (now[i] === null) void closeTab(t.rel, true); });
+    setEpoch(e => e + 1);
+    clearSelection();
+    changedNow();
   };
 
-  const undoFileMove = async () => {
-    const move = fileMoves.current.done.pop();
+  const stepHistory = async (how: 'undo' | 'redo') => {
+    if (undoing.current) return;
 
-    if (!move) { notify('Nothing to undo: only moves and renames made in the file tree can be undone here.', true); return; }
+    undoing.current = true;
 
     try {
-      await closeUnder(move.to, false);
-      await api.renameEntry(move.to, move.from);
-      fileMoves.current.undone.push(move);
-      clearSelection();
-      changed();
-      notify(`Undone: ${nameOf(move.to)} is back at ${move.from}. (Ctrl+Y puts it back.)`, true);
+      /* What was typed a moment ago is written first, so it is a step of the history and not lost. */
+      await saveAll();
+
+      const done = await (how === 'undo' ? api.journalUndo() : api.journalRedo());
+
+      if (!done) { notify(how === 'undo' ? 'Nothing to undo.' : 'Nothing to redo.', true); return; }
+
+      await afterHistory(done);
+      notify(`${how === 'undo' ? 'Undid' : 'Redid'}: ${done.label}. (${how === 'undo' ? 'Ctrl+Y does it again' : 'Ctrl+Z takes it back'}.)`, true);
     } catch (error) {
-      fileMoves.current.done.push(move);
+      notify(messageOf(error));
+    } finally {
+      undoing.current = false;
+    }
+  };
+
+  const jumpHistory = async (cursor: number) => {
+    try {
+      await saveAll();
+
+      const done = await api.journalGoto(cursor);
+
+      if (done) {
+        await afterHistory(done);
+        notify(`The project is at step ${done.cursor} of ${done.total} of its history.`, true);
+      }
+    } catch (error) {
       notify(messageOf(error));
     }
   };
 
-  const redoFileMove = async () => {
-    const move = fileMoves.current.undone.pop();
-
-    if (!move) { notify('Nothing to redo.', true); return; }
-
-    try {
-      await closeUnder(move.from, false);
-      await api.renameEntry(move.from, move.to);
-      fileMoves.current.done.push(move);
-      clearSelection();
-      changed();
-    } catch (error) {
-      fileMoves.current.undone.push(move);
-      notify(messageOf(error));
-    }
-  };
+  stepRef.current = stepHistory;
 
   /* ---------- Files from outside, and copy / cut / paste ---------- */
 
@@ -994,7 +1050,6 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     try {
       await closeUnder(entry.rel, false);
       await api.renameEntry(entry.rel, target);
-      rememberMove(entry.rel, target);
       changed();
     } catch (error) {
       notify(messageOf(error));
@@ -1023,8 +1078,6 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       await closeUnder(entry.rel, false);
 
       const done = await api.mergeMoveEntry(entry.rel, target, replace ?? false);
-
-      if (!done.merged) rememberMove(entry.rel, target);
 
       clearSelection();
       changed();
@@ -1355,6 +1408,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   const dockItems: DockItem[] = [
     { id: 'play', icon: 'play', label: 'Try in a world', desc: 'Copy the pack into a world to test it in the game', group: 'Pack', tour: 'play', run: () => void tryInWorld() },
     { id: 'export', icon: 'export', label: 'Export as zip', desc: 'Write the pack as a zip to share', group: 'Pack', tour: 'export', run: () => void exportZip() },
+    { id: 'undo-history', icon: 'undo', label: 'Undo history', desc: 'Everything done to the project, in order: go back to any step (Ctrl+Z, Ctrl+Y)', group: 'Pack', run: () => setDialog({ type: 'undo-history' }) },
     { id: 'update', icon: 'split', label: 'Update the pack', desc: 'One model per participant, in place (can be undone)', group: 'Pack', tour: 'update', run: () => setDialog({ type: 'split' }) },
     { id: 'fixes', icon: 'wrench', label: 'Fix the models', desc: 'Armour, arms and the old male rig: apply all or pick', group: 'Pack', tour: 'fixes', run: () => setDialog({ type: 'fixes' }) },
     { id: 'import', icon: 'import', label: 'Import an old girl', desc: 'From her resource pack (folder or zip) or profile', group: 'Girls and scenes', tour: 'import', run: () => setDialog({ type: 'import' }) },
@@ -1480,7 +1534,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
                 </div>
               </div>
             )}
-            {tab?.view === 'viewer' && <Viewer key={tab.rel} rel={tab.rel} />}
+            {tab?.view === 'viewer' && <Viewer key={tab.rel + ':' + epoch} rel={tab.rel} />}
             {tab?.view === 'sim' && <SimView key={tab.rel} sceneRel={tab.kind === 'scene' || tab.kind === 'strut_scene' ? tab.rel.slice(9) : ''} girlRel={tab.kind === 'girl' ? tab.rel.slice(9) : ''} />}
             {tab?.view === 'image' && tab.image && <ImageView key={tab.rel} src={tab.image} rel={tab.rel} size={tab.size} />}
             {(tab?.view === 'binary' || tab?.view === 'big') && (
@@ -1551,6 +1605,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
       {dialog?.type === 'split' && <SplitDialog onClose={() => setDialog(null)} />}
       {dialog?.type === 'skeletons' && <SkeletonDialog onClose={() => setDialog(null)} />}
       {dialog?.type === 'ignored' && <IgnoredDialog onClose={() => setDialog(null)} onChanged={() => changedNow()} />}
+      {dialog?.type === 'undo-history' && <UndoHistoryDialog onClose={() => setDialog(null)} onJump={jumpHistory} />}
       {dialog?.type === 'file-skeleton' && <FileSkeletonDialog rel={dialog.rel} onClose={() => setDialog(null)} onDone={() => changedNow()} />}
       {dialog?.type === 'external' && (
         <Modal title="Copy from the other window" onClose={() => setDialog(null)}>

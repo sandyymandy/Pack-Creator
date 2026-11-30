@@ -10768,7 +10768,7 @@ function grow(box, points, origin) {
     }
 }
 function generateAutoColliders(bones, options = DEFAULT_AUTO) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const found = [];
     const patterns = [...BUILT_IN_EXCLUDE, ...options.exclude];
     for (const bone of bones) {
@@ -10824,7 +10824,10 @@ function generateAutoColliders(bones, options = DEFAULT_AUTO) {
         }
     }
     found.sort((x, y) => y.volume - x.volume);
-    return found.slice(0, options.maxShapes).map(f => f.collider);
+    const kept = (_d = options.keep) !== null && _d !== void 0 ? _d : [];
+    const biggest = found.slice(0, options.maxShapes);
+    const rest = found.slice(options.maxShapes).filter(f => kept.includes(f.collider.bone));
+    return [...biggest, ...rest].map(f => f.collider);
 }
 /** Whether {@code shapeBone} is {@code partBone}, one of its ancestors or one of its descendants (by parent name), so a part skips the shapes it is built on */
 function isRelated(shapeBone, partBone, parents) {
@@ -14096,13 +14099,16 @@ function rotationAbout(x, y, z, angle) {
     const k = 1 - c;
     return [c + x * x * k, x * y * k - z * s, x * z * k + y * s, y * x * k + z * s, c + y * y * k, y * z * k - x * s, z * x * k - y * s, z * y * k + x * s, c + z * z * k];
 }
-/** Every vertex of a region's meshes, following its cage: the cage's blend, the swing turned about the pivot, the stretch that keeps the volume, and the pair's plane */
 class FleshSkin {
     constructor(cage, binding, rest) {
         this.cage = cage;
         this.binding = binding;
         this.rest = rest;
         this.smoothed = new Float64Array(NODES * 3);
+        /** The cage's surface as the mesh is moved, and how its normals have turned from rest: what the carried pieces are turned by */
+        this.cageMoved = new Float64Array(SURFACE * 3);
+        this.cageNormals = new Float64Array(SURFACE * 3);
+        this.state = null;
     }
     /** Each vertex's displacement, world, from where the animation puts it */
     displacements(region, p, frame) {
@@ -14199,26 +14205,37 @@ class FleshSkin {
                 edge *= scale;
             }
         }
+        this.state = { region, p, turn, stretch, plane, px, py, pz, nx, ny, nz, allow, edge, m };
+        this.shade();
         const out = [];
+        const moved = [0, 0, 0, 0, 0, 0];
+        for (let k = 0; k < this.rest.length; k++) {
+            this.point(this.rest[k][0], this.rest[k][1], this.rest[k][2], this.binding, k, moved);
+            out.push(frame.toWorld([moved[0], moved[1], moved[2]]));
+        }
+        return out;
+    }
+    /**
+     * The shading: the cage's own surface moved as the mesh is (the blend, the turn and the stretch at each node), its normals against those at rest. The mesh is moved
+     * smoothly by the cage, so its faces turn as the cage's do
+     */
+    shade() {
+        const state = this.state;
+        if (!state)
+            return;
+        const cage = this.cage;
         const centre = cage.centre;
         const pivot = cage.pivot;
-        for (let k = 0; k < this.rest.length; k++) {
-            const [qx, qy, qz] = this.rest[k];
-            let sx = 0;
-            let sy = 0;
-            let sz = 0;
-            for (let j = this.binding.start[k]; j < this.binding.start[k + 1]; j++) {
-                const node = this.binding.node[j] * 3;
-                const w = this.binding.weight[j];
-                sx += this.smoothed[node] * w;
-                sy += this.smoothed[node + 1] * w;
-                sz += this.smoothed[node + 2] * w;
-            }
-            const s = this.binding.surface[k];
-            const soft = this.binding.softness[k];
-            let dx = sx * s + this.smoothed[c] * (1 - s);
-            let dy = sy * s + this.smoothed[c + 1] * (1 - s);
-            let dz = sz * s + this.smoothed[c + 2] * (1 - s);
+        const { turn, stretch, m, p } = state;
+        for (let i = 0; i < SURFACE; i++) {
+            const at = i * 3;
+            const qx = cage.rest[at];
+            const qy = cage.rest[at + 1];
+            const qz = cage.rest[at + 2];
+            const soft = 1 - cage.anchor[i];
+            let dx = this.smoothed[at];
+            let dy = this.smoothed[at + 1];
+            let dz = this.smoothed[at + 2];
             if (turn) {
                 const rx = qx - pivot[0];
                 const ry = qy - pivot[1];
@@ -14236,49 +14253,171 @@ class FleshSkin {
                 dy += (stretch[3] * rx + stretch[4] * ry + stretch[5] * rz) * soft;
                 dz += (stretch[6] * rx + stretch[7] * ry + stretch[8] * rz) * soft;
             }
-            if (region.dressed) {
-                const rx = qx - centre[0];
-                const ry = qy - centre[1];
-                const rz = qz - centre[2];
-                const length = Math.sqrt(rx * rx + ry * ry + rz * rz);
-                if (length > 1e-9) {
-                    const outward = (dx * rx + dy * ry + dz * rz) / length;
-                    const room = 0.15 * cage.limit;
-                    if (outward > room) {
-                        const back = (outward - room) / length;
-                        dx -= rx * back;
-                        dy -= ry * back;
-                        dz -= rz * back;
-                    }
-                }
-            }
-            if (plane) {
-                const past = (qx + dx - px) * nx + (qy + dy - py) * ny + (qz + dz - pz) * nz - allow;
-                if (past > 0) {
-                    const kept = past < 2 * edge ? past - past * past / (4 * edge) : edge;
-                    const flattened = past - kept;
-                    dx -= nx * flattened;
-                    dy -= ny * flattened;
-                    dz -= nz * flattened;
-                    let ox = qx + dx - px;
-                    let oy = qy + dy - py;
-                    let oz = qz + dz - pz;
-                    const normal = ox * nx + oy * ny + oz * nz;
-                    ox -= normal * nx;
-                    oy -= normal * ny;
-                    oz -= normal * nz;
-                    const radial = Math.sqrt(ox * ox + oy * oy + oz * oz);
-                    if (radial > 1e-9) {
-                        const rim = p.rim * flattened / radial;
-                        dx += ox * rim;
-                        dy += oy * rim;
-                        dz += oz * rim;
-                    }
-                }
-            }
-            out.push(frame.toWorld([dx * p.weight, dy * p.weight, dz * p.weight]));
+            this.cageMoved[at] = qx + dx * p.weight;
+            this.cageMoved[at + 1] = qy + dy * p.weight;
+            this.cageMoved[at + 2] = qz + dz * p.weight;
         }
-        return out;
+        FleshGeometry.get().normals(this.cageMoved, this.cageNormals);
+        for (let i = 0; i < SURFACE * 3; i++)
+            this.cageNormals[i] -= cage.restNormals[i];
+    }
+    /**
+     * Where the point {@code (qx, qy, qz)} of the region (its frame, at rest), bound to the cage by entry {@code k} of {@code binding}, is moved this frame and how the normal
+     * there turns, both in the region's frame, into {@code out}: the cage's blend, the swing turned about the base, the stretch that keeps the volume, a top's hold when
+     * dressed, and the pair's plane (the game's {@code FleshInstance.displace})
+     */
+    point(qx, qy, qz, binding, k, out) {
+        const state = this.state;
+        const { region, p, turn, stretch, plane, px, py, pz, nx, ny, nz, allow, edge, m } = state;
+        const cage = this.cage;
+        const centre = cage.centre;
+        const pivot = cage.pivot;
+        const c = CENTRE * 3;
+        let sx = 0;
+        let sy = 0;
+        let sz = 0;
+        let tx = 0;
+        let ty = 0;
+        let tz = 0;
+        for (let j = binding.start[k]; j < binding.start[k + 1]; j++) {
+            const node = binding.node[j] * 3;
+            const w = binding.weight[j];
+            sx += this.smoothed[node] * w;
+            sy += this.smoothed[node + 1] * w;
+            sz += this.smoothed[node + 2] * w;
+            tx += this.cageNormals[node] * w;
+            ty += this.cageNormals[node + 1] * w;
+            tz += this.cageNormals[node + 2] * w;
+        }
+        const s = binding.surface[k];
+        const soft = binding.softness[k];
+        let dx = sx * s + this.smoothed[c] * (1 - s);
+        let dy = sy * s + this.smoothed[c + 1] * (1 - s);
+        let dz = sz * s + this.smoothed[c + 2] * (1 - s);
+        if (turn) {
+            const rx = qx - pivot[0];
+            const ry = qy - pivot[1];
+            const rz = qz - pivot[2];
+            const held = Math.min(1, 2 * soft);
+            dx += (turn[0] * rx + turn[1] * ry + turn[2] * rz - rx) * held - m[0] * soft;
+            dy += (turn[3] * rx + turn[4] * ry + turn[5] * rz - ry) * held - m[1] * soft;
+            dz += (turn[6] * rx + turn[7] * ry + turn[8] * rz - rz) * held - m[2] * soft;
+        }
+        if (stretch) {
+            const rx = qx - centre[0];
+            const ry = qy - centre[1];
+            const rz = qz - centre[2];
+            dx += (stretch[0] * rx + stretch[1] * ry + stretch[2] * rz) * soft;
+            dy += (stretch[3] * rx + stretch[4] * ry + stretch[5] * rz) * soft;
+            dz += (stretch[6] * rx + stretch[7] * ry + stretch[8] * rz) * soft;
+        }
+        if (region.dressed) {
+            const rx = qx - centre[0];
+            const ry = qy - centre[1];
+            const rz = qz - centre[2];
+            const length = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            if (length > 1e-9) {
+                const outward = (dx * rx + dy * ry + dz * rz) / length;
+                const room = 0.15 * cage.limit;
+                if (outward > room) {
+                    const back = (outward - room) / length;
+                    dx -= rx * back;
+                    dy -= ry * back;
+                    dz -= rz * back;
+                }
+            }
+        }
+        if (plane) {
+            const past = (qx + dx - px) * nx + (qy + dy - py) * ny + (qz + dz - pz) * nz - allow;
+            if (past > 0) {
+                const kept = past < 2 * edge ? past - past * past / (4 * edge) : edge;
+                const flattened = past - kept;
+                dx -= nx * flattened;
+                dy -= ny * flattened;
+                dz -= nz * flattened;
+                let ox = qx + dx - px;
+                let oy = qy + dy - py;
+                let oz = qz + dz - pz;
+                const normal = ox * nx + oy * ny + oz * nz;
+                ox -= normal * nx;
+                oy -= normal * ny;
+                oz -= normal * nz;
+                const radial = Math.sqrt(ox * ox + oy * oy + oz * oz);
+                if (radial > 1e-9) {
+                    const rim = p.rim * flattened / radial;
+                    dx += ox * rim;
+                    dy += oy * rim;
+                    dz += oz * rim;
+                }
+            }
+        }
+        out[0] = dx * p.weight;
+        out[1] = dy * p.weight;
+        out[2] = dz * p.weight;
+        out[3] = tx;
+        out[4] = ty;
+        out[5] = tz;
+    }
+    /**
+     * A carried piece (a nipple on a breast) as the game moves it, after {@link displacements} has been called this step: moved as one by where the cage takes its middle, and
+     * turned about the middle by how the cage's surface turns there (the least turn that takes the normal at rest to the one now). The piece keeps its own shape, and sits on the
+     * surface the way a thing stuck on it does
+     *
+     * @param binding The piece's middle bound to the cage (one entry)
+     * @param middle The piece's middle in the region's frame at rest
+     * @param pieceRest The piece's vertices in the region's frame at rest
+     * @returns each vertex's displacement, world; null before the first step
+     */
+    carry(binding, middle, pieceRest, frame) {
+        if (!this.state)
+            return null;
+        const cage = this.cage;
+        const moved = [0, 0, 0, 0, 0, 0];
+        this.point(middle[0], middle[1], middle[2], binding, 0, moved);
+        // the normal at rest about the middle, and the same turned
+        let rx = 0;
+        let ry = 0;
+        let rz = 0;
+        for (let j = binding.start[0]; j < binding.start[1]; j++) {
+            const node = binding.node[j] * 3;
+            const w = binding.weight[j];
+            rx += cage.restNormals[node] * w;
+            ry += cage.restNormals[node + 1] * w;
+            rz += cage.restNormals[node + 2] * w;
+        }
+        let turn = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+        const restLength = Math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (restLength > 1e-9) {
+            rx /= restLength;
+            ry /= restLength;
+            rz /= restLength;
+            let ux = rx + moved[3];
+            let uy = ry + moved[4];
+            let uz = rz + moved[5];
+            const nowLength = Math.sqrt(ux * ux + uy * uy + uz * uz);
+            if (nowLength > 1e-9) {
+                ux /= nowLength;
+                uy /= nowLength;
+                uz /= nowLength;
+                // the least turn from one to the other: about their cross product, by the angle between them
+                const ax = ry * uz - rz * uy;
+                const ay = rz * ux - rx * uz;
+                const az = rx * uy - ry * ux;
+                const sin = Math.sqrt(ax * ax + ay * ay + az * az);
+                const cos = rx * ux + ry * uy + rz * uz;
+                if (sin > 1e-9)
+                    turn = rotationAbout(ax / sin, ay / sin, az / sin, Math.atan2(sin, cos));
+            }
+        }
+        return pieceRest.map((q) => {
+            const ox = q[0] - middle[0];
+            const oy = q[1] - middle[1];
+            const oz = q[2] - middle[2];
+            const dx = moved[0] + (turn[0] - 1) * ox + turn[1] * oy + turn[2] * oz;
+            const dy = moved[1] + turn[3] * ox + (turn[4] - 1) * oy + turn[5] * oz;
+            const dz = moved[2] + turn[6] * ox + turn[7] * oy + (turn[8] - 1) * oz;
+            return frame.toWorld([dx, dy, dz]);
+        });
     }
 }
 
@@ -14297,9 +14436,10 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   FleshRig: () => (/* binding */ FleshRig),
 /* harmony export */   pieces: () => (/* binding */ pieces)
 /* harmony export */ });
+/* harmony import */ var _autoColliders__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./autoColliders */ "./ts/physics/autoColliders.ts");
 /* harmony import */ var _cloth__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./cloth */ "./ts/physics/cloth.ts");
 /* harmony import */ var _flesh__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./flesh */ "./ts/physics/flesh.ts");
-/* harmony import */ var _math__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./math */ "./ts/physics/math.ts");
+/* harmony import */ var _math__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./math */ "./ts/physics/math.ts");
 /**
  * The flesh of one model in the plugin: for each flesh entry, a cage fitted to the mesh on its bone (a pair of bones, or a mesh that holds two parts, make a pair
  * that press on each other), stepped on the rig's clock, and every vertex of the mesh following it. The twin of the game's {@code FleshInstance}, without what
@@ -14308,6 +14448,15 @@ __webpack_require__.r(__webpack_exports__);
 
 
 
+
+/** A piece that rides on a flesh: its middle and how the cage holds it */
+function carryOf(cage, input) {
+    const middle = [0, 0, 0];
+    for (const v of input.rest)
+        for (let a = 0; a < 3; a++)
+            middle[a] += v[a] / input.rest.length;
+    return { middle, binding: cage.bind([middle]) };
+}
 const transposeApply = (r, v) => [r[0] * v[0] + r[3] * v[1] + r[6] * v[2], r[1] * v[0] + r[4] * v[1] + r[7] * v[2], r[2] * v[0] + r[5] * v[1] + r[8] * v[2]];
 /**
  * The connected pieces of a mesh (particles that share a triangle are one piece) that are each a good share of it, as the particles of each; null when it has fewer
@@ -14496,7 +14645,7 @@ class FleshRig {
                     const cage = new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshCage(rest, params);
                     const skin = new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshSkin(cage, cage.bind(rest), rest);
                     regions.push({
-                        region: new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshRegion(cage), cage, skin, rest, members, carried: ride.map(input => ({ input, fit: (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.fitParticles)(rest, input.rest) })),
+                        region: new _flesh__WEBPACK_IMPORTED_MODULE_0__.FleshRegion(cage), cage, skin, rest, members, carried: ride.map(input => (Object.assign({ input, fit: (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.fitParticles)(rest, input.rest) }, carryOf(cage, input)))),
                         anim: [], fit: null, disp: null, pivotSet: false,
                     });
                 });
@@ -14512,6 +14661,12 @@ class FleshRig {
     partOf(bone) {
         const part = this.parts.find(p => p.params.bones.includes(bone));
         return part ? { name: part.name, bones: part.params.bones, layers: part.params.collidesWith, presses: part.params.presses } : null;
+    }
+    /** Whether any flesh is pressed by the bodies of the model it is on */
+    get wantsBody() { return this.parts.some(p => p.params.collidesWith.includes('body')); }
+    /** The bones of {@code names} that press into some flesh (the ones its {@code presses} lists name), which always get a shape */
+    pressers(names) {
+        return names.filter(name => this.parts.some(p => p.params.presses.some(pattern => (0,_autoColliders__WEBPACK_IMPORTED_MODULE_2__.matches)(pattern, name))));
     }
     get count() { return this.parts.reduce((s, p) => s + p.regions.length, 0); }
     reset() {
@@ -14561,7 +14716,7 @@ class FleshRig {
                 const R = fit.rotation;
                 const t = r.region.target;
                 for (let i = 0; i < _flesh__WEBPACK_IMPORTED_MODULE_0__.NODES; i++) {
-                    const q = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(R, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)([r.cage.rest[i * 3], r.cage.rest[i * 3 + 1], r.cage.rest[i * 3 + 2]], fit.centreFrom));
+                    const q = (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(R, (0,_math__WEBPACK_IMPORTED_MODULE_3__.sub)([r.cage.rest[i * 3], r.cage.rest[i * 3 + 1], r.cage.rest[i * 3 + 2]], fit.centreFrom));
                     t[i * 3] = q[0] + fit.centreTo[0];
                     t[i * 3 + 1] = q[1] + fit.centreTo[1];
                     t[i * 3 + 2] = q[2] + fit.centreTo[2];
@@ -14585,7 +14740,7 @@ class FleshRig {
                     r.pivotSet = true;
                     const where = (_a = p.params.pivot) !== null && _a !== void 0 ? _a : (p.params.bonePivot ? origin(p.bone) : null);
                     if (where && !p.params.pivot) {
-                        const rest = transposeApply(R, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)(where, fit.centreTo));
+                        const rest = transposeApply(R, (0,_math__WEBPACK_IMPORTED_MODULE_3__.sub)(where, fit.centreTo));
                         const pivot = [rest[0] + fit.centreFrom[0], rest[1] + fit.centreFrom[1], rest[2] + fit.centreFrom[2]];
                         const away = Math.hypot(pivot[0] - r.cage.centre[0], pivot[1] - r.cage.centre[1], pivot[2] - r.cage.centre[2]);
                         if (away <= r.cage.length * 4) {
@@ -14618,7 +14773,7 @@ class FleshRig {
         return {
             toRest: v => transposeApply(f.rotation, v),
             toWorld: v => (0,_cloth__WEBPACK_IMPORTED_MODULE_1__.applyRotation)(f.rotation, v),
-            pointToRest: v => (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(transposeApply(f.rotation, (0,_math__WEBPACK_IMPORTED_MODULE_2__.sub)(v, f.centreTo)), f.centreFrom),
+            pointToRest: v => (0,_math__WEBPACK_IMPORTED_MODULE_3__.add)(transposeApply(f.rotation, (0,_math__WEBPACK_IMPORTED_MODULE_3__.sub)(v, f.centreTo)), f.centreFrom),
         };
     }
     displacements(p, r) {
@@ -14652,17 +14807,22 @@ class FleshRig {
                     return animated.map((v, vertex) => {
                         const particle = member.welded.particleOfVertex[vertex];
                         const at = member.indexOf[particle];
-                        return at < 0 ? v : (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(v, back(disp[at]));
+                        return at < 0 ? v : (0,_math__WEBPACK_IMPORTED_MODULE_3__.add)(v, back(disp[at]));
                     });
                 }
                 const carried = r.carried.find(c => c.input.key === key);
                 if (carried && carried.fit.length > 0) {
+                    // as the game does: the piece is moved as one by where the cage takes its middle, and turned by how the cage's surface turns there, keeping its own shape
+                    const frame = this.frameOf(r);
+                    const moved = frame && animated.length === carried.input.rest.length ? r.skin.carry(carried.binding, carried.middle, carried.input.rest, frame) : null;
+                    if (moved)
+                        return animated.map((v, i) => (0,_math__WEBPACK_IMPORTED_MODULE_3__.add)(v, back(moved[i])));
                     const move = [0, 0, 0];
                     for (const k of carried.fit)
                         for (let a = 0; a < 3; a++)
                             move[a] += disp[k][a] / carried.fit.length;
                     const shift = back(move);
-                    return animated.map(v => (0,_math__WEBPACK_IMPORTED_MODULE_2__.add)(v, shift));
+                    return animated.map(v => (0,_math__WEBPACK_IMPORTED_MODULE_3__.add)(v, shift));
                 }
             }
         }
@@ -14678,7 +14838,7 @@ class FleshRig {
     }
     /** The turn from the step frame into the frame now: the caller's own {@code qaxisY(entity.yaw - stepYaw)} */
     static turnOf(entityYaw, stepYaw, v) {
-        return (0,_math__WEBPACK_IMPORTED_MODULE_2__.qrotate)((0,_math__WEBPACK_IMPORTED_MODULE_2__.qaxisY)(entityYaw - stepYaw), v);
+        return (0,_math__WEBPACK_IMPORTED_MODULE_3__.qrotate)((0,_math__WEBPACK_IMPORTED_MODULE_3__.qaxisY)(entityYaw - stepYaw), v);
     }
 }
 
@@ -15409,6 +15569,8 @@ class PhysicsRig {
         this.floorY = 0;
         /** Test shapes in the world (blocks), which parts that collide with {@code world} are pushed out of, like blocks */
         this.props = [];
+        /** The body shapes of other models in the world (blocks), which parts that collide with {@code other} are pressed by: the other characters of a previewed scene */
+        this.others = [];
         /** Slow motion factor, 1 is real time */
         this.timeScale = 1;
         /** How many fixed steps the last update took (a frame shorter than a step takes none) */
@@ -15516,7 +15678,7 @@ class PhysicsRig {
             }
         }
         const wantsBody = this.springs.some(s => s.settings.collidesWith.includes('body')) || this.chains.some(c => c.settings.collidesWith.includes('body'))
-            || this.cloths.some(c => c.params.collidesWith.includes('body'));
+            || this.cloths.some(c => c.params.collidesWith.includes('body')) || this.fleshRig.wantsBody;
         const auto = doc.autoColliders;
         const options = typeof auto === 'object' && auto !== null
             ? {
@@ -15530,7 +15692,7 @@ class PhysicsRig {
         const forced = typeof auto === 'boolean' ? auto : typeof auto === 'object' && auto !== null && typeof auto.enabled === 'boolean' ? auto.enabled : null;
         // made whenever a part collides with the body, except on bones that have shapes of their own (the game's rule)
         if (forced !== null && forced !== void 0 ? forced : wantsBody)
-            this.auto.push(...makeAuto(Object.assign(Object.assign({}, options), { skip: [...new Set(this.authored.map(c => c.bone))] })));
+            this.auto.push(...makeAuto(Object.assign(Object.assign({}, options), { skip: [...new Set(this.authored.map(c => c.bone))], keep: this.fleshRig.pressers(bones.map(b => b.name)) })));
     }
     get springCount() { return this.springs.length; }
     get chainCount() { return this.chains.length; }
@@ -15812,6 +15974,8 @@ class PhysicsRig {
                 out.push(floor);
             out.push(...this.props);
         }
+        if (layers.includes('other'))
+            out.push(...this.others);
         return out;
     }
     shapesFor(part, bones, layers, restPoints, radius) {
@@ -15841,7 +16005,14 @@ class PhysicsRig {
                 out.push(floor);
             out.push(...this.props);
         }
+        if (layers.includes('other'))
+            out.push(...this.others);
         return out;
+    }
+    /** This model's own body shapes at the pose it was last updated to (world, blocks): what the soft parts of other models press on */
+    bodies() {
+        this.placeShapes([0, 0, 0]);
+        return this.placed.filter(entry => entry.spec.layer === 'body').map(entry => entry.shape);
     }
     // ---------------- springs ----------------
     stepSprings(entityPos) {
@@ -17360,21 +17531,27 @@ const CSS = `
 "use strict";
 __webpack_require__.r(__webpack_exports__);
 /* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   ActorSimulation: () => (/* binding */ ActorSimulation),
+/* harmony export */   ClothView: () => (/* binding */ ClothView),
+/* harmony export */   captureCloth: () => (/* binding */ captureCloth),
+/* harmony export */   captureFrames: () => (/* binding */ captureFrames),
+/* harmony export */   clothSource: () => (/* binding */ clothSource),
 /* harmony export */   loadPhysicsTab: () => (/* binding */ loadPhysicsTab),
-/* harmony export */   unloadPhysicsTab: () => (/* binding */ unloadPhysicsTab)
+/* harmony export */   unloadPhysicsTab: () => (/* binding */ unloadPhysicsTab),
+/* harmony export */   withScope: () => (/* binding */ withScope)
 /* harmony export */ });
 /* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./constants */ "./ts/constants.ts");
 /* harmony import */ var _physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./physics/autoColliders */ "./ts/physics/autoColliders.ts");
-/* harmony import */ var _physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./physics/colliderEdit */ "./ts/physics/colliderEdit.ts");
+/* harmony import */ var _physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./physics/colliderEdit */ "./ts/physics/colliderEdit.ts");
 /* harmony import */ var _physics_edit__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ./physics/edit */ "./ts/physics/edit.ts");
-/* harmony import */ var _physics_preview__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./physics/preview */ "./ts/physics/preview.ts");
-/* harmony import */ var _physics_math__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./physics/math */ "./ts/physics/math.ts");
+/* harmony import */ var _physics_preview__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./physics/preview */ "./ts/physics/preview.ts");
+/* harmony import */ var _physics_math__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./physics/math */ "./ts/physics/math.ts");
 /* harmony import */ var _physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./physics/cubeMesh */ "./ts/physics/cubeMesh.ts");
-/* harmony import */ var _physics_display__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./physics/display */ "./ts/physics/display.ts");
+/* harmony import */ var _physics_display__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./physics/display */ "./ts/physics/display.ts");
 /* harmony import */ var _physics_motion__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./physics/motion */ "./ts/physics/motion.ts");
 /* harmony import */ var _physics_rig__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./physics/rig */ "./ts/physics/rig.ts");
-/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./physics/config */ "./ts/physics/config.ts");
-/* harmony import */ var _physics_history__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./physics/history */ "./ts/physics/history.ts");
+/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./physics/config */ "./ts/physics/config.ts");
+/* harmony import */ var _physics_history__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./physics/history */ "./ts/physics/history.ts");
 /* harmony import */ var _physicsPanels__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./physicsPanels */ "./ts/physicsPanels.ts");
 /* harmony import */ var _physicsComponents__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ./physicsComponents */ "./ts/physicsComponents.ts");
 /**
@@ -17489,12 +17666,33 @@ const ui = {
     motionOpts: (0,_physics_motion__WEBPACK_IMPORTED_MODULE_1__.defaultMotionOptions)(),
 };
 // ---------------- reading the project ----------------
+/** The group whose bones are the whole project while a scene's actor is simulated (null: the whole project, as for a model) */
+let scope = null;
+function isUnder(node, top) {
+    for (let n = node; n && n !== 'root'; n = n.parent) {
+        if (n === top)
+            return true;
+    }
+    return false;
+}
+/** Runs {@code run} with the bones, meshes and cubes read from {@code top} only: one actor of a scene is one model */
+function withScope(top, run) {
+    const before = scope;
+    scope = top;
+    try {
+        return run();
+    }
+    finally {
+        scope = before;
+    }
+}
 function groups() {
     var _a, _b;
-    return ((_b = (_a = G.Group) === null || _a === void 0 ? void 0 : _a.all) !== null && _b !== void 0 ? _b : []);
+    const all = ((_b = (_a = G.Group) === null || _a === void 0 ? void 0 : _a.all) !== null && _b !== void 0 ? _b : []);
+    return scope ? all.filter(g => g !== scope && isUnder(g, scope)) : all;
 }
 function groupName(node) {
-    return node && node !== 'root' && typeof node.name === 'string' ? node.name : null;
+    return node && node !== 'root' && node !== scope && typeof node.name === 'string' ? node.name : null;
 }
 function childGroups(group) {
     var _a;
@@ -17612,6 +17810,291 @@ function meshInputs() {
             };
         }), ...cubes];
 }
+/** Where the animation leaves every bone of the (scoped) project: pivot and orientation in the world, in blocks */
+function captureFrames() {
+    const THREE = G.THREE;
+    const frames = new Map();
+    const p = new THREE.Vector3();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3();
+    for (const g of groups()) {
+        const mesh = g.mesh;
+        if (!mesh)
+            continue;
+        mesh.matrixWorld.decompose(p, q, s);
+        frames.set(g.name, {
+            origin: [p.x / U, p.y / U, p.z / U],
+            orientation: [q.x, q.y, q.z, q.w],
+            local: [mesh.quaternion.x, mesh.quaternion.y, mesh.quaternion.z, mesh.quaternion.w],
+        });
+    }
+    return frames;
+}
+function clothSource() {
+    const meshes = meshElements();
+    const cubes = cubeElements();
+    return {
+        inputs: new Map(meshInputs().map(m => [m.key, m])),
+        elements: new Map([...meshes, ...cubes].map(m => [String(m.element.uuid), m.element])),
+        meshes,
+        cubes,
+    };
+}
+/** Where the animation puts every vertex of every mesh of the (scoped) project in the world now, in blocks */
+function captureCloth(rig, source = clothSource()) {
+    var _a, _b;
+    const out = new Map();
+    const THREE = G.THREE;
+    const wanted = new Set((_a = rig === null || rig === void 0 ? void 0 : rig.clothKeys()) !== null && _a !== void 0 ? _a : []);
+    if (wanted.size === 0)
+        return out;
+    for (const { element } of source.meshes) {
+        const key = String(element.uuid);
+        const object = element.mesh;
+        if (!wanted.has(key) || !object)
+            continue;
+        object.updateMatrixWorld(true);
+        out.set(key, Object.values((_b = element.vertices) !== null && _b !== void 0 ? _b : {}).map((v) => {
+            const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(object.matrixWorld);
+            return [p.x / U, p.y / U, p.z / U];
+        }));
+    }
+    for (const { element } of source.cubes) {
+        const key = String(element.uuid);
+        const object = element.mesh;
+        if (!wanted.has(key) || !object)
+            continue;
+        object.updateMatrixWorld(true);
+        out.set(key, cubeLocal(element).map((v) => {
+            const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(object.matrixWorld);
+            return [p.x / U, p.y / U, p.z / U];
+        }));
+    }
+    return out;
+}
+/** Draws the simulated cloth and flesh of the (scoped) project as meshes in the viewport, hiding the originals while it is drawn */
+class ClothView {
+    constructor() {
+        /** How far each soft or carried mesh is from where the animation puts it, as last drawn (blocks), by the element's name */
+        this.shifts = new Map();
+        this.clothObjects = new Map();
+        this.hiddenMeshes = [];
+    }
+    /**
+     * The mesh that draws one simulated element with the model's own texture: a mesh element keeps its own geometry (its texture coordinates, triangles and
+     * material groups) and only its points move; a cube is drawn as the grid the simulation moves, its texture coordinates taken from the cube's own faces
+     */
+    makeDisplay(input, element) {
+        var _a, _b, _c, _d, _e;
+        const THREE = G.THREE;
+        const original = element === null || element === void 0 ? void 0 : element.mesh;
+        const place = (0,_physics_display__WEBPACK_IMPORTED_MODULE_4__.groupsByPlace)(input.rest);
+        let geometry = null;
+        let material = null;
+        let slots = null;
+        let groupOf = place;
+        if (element instanceof G.Mesh && ((_b = (_a = original === null || original === void 0 ? void 0 : original.geometry) === null || _a === void 0 ? void 0 : _a.attributes) === null || _b === void 0 ? void 0 : _b.position)) {
+            const list = input.faces.flat();
+            // one point for each corner of each face, in the order the faces are: the order of the scene's own geometry
+            if (original.geometry.attributes.position.count === list.length) {
+                geometry = original.geometry.clone();
+                material = original.material;
+                slots = list;
+                groupOf = list.map(v => place[v]);
+            }
+        }
+        else if (element instanceof G.Cube && ((_d = (_c = original === null || original === void 0 ? void 0 : original.geometry) === null || _c === void 0 ? void 0 : _c.attributes) === null || _d === void 0 ? void 0 : _d.position) && original.geometry.attributes.uv) {
+            const o = ((_e = element.origin) !== null && _e !== void 0 ? _e : [0, 0, 0]);
+            const grid = (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(element.from.map((v, a) => v - o[a]), element.to.map((v, a) => v - o[a]));
+            if (grid) {
+                const textured = CUBE_FACES.filter(f => { var _a, _b; return ((_b = (_a = element.faces) === null || _a === void 0 ? void 0 : _a[f]) === null || _b === void 0 ? void 0 : _b.texture) !== null; });
+                const display = (0,_physics_display__WEBPACK_IMPORTED_MODULE_4__.cubeDisplay)(grid, original.geometry.attributes.position.array, original.geometry.attributes.uv.array, face => textured.includes(CUBE_FACES[face]));
+                const many = Array.isArray(original.material);
+                geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(grid.local.length * 3), 3));
+                geometry.setAttribute('uv', new THREE.BufferAttribute(display.uv, 2));
+                geometry.setIndex(display.index);
+                for (const g of display.groups) {
+                    const j = textured.indexOf(CUBE_FACES[g.face]);
+                    geometry.addGroup(g.start, g.count, many ? Math.max(0, Math.min(original.material.length - 1, j)) : 0);
+                }
+                material = original.material;
+            }
+        }
+        let own = false;
+        if (!geometry || !material) {
+            // no texture to borrow: the welded surface in one plain colour
+            const index = [];
+            for (const face of input.faces)
+                for (let k = 1; k + 1 < face.length; k++)
+                    index.push(face[0], face[k], face[k + 1]);
+            geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(input.rest.length * 3), 3));
+            geometry.setIndex(index);
+            material = new THREE.MeshLambertMaterial({ color: 0xe9b7a5, side: THREE.DoubleSide });
+            slots = null;
+            groupOf = place;
+            own = true;
+        }
+        geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        return { mesh, slots, groupOf, own };
+    }
+    /** Draws the simulated cloth and flesh as meshes in the scene, in place of the originals (which are hidden while the simulation runs) */
+    draw(rig, source = clothSource()) {
+        var _a, _b, _c, _d, _e, _f;
+        if (!rig || !G.THREE || !((_a = G.Canvas) === null || _a === void 0 ? void 0 : _a.scene))
+            return;
+        const inputs = source.inputs;
+        const elements = source.elements;
+        for (const key of rig.clothKeys()) {
+            const verts = rig.clothVertices(key);
+            const input = inputs.get(key);
+            if (!verts || !input)
+                continue;
+            const animated = rig.clothAnimated.get(key);
+            if (animated && animated.length === verts.length) {
+                let far = 0;
+                for (let i = 0; i < verts.length; i++)
+                    far = Math.max(far, Math.hypot(verts[i][0] - animated[i][0], verts[i][1] - animated[i][1], verts[i][2] - animated[i][2]));
+                this.shifts.set(String((_c = (_b = elements.get(key)) === null || _b === void 0 ? void 0 : _b.name) !== null && _c !== void 0 ? _c : key), far);
+            }
+            let display = this.clothObjects.get(key);
+            if (!display) {
+                display = this.makeDisplay(input, elements.get(key));
+                G.Canvas.scene.add(display.mesh);
+                this.clothObjects.set(key, display);
+            }
+            // the original is kept hidden every frame: Blockbench shows it again whenever it redraws its own visibility
+            const original = (_d = elements.get(key)) === null || _d === void 0 ? void 0 : _d.mesh;
+            if (original && original.visible !== false) {
+                original.visible = false;
+                if (!this.hiddenMeshes.includes(original))
+                    this.hiddenMeshes.push(original);
+            }
+            const geometry = display.mesh.geometry;
+            const position = geometry.getAttribute('position');
+            const array = position.array;
+            const slots = display.slots;
+            for (let i = 0; i < position.count; i++) {
+                const v = verts[slots ? slots[i] : i];
+                if (!v)
+                    continue;
+                array[i * 3] = v[0] * U;
+                array[i * 3 + 1] = v[1] * U;
+                array[i * 3 + 2] = v[2] * U;
+            }
+            position.needsUpdate = true;
+            const normal = geometry.getAttribute('normal');
+            normal.array.set((0,_physics_display__WEBPACK_IMPORTED_MODULE_4__.smoothNormals)(array, (_f = (_e = geometry.index) === null || _e === void 0 ? void 0 : _e.array) !== null && _f !== void 0 ? _f : [], display.groupOf));
+            normal.needsUpdate = true;
+            geometry.computeBoundingSphere();
+        }
+    }
+    remove() {
+        var _a, _b, _c;
+        for (const display of this.clothObjects.values()) {
+            (_a = display.mesh.parent) === null || _a === void 0 ? void 0 : _a.remove(display.mesh);
+            (_b = display.mesh.geometry) === null || _b === void 0 ? void 0 : _b.dispose();
+            // the model's own materials are not ours to dispose
+            if (display.own)
+                (_c = display.mesh.material) === null || _c === void 0 ? void 0 : _c.dispose();
+        }
+        this.clothObjects.clear();
+        for (const original of this.hiddenMeshes)
+            original.visible = true;
+        this.hiddenMeshes = [];
+    }
+}
+/**
+ * The physics of one actor of a scene, run for the preview only: its own rig over its own bones (an actor is one model, whatever the bones of the others are called), driven
+ * by the scene's animation as it is shown. Nothing here is kept in the project or exported
+ */
+class ActorSimulation {
+    constructor(group, text) {
+        this.group = group;
+        this.text = text;
+        this.cloth = new ClothView();
+        /** What was written to each bone last frame, and what it was before: put back at the next frame unless the animation has already replaced it */
+        this.written = new Map();
+        this.source = withScope(group, () => clothSource());
+        this.rig = withScope(group, () => new _physics_rig__WEBPACK_IMPORTED_MODULE_5__.PhysicsRig(groups().map(g => ({ name: g.name, parent: groupName(g.parent) })), (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.readDoc)(text), options => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__.generateAutoColliders)(autoBones(), options), [...this.source.inputs.values()]));
+    }
+    /** Things the config asked for that the model cannot do */
+    get problems() {
+        return this.rig.problems;
+    }
+    /** Puts the bones back as the animation left them, unless the animation has written them again since */
+    release(force) {
+        for (const [g, w] of this.written) {
+            const mesh = g.mesh;
+            if (!mesh)
+                continue;
+            if (force || mesh.quaternion.equals(w.q))
+                mesh.quaternion.copy(w.before.q);
+            if (force || mesh.scale.equals(w.s))
+                mesh.scale.copy(w.before.s);
+        }
+        this.written.clear();
+    }
+    /**
+     * Advances to {@code seconds} of the animation, which has just been shown, and bends the bones the physics drives
+     *
+     * @param shapes Things in the world (blocks) the parts that collide with {@code world} are pushed out of, such as the bed
+     * @param others The body shapes of the other characters (blocks), which the parts that collide with {@code other} are pushed out of
+     * @param draw Whether the soft parts are drawn (false for the frames of a run-up that are never seen)
+     */
+    step(seconds, shapes, others = [], draw = true) {
+        withScope(this.group, () => {
+            var _a, _b, _c, _d;
+            this.release(false);
+            (_b = (_a = G.Project) === null || _a === void 0 ? void 0 : _a.model_3d) === null || _b === void 0 ? void 0 : _b.updateMatrixWorld(true);
+            const frames = captureFrames();
+            this.rig.props = [...shapes];
+            this.rig.others = [...others];
+            this.rig.clothAnimated = captureCloth(this.rig, this.source);
+            const results = this.rig.update(frames, { pos: [0, 0, 0], yaw: 0 }, (0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qaxisY)(0), seconds);
+            for (const g of groups()) {
+                const r = results.get(g.name);
+                if (!r || !g.mesh)
+                    continue;
+                const before = { q: g.mesh.quaternion.clone(), s: g.mesh.scale.clone() };
+                g.mesh.quaternion.set(r.local[0], r.local[1], r.local[2], r.local[3]);
+                g.mesh.scale.set(before.s.x * r.scale[0], before.s.y * r.scale[1], before.s.z * r.scale[2]);
+                this.written.set(g, { before, q: g.mesh.quaternion.clone(), s: g.mesh.scale.clone() });
+            }
+            (_d = (_c = G.Project) === null || _c === void 0 ? void 0 : _c.model_3d) === null || _d === void 0 ? void 0 : _d.updateMatrixWorld(true);
+            if (draw)
+                this.cloth.draw(this.rig, this.source);
+        });
+    }
+    /** How far each soft or carried mesh of this character is from where the animation puts it, by name (blocks), for the panel */
+    shifts() {
+        return this.cloth.shifts;
+    }
+    /** Leaves the drawing of the soft parts, for as long as the physics is not being run (the animation's own pose is shown instead) */
+    suspend() {
+        this.written.clear();
+        this.cloth.remove();
+    }
+    /** Lets the physics go back to rest: the next step starts from the pose it is given */
+    reset() {
+        this.rig.reset();
+    }
+    /** This character's own body shapes at the pose it was last stepped to (blocks), for the other characters' parts to press on */
+    bodies() {
+        return this.rig.bodies();
+    }
+    /** Takes the physics off the actor: its bones as the animation has them, its own meshes shown again */
+    dispose() {
+        try {
+            withScope(this.group, () => this.release(true));
+            this.cloth.remove();
+        }
+        catch ( /* the project is closing */_a) { /* the project is closing */ }
+    }
+}
 // ---------------- the session: rig, pose capture, overlay, simulation loop ----------------
 class Session {
     constructor() {
@@ -17624,15 +18107,14 @@ class Session {
         this.raf = 0;
         this.started = 0;
         this.modelSnapshot = null;
-        this.history = new _physics_history__WEBPACK_IMPORTED_MODULE_4__.History();
+        this.history = new _physics_history__WEBPACK_IMPORTED_MODULE_8__.History();
         this.correcting = false;
         this.refreshQueued = false;
         // ---- the JSON window ----
         this.jsonTimer = 0;
         this.frozen = null;
         this.simTime = 0;
-        this.clothObjects = new Map();
-        this.hiddenMeshes = [];
+        this.cloth = new ClothView();
         // ---- the camera follows the model ----
         /** What the camera has been moved by while it follows: a turn about the vertical axis and a move, which are undone when the simulation stops */
         this.camLock = null;
@@ -17647,7 +18129,7 @@ class Session {
     rebuild() {
         const bones = groups().map(g => ({ name: g.name, parent: groupName(g.parent) }));
         this.rig = new _physics_rig__WEBPACK_IMPORTED_MODULE_5__.PhysicsRig(bones, this.doc, options => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__.generateAutoColliders)(autoBones(), options), meshInputs());
-        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.checkPhysics)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.writeDoc)(this.doc), bones.map(b => b.name));
+        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_9__.checkPhysics)((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.writeDoc)(this.doc), bones.map(b => b.name));
         ui.problems = [...check.warnings, ...this.rig.problems];
         ui.summary = (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.summarise)(this.doc);
         this.syncJson();
@@ -17661,11 +18143,11 @@ class Session {
      * "bumps into its own body" or editing a shape changes what is on offer without changing the selection
      */
     refreshTags() {
-        ui.autoMode = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, ui.selected) : 'auto';
+        ui.autoMode = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.autoModeOf)(this.doc, ui.selected) : 'auto';
         ui.candidates = ui.selected && this.rig ? this.rig.candidateBones(ui.selected) : [];
-        ui.filter = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.boneFilterOf)(this.doc, ui.selected) : { only: [], ignore: [] };
+        ui.filter = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.boneFilterOf)(this.doc, ui.selected) : { only: [], ignore: [] };
         ui.onlyTicked = ui.filter.only.length > 0;
-        ui.limits = ui.selected && ui.kind === 'spring' ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.springLimits)(this.doc, ui.selected) : { x: null, y: null, z: null };
+        ui.limits = ui.selected && ui.kind === 'spring' ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.springLimits)(this.doc, ui.selected) : { x: null, y: null, z: null };
     }
     syncHistory() {
         ui.canUndo = this.history.canUndo;
@@ -17877,7 +18359,7 @@ class Session {
         const nodes = [];
         const visit = (g, depth, parent) => {
             const kids = childGroups(g);
-            nodes.push({ name: g.name, depth, hasKids: kids.length > 0, kind: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, g.name), parent, auto: (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, g.name) });
+            nodes.push({ name: g.name, depth, hasKids: kids.length > 0, kind: (0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(this.doc, g.name), parent, auto: (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.autoModeOf)(this.doc, g.name) });
             for (const k of kids)
                 visit(k, depth + 1, g.name);
         };
@@ -18065,13 +18547,13 @@ class Session {
         this.refreshSelection();
     }
     setAuto(value) {
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setAutoEnabled)(this.doc, value), 'auto');
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.setAutoEnabled)(this.doc, value), 'auto');
     }
     // ---- the selected bone's collision shapes ----
     /** Lists the selected bone's own shapes and keeps the one being edited if it is still there */
     refreshShapes() {
         var _a, _b;
-        const own = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.collidersOn)(this.doc, ui.selected) : [];
+        const own = ui.selected ? (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.collidersOn)(this.doc, ui.selected) : [];
         const counts = {};
         ui.shapes = own.map(c => {
             var _a;
@@ -18091,7 +18573,7 @@ class Session {
     addShape(shape) {
         if (!ui.selected)
             return;
-        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.addColliderForm)(this.doc, ui.selected, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(shape, autoBones().find(b => b.name === ui.selected)));
+        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.addColliderForm)(this.doc, ui.selected, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.fitForm)(shape, autoBones().find(b => b.name === ui.selected)));
         ui.shapeIndex = added.index;
         this.commit(added.doc, `shape:${performance.now()}`);
         this.refreshSelection();
@@ -18106,27 +18588,27 @@ class Session {
         else
             form[key][axis] = value;
         ui.form = form;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, form), `collider:${ui.shapeIndex}:${key}${axis}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.updateColliderAt)(this.doc, ui.shapeIndex, form), `collider:${ui.shapeIndex}:${key}${axis}`);
         this.refreshShapes();
     }
     setShapeKind(shape) {
         if (!ui.form || ui.form.shape === shape)
             return;
-        const fitted = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(shape, autoBones().find(b => b.name === ui.selected));
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, Object.assign(Object.assign({}, fitted), { center: ui.form.center })), `collider:${ui.shapeIndex}:kind`);
+        const fitted = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.fitForm)(shape, autoBones().find(b => b.name === ui.selected));
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.updateColliderAt)(this.doc, ui.shapeIndex, Object.assign(Object.assign({}, fitted), { center: ui.form.center })), `collider:${ui.shapeIndex}:kind`);
         this.refreshShapes();
     }
     fitShape() {
         if (!ui.form)
             return;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.updateColliderAt)(this.doc, ui.shapeIndex, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.fitForm)(ui.form.shape, autoBones().find(b => b.name === ui.selected))), `collider:${performance.now()}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.updateColliderAt)(this.doc, ui.shapeIndex, (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.fitForm)(ui.form.shape, autoBones().find(b => b.name === ui.selected))), `collider:${performance.now()}`);
         this.refreshShapes();
     }
     duplicateShape() {
         if (!ui.form || !ui.selected)
             return;
         const moved = Object.assign(Object.assign({}, ui.form), { center: [ui.form.center[0] + 1, ui.form.center[1], ui.form.center[2]] });
-        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.addColliderForm)(this.doc, ui.selected, moved);
+        const added = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.addColliderForm)(this.doc, ui.selected, moved);
         ui.shapeIndex = added.index;
         this.commit(added.doc, `shape:${performance.now()}`);
         this.refreshShapes();
@@ -18134,7 +18616,7 @@ class Session {
     deleteShape() {
         if (ui.shapeIndex < 0)
             return;
-        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.removeColliderAt)(this.doc, ui.shapeIndex), `shape:${performance.now()}`);
+        this.commit((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.removeColliderAt)(this.doc, ui.shapeIndex), `shape:${performance.now()}`);
         ui.shapeIndex = -1;
         this.refreshShapes();
     }
@@ -18144,7 +18626,7 @@ class Session {
             return;
         let doc = this.doc;
         for (const name of names)
-            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setAutoMode)(doc, name, mode);
+            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.setAutoMode)(doc, name, mode);
         this.commit(doc, `mode:${names.join(',')}:${performance.now()}`);
         ui.autoMode = mode;
     }
@@ -18157,7 +18639,7 @@ class Session {
     setFilter(filter) {
         let doc = this.doc;
         for (const name of this.targets())
-            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setBoneFilter)(doc, name, filter);
+            doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.setBoneFilter)(doc, name, filter);
         this.commit(doc, `filter:${performance.now()}`);
     }
     /** The bones it bumps into, as the shortest list that says it: nothing written when it is all of them, an allow list when it is a few, a deny list otherwise */
@@ -18204,7 +18686,7 @@ class Session {
         if (this.targets().some(t => (0,_physics_autoColliders__WEBPACK_IMPORTED_MODULE_6__.isRelated)(bone, t, parents))) {
             return 'is above or below this part in the bone tree, so the shape made from it is left out: a part does not bump into what it is built on. Give it a shape of your own in Shapes to use it.';
         }
-        if ((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.autoModeOf)(this.doc, bone) === 'off')
+        if ((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.autoModeOf)(this.doc, bone) === 'off')
             return 'has its shape switched off in Shapes.';
         return 'has no shape for this part to react to (turn on Make shapes from the model in Shapes, or give it a shape of your own).';
     }
@@ -18289,7 +18771,7 @@ class Session {
         this.checkJson(ui.json);
     }
     checkJson(text) {
-        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.checkPhysics)(text, groups().map(g => g.name));
+        const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_9__.checkPhysics)(text, groups().map(g => g.name));
         ui.jsonOk = check.document !== null && check.warnings.length === 0;
         ui.jsonProblems = check.document === null ? [] : [...check.warnings];
         ui.jsonStatus = check.document === null ? 'Not valid JSON yet' : check.warnings.length === 0
@@ -18333,7 +18815,7 @@ class Session {
         this.syncJson(true);
     }
     fillJson() {
-        ui.json = (0,_physics_config__WEBPACK_IMPORTED_MODULE_7__.starterPhysics)(groups().map(g => g.name));
+        ui.json = (0,_physics_config__WEBPACK_IMPORTED_MODULE_9__.starterPhysics)(groups().map(g => g.name));
         this.applyJson();
         this.syncJson(true);
     }
@@ -18343,7 +18825,7 @@ class Session {
         let doc = this.doc;
         for (const name of this.targets()) {
             if ((0,_physics_edit__WEBPACK_IMPORTED_MODULE_0__.kindOf)(doc, name) === 'spring')
-                doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.setSpringLimits)(doc, name, change((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_8__.springLimits)(doc, name)));
+                doc = (0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.setSpringLimits)(doc, name, change((0,_physics_colliderEdit__WEBPACK_IMPORTED_MODULE_10__.springLimits)(doc, name)));
         }
         this.commit(doc, key);
         this.refreshSelection();
@@ -18460,8 +18942,8 @@ class Session {
     propShape(p, t) {
         const off = this.offsetOf(p, t);
         const c = [p.x + off[0], p.y + off[1], p.z + off[2]];
-        const turn = (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qfromEulerDegrees)([p.rx, p.ry, p.rz]);
-        const axes = [(0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [1, 0, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [0, 1, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qrotate)(turn, [0, 0, 1])];
+        const turn = (0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qfromEulerDegrees)([p.rx, p.ry, p.rz]);
+        const axes = [(0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qrotate)(turn, [1, 0, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qrotate)(turn, [0, 1, 0]), (0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qrotate)(turn, [0, 0, 1])];
         switch (p.kind) {
             case 'sphere':
                 return { shape: 'sphere', p: c, q: [0, 0, 0], radius: p.size / 2, half: [0, 0, 0], axes };
@@ -18609,23 +19091,7 @@ class Session {
     }
     // ---- pose ----
     captureFrames() {
-        const THREE = G.THREE;
-        const frames = new Map();
-        const p = new THREE.Vector3();
-        const q = new THREE.Quaternion();
-        const s = new THREE.Vector3();
-        for (const g of groups()) {
-            const mesh = g.mesh;
-            if (!mesh)
-                continue;
-            mesh.matrixWorld.decompose(p, q, s);
-            frames.set(g.name, {
-                origin: [p.x / U, p.y / U, p.z / U],
-                orientation: [q.x, q.y, q.z, q.w],
-                local: [mesh.quaternion.x, mesh.quaternion.y, mesh.quaternion.z, mesh.quaternion.w],
-            });
-        }
-        return frames;
+        return captureFrames();
     }
     snapshot() {
         this.snapshots.clear();
@@ -18722,7 +19188,7 @@ class Session {
         if (ui.showLimits && ui.selected) {
             const f = frames.get(ui.selected);
             if (ui.kind === 'spring' && f) {
-                const r = (0,_physics_preview__WEBPACK_IMPORTED_MODULE_10__.resolveSpring)((_d = (_c = this.doc.bones) === null || _c === void 0 ? void 0 : _c[ui.selected]) !== null && _d !== void 0 ? _d : {});
+                const r = (0,_physics_preview__WEBPACK_IMPORTED_MODULE_11__.resolveSpring)((_d = (_c = this.doc.bones) === null || _c === void 0 ? void 0 : _c[ui.selected]) !== null && _d !== void 0 ? _d : {});
                 const lever = [r.params.tip[0] * r.params.length, r.params.tip[1] * r.params.length, r.params.tip[2] * r.params.length];
                 const colours = [0xff5050, 0x50e050, 0x5080ff];
                 ['x', 'y', 'z'].forEach((axis, i) => {
@@ -18782,155 +19248,6 @@ class Session {
             ui.notice = `Could not start the simulation: ${error.message}`;
             ui.running = false;
         }
-    }
-    /** Where the animation puts every vertex of every mesh in the world now, in blocks */
-    captureCloth() {
-        var _a, _b, _c;
-        const out = new Map();
-        const THREE = G.THREE;
-        const wanted = new Set((_b = (_a = this.rig) === null || _a === void 0 ? void 0 : _a.clothKeys()) !== null && _b !== void 0 ? _b : []);
-        if (wanted.size === 0)
-            return out;
-        for (const { element } of meshElements()) {
-            const key = String(element.uuid);
-            const object = element.mesh;
-            if (!wanted.has(key) || !object)
-                continue;
-            object.updateMatrixWorld(true);
-            out.set(key, Object.values((_c = element.vertices) !== null && _c !== void 0 ? _c : {}).map((v) => {
-                const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(object.matrixWorld);
-                return [p.x / U, p.y / U, p.z / U];
-            }));
-        }
-        for (const { element } of cubeElements()) {
-            const key = String(element.uuid);
-            const object = element.mesh;
-            if (!wanted.has(key) || !object)
-                continue;
-            object.updateMatrixWorld(true);
-            out.set(key, cubeLocal(element).map((v) => {
-                const p = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(object.matrixWorld);
-                return [p.x / U, p.y / U, p.z / U];
-            }));
-        }
-        return out;
-    }
-    /**
-     * The mesh that draws one simulated element with the model's own texture: a mesh element keeps its own geometry (its texture coordinates, triangles and
-     * material groups) and only its points move; a cube is drawn as the grid the simulation moves, its texture coordinates taken from the cube's own faces
-     */
-    makeDisplay(input, element) {
-        var _a, _b, _c, _d, _e;
-        const THREE = G.THREE;
-        const original = element === null || element === void 0 ? void 0 : element.mesh;
-        const place = (0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.groupsByPlace)(input.rest);
-        let geometry = null;
-        let material = null;
-        let slots = null;
-        let groupOf = place;
-        if (element instanceof G.Mesh && ((_b = (_a = original === null || original === void 0 ? void 0 : original.geometry) === null || _a === void 0 ? void 0 : _a.attributes) === null || _b === void 0 ? void 0 : _b.position)) {
-            const list = input.faces.flat();
-            // one point for each corner of each face, in the order the faces are: the order of the scene's own geometry
-            if (original.geometry.attributes.position.count === list.length) {
-                geometry = original.geometry.clone();
-                material = original.material;
-                slots = list;
-                groupOf = list.map(v => place[v]);
-            }
-        }
-        else if (element instanceof G.Cube && ((_d = (_c = original === null || original === void 0 ? void 0 : original.geometry) === null || _c === void 0 ? void 0 : _c.attributes) === null || _d === void 0 ? void 0 : _d.position) && original.geometry.attributes.uv) {
-            const o = ((_e = element.origin) !== null && _e !== void 0 ? _e : [0, 0, 0]);
-            const grid = (0,_physics_cubeMesh__WEBPACK_IMPORTED_MODULE_3__.cubeGrid)(element.from.map((v, a) => v - o[a]), element.to.map((v, a) => v - o[a]));
-            if (grid) {
-                const textured = CUBE_FACES.filter(f => { var _a, _b; return ((_b = (_a = element.faces) === null || _a === void 0 ? void 0 : _a[f]) === null || _b === void 0 ? void 0 : _b.texture) !== null; });
-                const display = (0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.cubeDisplay)(grid, original.geometry.attributes.position.array, original.geometry.attributes.uv.array, face => textured.includes(CUBE_FACES[face]));
-                const many = Array.isArray(original.material);
-                geometry = new THREE.BufferGeometry();
-                geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(grid.local.length * 3), 3));
-                geometry.setAttribute('uv', new THREE.BufferAttribute(display.uv, 2));
-                geometry.setIndex(display.index);
-                for (const g of display.groups) {
-                    const j = textured.indexOf(CUBE_FACES[g.face]);
-                    geometry.addGroup(g.start, g.count, many ? Math.max(0, Math.min(original.material.length - 1, j)) : 0);
-                }
-                material = original.material;
-            }
-        }
-        let own = false;
-        if (!geometry || !material) {
-            // no texture to borrow: the welded surface in one plain colour
-            const index = [];
-            for (const face of input.faces)
-                for (let k = 1; k + 1 < face.length; k++)
-                    index.push(face[0], face[k], face[k + 1]);
-            geometry = new THREE.BufferGeometry();
-            geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(input.rest.length * 3), 3));
-            geometry.setIndex(index);
-            material = new THREE.MeshLambertMaterial({ color: 0xe9b7a5, side: THREE.DoubleSide });
-            slots = null;
-            groupOf = place;
-            own = true;
-        }
-        geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(geometry.attributes.position.count * 3), 3));
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.frustumCulled = false;
-        return { mesh, slots, groupOf, own };
-    }
-    /** Draws the simulated cloth and flesh as meshes in the scene, in place of the originals (which are hidden while the simulation runs) */
-    drawCloth() {
-        var _a, _b, _c, _d;
-        if (!this.rig || !G.THREE || !((_a = G.Canvas) === null || _a === void 0 ? void 0 : _a.scene))
-            return;
-        const inputs = new Map(meshInputs().map(m => [m.key, m]));
-        const elements = new Map([...meshElements(), ...cubeElements()].map(m => [String(m.element.uuid), m.element]));
-        for (const key of this.rig.clothKeys()) {
-            const verts = this.rig.clothVertices(key);
-            const input = inputs.get(key);
-            if (!verts || !input)
-                continue;
-            let display = this.clothObjects.get(key);
-            if (!display) {
-                display = this.makeDisplay(input, elements.get(key));
-                G.Canvas.scene.add(display.mesh);
-                this.clothObjects.set(key, display);
-                const original = (_b = elements.get(key)) === null || _b === void 0 ? void 0 : _b.mesh;
-                if (original && original.visible !== false) {
-                    original.visible = false;
-                    this.hiddenMeshes.push(original);
-                }
-            }
-            const geometry = display.mesh.geometry;
-            const position = geometry.getAttribute('position');
-            const array = position.array;
-            const slots = display.slots;
-            for (let i = 0; i < position.count; i++) {
-                const v = verts[slots ? slots[i] : i];
-                if (!v)
-                    continue;
-                array[i * 3] = v[0] * U;
-                array[i * 3 + 1] = v[1] * U;
-                array[i * 3 + 2] = v[2] * U;
-            }
-            position.needsUpdate = true;
-            const normal = geometry.getAttribute('normal');
-            normal.array.set((0,_physics_display__WEBPACK_IMPORTED_MODULE_11__.smoothNormals)(array, (_d = (_c = geometry.index) === null || _c === void 0 ? void 0 : _c.array) !== null && _d !== void 0 ? _d : [], display.groupOf));
-            normal.needsUpdate = true;
-            geometry.computeBoundingSphere();
-        }
-    }
-    removeCloth() {
-        var _a, _b, _c;
-        for (const display of this.clothObjects.values()) {
-            (_a = display.mesh.parent) === null || _a === void 0 ? void 0 : _a.remove(display.mesh);
-            (_b = display.mesh.geometry) === null || _b === void 0 ? void 0 : _b.dispose();
-            // the model's own materials are not ours to dispose
-            if (display.own)
-                (_c = display.mesh.material) === null || _c === void 0 ? void 0 : _c.dispose();
-        }
-        this.clothObjects.clear();
-        for (const original of this.hiddenMeshes)
-            original.visible = true;
-        this.hiddenMeshes = [];
     }
     setCamMode(mode) {
         ui.camMode = mode;
@@ -19008,7 +19325,7 @@ class Session {
                 model.position.copy(this.modelSnapshot.p);
                 model.rotation.y = this.modelSnapshot.ry;
             }
-            this.removeCloth();
+            this.cloth.remove();
             this.restore();
             (_c = (_b = G.Canvas).updateAllBones) === null || _c === void 0 ? void 0 : _c.call(_b);
             if (ui.animation)
@@ -19053,14 +19370,14 @@ class Session {
             this.rig.props = ui.props.map(p => this.propShape(p, t));
             this.keepGizmo();
             const frames = this.captureFrames();
-            const root = (0,_physics_math__WEBPACK_IMPORTED_MODULE_9__.qaxisY)(m.yaw);
+            const root = (0,_physics_math__WEBPACK_IMPORTED_MODULE_7__.qaxisY)(m.yaw);
             if (ui.camMode !== 'off') {
                 const bone = ui.camMode === 'bone' && ui.selected ? frames.get(ui.selected) : undefined;
                 const at = bone ? [bone.origin[0] * U, bone.origin[1] * U, bone.origin[2] * U] : model ? [model.position.x, model.position.y, model.position.z] : null;
                 if (at)
                     this.followCamera(at, m.yaw);
             }
-            this.rig.clothAnimated = this.captureCloth();
+            this.rig.clothAnimated = captureCloth(this.rig);
             const results = this.rig.update(frames, { pos: m.pos, yaw: m.yaw }, root, t);
             for (const g of groups()) {
                 const r = results.get(g.name);
@@ -19072,7 +19389,7 @@ class Session {
                 g.mesh.scale.set(base.x * r.scale[0], base.y * r.scale[1], base.z * r.scale[2]);
             }
             model === null || model === void 0 ? void 0 : model.updateMatrixWorld(true);
-            this.drawCloth();
+            this.cloth.draw(this.rig);
             this.drawOverlay();
         }
         catch (error) {
@@ -19084,7 +19401,7 @@ class Session {
     }
     dispose() {
         this.stop();
-        this.removeCloth();
+        this.cloth.remove();
         this.removeOverlay();
         this.clearPropMeshes();
     }
@@ -19597,6 +19914,68 @@ async function loadPresets(folders) {
 
 /***/ }),
 
+/***/ "./ts/stage/bedShapes.ts":
+/*!*******************************!*\
+  !*** ./ts/stage/bedShapes.ts ***!
+  \*******************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   bedShapesOf: () => (/* binding */ bedShapesOf),
+/* harmony export */   offeredBedShapes: () => (/* binding */ offeredBedShapes)
+/* harmony export */ });
+const BLOCK = 16;
+/** No box is thinner than this (blocks), so a pillow drawn as a sheet still stops a part */
+const THINNEST = 0.002;
+/** The boxes as physics shapes (blocks); a box that is not three numbers a side is left out */
+function bedShapesOf(boxes) {
+    return boxes.filter(box => { var _a, _b; return ((_a = box === null || box === void 0 ? void 0 : box.min) === null || _a === void 0 ? void 0 : _a.length) === 3 && ((_b = box === null || box === void 0 ? void 0 : box.max) === null || _b === void 0 ? void 0 : _b.length) === 3 && [...box.min, ...box.max].every(Number.isFinite); }).map((box) => {
+        const centre = [0, 1, 2].map(a => (box.min[a] + box.max[a]) / 2 / BLOCK);
+        const half = [0, 1, 2].map(a => Math.max(THINNEST, Math.abs(box.max[a] - box.min[a]) / 2 / BLOCK));
+        return { shape: 'box', p: centre, q: [0, 0, 0], radius: 0, half, axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]] };
+    });
+}
+/** The name the link gives the group that holds the bed it draws in the viewport */
+const BED_OBJECT = 'pc_bed_reference';
+/** The boxes of the bed the link has drawn in the viewport, read off the drawing itself: one for each piece, as the space it takes in the world */
+function drawnBedBoxes(source) {
+    var _a, _b, _c, _d, _e;
+    const root = (_c = (_b = (_a = source.Canvas) === null || _a === void 0 ? void 0 : _a.scene) === null || _b === void 0 ? void 0 : _b.getObjectByName) === null || _c === void 0 ? void 0 : _c.call(_b, BED_OBJECT);
+    const THREE = source.THREE;
+    if (!root || !root.parent || !(THREE === null || THREE === void 0 ? void 0 : THREE.Box3))
+        return [];
+    const boxes = [];
+    (_d = root.updateMatrixWorld) === null || _d === void 0 ? void 0 : _d.call(root, true);
+    (_e = root.traverse) === null || _e === void 0 ? void 0 : _e.call(root, (object) => {
+        if (!object.isMesh)
+            return;
+        const box = new THREE.Box3().setFromObject(object);
+        if (!box.isEmpty())
+            boxes.push({ min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] });
+    });
+    return boxes;
+}
+/**
+ * What the link is showing now, as shapes: the boxes it offers, or else the bed it has drawn (so a link that is not the newest still works); none when the bed is hidden, the link is
+ * not there, or it fails
+ */
+function offeredBedShapes(source = globalThis) {
+    var _a;
+    try {
+        const offered = source.pcBedColliders;
+        const boxes = typeof offered === 'function' ? (_a = offered()) !== null && _a !== void 0 ? _a : [] : drawnBedBoxes(source);
+        return bedShapesOf(boxes);
+    }
+    catch (_b) {
+        return [];
+    }
+}
+
+
+/***/ }),
+
 /***/ "./ts/stage/prettyName.ts":
 /*!********************************!*\
   !*** ./ts/stage/prettyName.ts ***!
@@ -19644,7 +20023,7 @@ __webpack_require__.r(__webpack_exports__);
 let panel = null;
 let styles = null;
 const CSS = `
-    .strut_scene { padding: 6px; }
+    .strut_scene { padding: 6px; box-sizing: border-box; height: 100%; max-height: calc(100vh - 140px); overflow-y: auto; overflow-x: hidden; }
     .strut_scene .strut_scene_head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
     .strut_scene .strut_scene_title { flex: 1; min-width: 0; }
     .strut_scene .strut_scene_name { font-weight: bold; }
@@ -19661,6 +20040,7 @@ const CSS = `
     .strut_scene .strut_ok { color: var(--color-accent, #98c379); }
     .strut_scene .strut_button { cursor: pointer; padding: 2px 3px; border-radius: 3px; }
     .strut_scene .strut_button:hover { background: var(--color-button); color: var(--color-light); }
+    .strut_scene .strut_on { color: var(--color-accent, #3a7bd5); }
     .strut_scene .strut_chip { display: inline-block; cursor: pointer; margin: 2px 4px 0 0; padding: 0 6px; border-radius: 9px; background: var(--color-button); font-size: 0.85em; }
     .strut_scene .strut_chip:hover { filter: brightness(1.2); }
     .strut_scene .strut_wide { display: inline-block; cursor: pointer; padding: 4px 10px; margin: 2px 6px 0 0; background: var(--color-button); border-radius: 3px; }
@@ -19684,7 +20064,7 @@ function createScenePanel(handlers) {
         default_position: { slot: 'left_bar', float_position: [0, 0], float_size: [320, 460], height: 460 },
         component: {
             data() {
-                return { overview: null };
+                return { overview: null, physics: false, physicsNote: '' };
             },
             created() {
                 this.refresh();
@@ -19708,6 +20088,8 @@ function createScenePanel(handlers) {
                         this.overview = null;
                         return;
                     }
+                    this.physics = handlers.physicsPreviewOn();
+                    this.physicsNote = handlers.physicsStatus();
                     const next = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.sceneOverview)();
                     // only when something changed, so the panel does not redraw under the mouse
                     if (JSON.stringify(next) !== JSON.stringify(this.overview))
@@ -19765,6 +20147,17 @@ function createScenePanel(handlers) {
                 exportScene() {
                     handlers.export();
                 },
+                togglePhysics() {
+                    handlers.togglePhysicsPreview();
+                    this.refresh();
+                },
+                attachPhysics(row) {
+                    handlers.attachPhysics(row.role);
+                },
+                toggleActorPhysics(row) {
+                    handlers.toggleActorPhysics(row.role, !row.physicsOn);
+                    this.refresh();
+                },
             },
             template: `
                 <div class="strut_scene" v-if="overview">
@@ -19773,9 +20166,12 @@ function createScenePanel(handlers) {
                             <div class="strut_scene_name">{{ overview.scene || 'unnamed scene' }}</div>
                             <div class="strut_scene_kind">{{ overview.templateName || 'no kind of scene' }}{{ overview.namespace ? ' · ' + overview.namespace : '' }}</div>
                         </div>
+                        <i class="material-icons strut_button" :class="{strut_on: physics}" :title="physics ? 'Physics preview is on: the physics of the characters runs on the animation (only a preview). Click to turn it off' : 'Preview the scene with the physics of the characters (only a preview, nothing is exported)'" @click="togglePhysics()">waves</i>
                         <i class="material-icons strut_button" title="A tour of making a scene" @click="tour()">help_outline</i>
                         <i class="material-icons strut_button" title="Kind of scene, name and namespace" @click="settings()">settings</i>
                     </div>
+
+                    <div class="strut_note strut_wrap" v-if="physics">{{ physicsNote || 'Physics preview on: play or scrub the animation.' }}</div>
 
                     <h4>Characters</h4>
                     <div v-for="slot in overview.slots" :key="slot.id" class="strut_row" :class="{empty: !slot.actor, hidden_actor: slot.actor && !slot.actor.visible}">
@@ -19784,6 +20180,8 @@ function createScenePanel(handlers) {
                             <div class="strut_note" :title="slot.actor ? slot.actor.skeleton : slot.description">{{ slot.actor ? slot.name + ' · ' + (slot.actor.model || slot.actor.skeleton) : (slot.description || (slot.skeleton ? 'on ' + slot.skeleton : 'nobody yet')) }}</div>
                         </div>
                         <template v-if="slot.actor">
+                            <i v-if="!slot.actor.hasPhysics" class="material-icons strut_button" title="Attach a physics config (the JSON the game reads) to preview this character with its physics" @click="attachPhysics(slot.actor)">waves</i>
+                            <i v-if="slot.actor.hasPhysics" class="material-icons strut_button" :class="{strut_on: physics && slot.actor.physicsOn}" :title="slot.actor.physicsOn ? 'This character is part of the physics preview. Click to leave it out' : 'This character is left out of the physics preview. Click to put it in'" @click="toggleActorPhysics(slot.actor)">{{ slot.actor.physicsOn ? 'waves' : 'block' }}</i>
                             <i class="material-icons strut_button" title="Show or hide" @click="toggle(slot.actor)">{{ slot.actor.visible ? 'visibility' : 'visibility_off' }}</i>
                             <i class="material-icons strut_button" title="Who this character is" @click="edit(slot.actor)">edit</i>
                             <i class="material-icons strut_button" title="Give it another model" @click="swap(slot.actor)">swap_horiz</i>
@@ -19796,6 +20194,8 @@ function createScenePanel(handlers) {
                             <div class="strut_title">{{ row.label }}</div>
                             <div class="strut_note" :title="row.skeleton">{{ row.model || row.skeleton }}</div>
                         </div>
+                        <i v-if="!row.hasPhysics" class="material-icons strut_button" title="Attach a physics config (the JSON the game reads) to preview this character with its physics" @click="attachPhysics(row)">waves</i>
+                        <i v-if="row.hasPhysics" class="material-icons strut_button" :class="{strut_on: physics && row.physicsOn}" :title="row.physicsOn ? 'This character is part of the physics preview. Click to leave it out' : 'This character is left out of the physics preview. Click to put it in'" @click="toggleActorPhysics(row)">{{ row.physicsOn ? 'waves' : 'block' }}</i>
                         <i class="material-icons strut_button" title="Show or hide" @click="toggle(row)">{{ row.visible ? 'visibility' : 'visibility_off' }}</i>
                         <i class="material-icons strut_button" title="Who this character is" @click="edit(row)">edit</i>
                         <i class="material-icons strut_button" title="Give it another model" @click="swap(row)">swap_horiz</i>
@@ -19842,6 +20242,355 @@ function deleteScenePanel() {
     panel = null;
     (_b = styles === null || styles === void 0 ? void 0 : styles.delete) === null || _b === void 0 ? void 0 : _b.call(styles);
     styles = null;
+}
+
+
+/***/ }),
+
+/***/ "./ts/stage/scenePhysics.ts":
+/*!**********************************!*\
+  !*** ./ts/stage/scenePhysics.ts ***!
+  \**********************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+"use strict";
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   attachActorPhysics: () => (/* binding */ attachActorPhysics),
+/* harmony export */   detachActorPhysics: () => (/* binding */ detachActorPhysics),
+/* harmony export */   loadScenePhysics: () => (/* binding */ loadScenePhysics),
+/* harmony export */   physicsPreviewOn: () => (/* binding */ physicsPreviewOn),
+/* harmony export */   physicsStatus: () => (/* binding */ physicsStatus),
+/* harmony export */   setActorPhysics: () => (/* binding */ setActorPhysics),
+/* harmony export */   setPhysicsPreview: () => (/* binding */ setPhysicsPreview),
+/* harmony export */   unloadScenePhysics: () => (/* binding */ unloadScenePhysics)
+/* harmony export */ });
+/* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../constants */ "./ts/constants.ts");
+/* harmony import */ var _physicsTab__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../physicsTab */ "./ts/physicsTab.ts");
+/* harmony import */ var _bedShapes__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./bedShapes */ "./ts/stage/bedShapes.ts");
+/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../physics/config */ "./ts/physics/config.ts");
+/* harmony import */ var _stageProject__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./stageProject */ "./ts/stage/stageProject.ts");
+var __rest = (undefined && undefined.__rest) || function (s, e) {
+    var t = {};
+    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+        t[p] = s[p];
+    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                t[p[i]] = s[p[i]];
+        }
+    return t;
+};
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
+
+
+
+/**
+ * Previewing a scene with its characters' physics: while the scene's animation is shown, every character that has physics is simulated on top of it, so a clip can be
+ * judged with the hair, tails and flesh moving the way the game will move them
+ * <p>
+ * It is a view and nothing else. The physics is the one the character's own model carries (read when the model was loaded), simulated bone by bone on the character's
+ * own bones; no bone, key, setting or file of the scene is changed, and nothing about it is exported. Turning it off, or a character's physics off, puts the bones back
+ * as the animation has them. What a character's physics collides with is the floor and, when the Pack Creator's link has the game's bed shown, the bed
+ */
+const G = globalThis;
+/** Shown with the preview's status, so it can be told which build is running */
+const BUILD = 'preview build 5';
+let preview = false;
+const simulations = new Map();
+let listening = false;
+let status = '';
+/** What the preview collides with, as the last frame saw it, for the panel */
+function physicsStatus() {
+    return preview ? status : '';
+}
+/** Whether the preview is on */
+function physicsPreviewOn() {
+    return preview;
+}
+function inScene() {
+    var _a;
+    return ((_a = G.Format) === null || _a === void 0 ? void 0 : _a.id) === _constants__WEBPACK_IMPORTED_MODULE_0__.STRUT_WORKSPACE_ID;
+}
+function clear() {
+    if (settle)
+        clearTimeout(settle);
+    settle = null;
+    for (const { sim } of simulations.values())
+        sim.dispose();
+    simulations.clear();
+    lastBodies.clear();
+    lastSeconds = null;
+}
+/**
+ * The physics document of a character that is only a body in the preview (its own physics is off, or it has none): no springs, chains, cloth or flesh, only its colliders, which
+ * are made from its model when it has none of its own, so the other characters' soft parts have something to press on
+ */
+function collidersOnly(text) {
+    var _a;
+    let document = {};
+    try {
+        const parsed = text ? JSON.parse(text) : {};
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed))
+            document = parsed;
+    }
+    catch ( /* a config that is not JSON is only a body */_b) { /* a config that is not JSON is only a body */ }
+    const { bones, chains, cloth, flesh } = document, kept = __rest(document, ["bones", "chains", "cloth", "flesh"]);
+    void bones;
+    void chains;
+    void cloth;
+    void flesh;
+    return JSON.stringify(Object.assign(Object.assign({}, kept), { autoColliders: (_a = kept.autoColliders) !== null && _a !== void 0 ? _a : true }));
+}
+/** The characters shown in the preview: every visible one is a body, and the ones with physics on are simulated */
+function wanted() {
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.readMeta)();
+    if (!meta)
+        return [];
+    const out = [];
+    for (const [role, group] of (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.actorGroups)()) {
+        const data = meta.actors[role];
+        if (!data || group.visibility === false)
+            continue;
+        out.push({ role, group, text: data.physics && data.physicsOn !== false ? data.physics : collidersOnly(data.physics) });
+    }
+    return out;
+}
+/** Every character's body shapes as of the last step, so each one's soft parts press on the others' (a frame behind, whoever is stepped first) */
+const lastBodies = new Map();
+/** The animation time the last frame was shown at, to tell a jump (a scrub) from a step */
+let lastSeconds = null;
+/** Whether the frames being shown are the run-up to a time that was jumped to */
+let rolling = false;
+/** How far back from a time jumped to the physics is run up from, and how finely: it settles in that long, and the same time always shows the same pose */
+const RUN_UP = 0.6;
+const RUN_UP_STEP = 1 / 15;
+/** How long the time must stay still before the run-up is made, so dragging along the timeline is not slowed by one for every move */
+const SETTLE_MS = 300;
+let settle = null;
+/** A step forward of more than this is a jump too */
+const JUMP = 1;
+/** Steps every character's physics to {@code seconds} of the animation, which has just been shown */
+function stepAll(seconds, draw = true) {
+    const list = wanted();
+    const live = new Set(list.map(entry => entry.role));
+    for (const [role, held] of [...simulations]) {
+        if (!live.has(role)) {
+            held.sim.dispose();
+            simulations.delete(role);
+            lastBodies.delete(role);
+        }
+    }
+    const shapes = (0,_bedShapes__WEBPACK_IMPORTED_MODULE_2__.offeredBedShapes)();
+    const notes = ['floor', shapes.length > 0 ? `the bed (${shapes.length} shapes)` : 'no bed shown by the Pack Creator link'];
+    for (const { role, group, text } of list) {
+        let held = simulations.get(role);
+        // another model, or the same actor put somewhere else: a new rig
+        if (held && (held.group !== group || held.sim.text !== text)) {
+            held.sim.dispose();
+            held = undefined;
+        }
+        if (!held) {
+            held = { group, sim: new _physicsTab__WEBPACK_IMPORTED_MODULE_3__.ActorSimulation(group, text) };
+            simulations.set(role, held);
+        }
+        const others = [...lastBodies].filter(([other]) => other !== role).flatMap(([, bodies]) => bodies);
+        held.sim.step(seconds, shapes, others, draw);
+        lastBodies.set(role, held.sim.bodies());
+    }
+    const moving = [...simulations.values()].flatMap(({ sim }) => [...sim.shifts()]).filter(([, far]) => far > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    status = `[${BUILD}] ${moving.length > 0 ? `Moving: ${moving.map(([name, far]) => `${name} ${far.toFixed(3)}`).join(', ')} (blocks). ` : 'Nothing is moving yet. '}Collides with: ${notes.join(', ')}${list.length > 1 ? `, and the bodies of the other ${list.length - 1} character${list.length > 2 ? 's' : ''}` : ''}`;
+}
+/**
+ * Shows the same pose a scrub to {@code seconds} would show if the animation had been played up to it: the physics is run from a little before, a frame at a time, through the
+ * animation (each frame is shown, so every bone is where the animation has it), and then the time asked for is shown again
+ */
+function runUpTo(seconds) {
+    var _a;
+    const timeline = G.Timeline;
+    if (!(timeline === null || timeline === void 0 ? void 0 : timeline.setTime) || !((_a = G.Animator) === null || _a === void 0 ? void 0 : _a.preview)) {
+        stepAll(seconds);
+        return;
+    }
+    rolling = true;
+    try {
+        for (const { sim } of simulations.values())
+            sim.reset();
+        for (let t = Math.max(0, seconds - RUN_UP); t < seconds - 1e-6; t += RUN_UP_STEP) {
+            timeline.setTime(t);
+            G.Animator.preview();
+        }
+    }
+    finally {
+        rolling = false;
+    }
+    timeline.setTime(seconds);
+    G.Animator.preview();
+}
+/** Shows the scene's pose with the physics on it: called after Blockbench has shown a frame of the animation */
+function onFrame() {
+    var _a, _b, _c, _d;
+    if (!preview || !inScene())
+        return;
+    try {
+        const seconds = Number((_a = G.Timeline) === null || _a === void 0 ? void 0 : _a.time) || 0;
+        // a frame of a run-up is stepped as it comes
+        if (rolling) {
+            stepAll(seconds, false);
+            return;
+        }
+        const before = lastSeconds;
+        lastSeconds = seconds;
+        // time went back, or a long way forward: the physics of the time before it is not the physics of this one, so it is made again. Playing past the end back to the start is
+        // not a scrub, and a time at the very start has nothing before it to run up from
+        if (before !== null && (seconds < before - 0.02 || seconds - before > JUMP) && seconds > 0.05) {
+            // dragging along the timeline is a jump at every move: the animation's own pose is shown meanwhile, and the physics is made once the time has stayed still
+            for (const { sim } of simulations.values())
+                sim.suspend();
+            if (settle)
+                clearTimeout(settle);
+            settle = setTimeout(() => {
+                var _a;
+                settle = null;
+                try {
+                    if (preview && inScene())
+                        runUpTo(Number((_a = G.Timeline) === null || _a === void 0 ? void 0 : _a.time) || 0);
+                }
+                catch (error) {
+                    stopped(error);
+                }
+            }, SETTLE_MS);
+            return;
+        }
+        if (settle) {
+            clearTimeout(settle);
+            settle = null;
+        }
+        stepAll(seconds);
+        for (const p of ((_c = (_b = G.Preview) === null || _b === void 0 ? void 0 : _b.all) !== null && _c !== void 0 ? _c : []))
+            (_d = p.render) === null || _d === void 0 ? void 0 : _d.call(p);
+    }
+    catch (error) {
+        stopped(error);
+    }
+}
+/** The preview could not go on: it is switched off, and says why */
+function stopped(error) {
+    var _a, _b;
+    preview = false;
+    rolling = false;
+    clear();
+    (_b = (_a = Blockbench).showQuickMessage) === null || _b === void 0 ? void 0 : _b.call(_a, `The physics preview stopped: ${error.message}`, 4000);
+}
+/** Turns the preview on or off, and shows the scene's pose again at once */
+function setPhysicsPreview(on) {
+    var _a, _b;
+    if (on === preview)
+        return;
+    preview = on;
+    if (!on)
+        clear();
+    try {
+        (_b = (_a = G.Animator) === null || _a === void 0 ? void 0 : _a.preview) === null || _b === void 0 ? void 0 : _b.call(_a);
+    }
+    catch ( /* nothing is shown yet */_c) { /* nothing is shown yet */ }
+}
+function boneNamesUnder(group) {
+    const names = [];
+    const visit = (node) => {
+        var _a;
+        for (const child of (_a = node.children) !== null && _a !== void 0 ? _a : []) {
+            if (child && typeof child.name === 'string' && Array.isArray(child.children)) {
+                names.push(child.name);
+                visit(child);
+            }
+        }
+    };
+    visit(group);
+    return names;
+}
+/**
+ * Attaches a physics config to a role of the scene, for the preview: the same JSON the game reads for the character (bones, chains, flesh, colliders), which says which bone
+ * does what. It is kept in the project and in nothing that is exported
+ *
+ * @returns what is wrong with it (empty when it is fine); an unusable file is not attached
+ */
+function attachActorPhysics(role, fileName, text) {
+    var _a;
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.readMeta)();
+    const data = meta === null || meta === void 0 ? void 0 : meta.actors[role];
+    const group = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.actorGroups)().get(role);
+    if (!meta || !data || !group)
+        return { attached: false, notes: [`there is no character "${role}"`] };
+    const check = (0,_physics_config__WEBPACK_IMPORTED_MODULE_4__.checkPhysics)(text, boneNamesUnder(group));
+    if (check.document === null)
+        return { attached: false, notes: [...check.warnings] };
+    data.physics = text;
+    data.physicsFile = fileName;
+    data.physicsOn = true;
+    (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.writeMeta)(meta);
+    (_a = simulations.get(role)) === null || _a === void 0 ? void 0 : _a.sim.dispose();
+    simulations.delete(role);
+    return { attached: true, notes: [...check.warnings] };
+}
+/** Takes the attached physics config off a role */
+function detachActorPhysics(role) {
+    var _a, _b, _c;
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.readMeta)();
+    const data = meta === null || meta === void 0 ? void 0 : meta.actors[role];
+    if (!meta || !data)
+        return;
+    delete data.physics;
+    delete data.physicsFile;
+    (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.writeMeta)(meta);
+    (_a = simulations.get(role)) === null || _a === void 0 ? void 0 : _a.sim.dispose();
+    simulations.delete(role);
+    try {
+        (_c = (_b = G.Animator) === null || _b === void 0 ? void 0 : _b.preview) === null || _c === void 0 ? void 0 : _c.call(_b);
+    }
+    catch ( /* nothing is shown yet */_d) { /* nothing is shown yet */ }
+}
+/** Switches one character's physics in the preview on or off (a setting of the project only) */
+function setActorPhysics(role, on) {
+    var _a, _b, _c;
+    const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.readMeta)();
+    const data = meta === null || meta === void 0 ? void 0 : meta.actors[role];
+    if (!meta || !data)
+        return;
+    data.physicsOn = on;
+    (0,_stageProject__WEBPACK_IMPORTED_MODULE_1__.writeMeta)(meta);
+    if (!on) {
+        (_a = simulations.get(role)) === null || _a === void 0 ? void 0 : _a.sim.dispose();
+        simulations.delete(role);
+        try {
+            (_c = (_b = G.Animator) === null || _b === void 0 ? void 0 : _b.preview) === null || _c === void 0 ? void 0 : _c.call(_b);
+        }
+        catch ( /* nothing is shown yet */_d) { /* nothing is shown yet */ }
+    }
+}
+function onProjectChange() {
+    preview = false;
+    clear();
+}
+function loadScenePhysics() {
+    if (listening)
+        return;
+    listening = true;
+    Blockbench.on('display_animation_frame', onFrame);
+    Blockbench.on('select_project', onProjectChange);
+    Blockbench.on('unselect_project', onProjectChange);
+}
+function unloadScenePhysics() {
+    if (!listening)
+        return;
+    listening = false;
+    Blockbench.removeListener('display_animation_frame', onFrame);
+    Blockbench.removeListener('select_project', onProjectChange);
+    Blockbench.removeListener('unselect_project', onProjectChange);
+    preview = false;
+    clear();
 }
 
 
@@ -20006,6 +20755,7 @@ function parseTemplate(entry, source, problems) {
         phases,
         freeClips: clips.freeClips !== false && phases.length === 0 || clips.freeClips === true,
         keyedRoles: (Array.isArray(rules.keyedRoles) ? rules.keyedRoles : []).map((each) => text(each)).filter((each) => roles.some(role => role.id === each)),
+        settings: entry.settings !== null && typeof entry.settings === 'object' && !Array.isArray(entry.settings) ? Object.assign({}, entry.settings) : {},
     };
 }
 // ===============================================================
@@ -20224,12 +20974,13 @@ const LAYOUT_LOOP = { PLAY_ONCE: 'once', LOOP: 'loop', HOLD_ON_LAST_FRAME: 'hold
 function layoutText(stage) {
     const roles = {};
     for (const actor of stage.actors) {
-        roles[actor.role] = Object.assign(Object.assign(Object.assign(Object.assign({ clipSet: `scenes/${stage.scene}/${actor.role}`, skeleton: actor.skeleton }, (actor.compatible && actor.compatible.length > 0 ? { compatible: actor.compatible } : {})), (actor.required === false ? { required: false } : {})), (actor.camera ? { camera: actor.camera } : {})), (actor.lead ? { lead: true } : {}));
+        roles[actor.role] = Object.assign(Object.assign({ clipSet: `scenes/${stage.scene}/${actor.role}`, skeleton: actor.skeleton }, (actor.compatible && actor.compatible.length > 0 ? { compatible: actor.compatible } : {})), (actor.required === false ? { required: false } : {}));
     }
     const clips = {};
     for (const animation of stage.animations)
         clips[animation.name] = Object.assign(Object.assign(Object.assign({ length: Math.round(animation.duration * TICKS_PER_SECOND), loop: LAYOUT_LOOP[animation.loop] }, (animation.phase ? { phase: animation.phase } : {})), (animation.variant ? { variant: animation.variant } : {})), (animation.side ? { side: animation.side } : {}));
-    return JSON.stringify({ roles, clips }, null, 2);
+    const settings = stage.settings && Object.keys(stage.settings).length > 0 ? { settings: stage.settings } : {};
+    return JSON.stringify(Object.assign({ roles, clips }, settings), null, 2);
 }
 
 
@@ -20558,17 +21309,19 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   unlockGeometry: () => (/* binding */ unlockGeometry),
 /* harmony export */   writeMeta: () => (/* binding */ writeMeta)
 /* harmony export */ });
-/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
-/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
-/* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../binary/writer */ "./ts/binary/writer.ts");
+/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
+/* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
+/* harmony import */ var _binary_writer__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ../binary/writer */ "./ts/binary/writer.ts");
 /* harmony import */ var _constants__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../constants */ "./ts/constants.ts");
-/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
-/* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../strutCodec */ "./ts/strutCodec.ts");
-/* harmony import */ var _prettyName__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./prettyName */ "./ts/stage/prettyName.ts");
-/* harmony import */ var _stageExport__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./stageExport */ "./ts/stage/stageExport.ts");
-/* harmony import */ var _stageFormat__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./stageFormat */ "./ts/stage/stageFormat.ts");
-/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
+/* harmony import */ var _physics_config__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../physics/config */ "./ts/physics/config.ts");
+/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
+/* harmony import */ var _strutCodec__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../strutCodec */ "./ts/strutCodec.ts");
+/* harmony import */ var _prettyName__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./prettyName */ "./ts/stage/prettyName.ts");
+/* harmony import */ var _stageExport__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ./stageExport */ "./ts/stage/stageExport.ts");
+/* harmony import */ var _stageFormat__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./stageFormat */ "./ts/stage/stageFormat.ts");
+/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 
 
 
@@ -20601,7 +21354,7 @@ function readMeta() {
         return null;
     try {
         const meta = JSON.parse(text);
-        return Object.assign(Object.assign({ scene: (_b = meta.scene) !== null && _b !== void 0 ? _b : '', namespace: (_c = meta.namespace) !== null && _c !== void 0 ? _c : '' }, (meta.template ? { template: meta.template } : {})), { actors: (_d = meta.actors) !== null && _d !== void 0 ? _d : {}, animations: (_e = meta.animations) !== null && _e !== void 0 ? _e : {} });
+        return Object.assign(Object.assign(Object.assign({ scene: (_b = meta.scene) !== null && _b !== void 0 ? _b : '', namespace: (_c = meta.namespace) !== null && _c !== void 0 ? _c : '' }, (meta.template ? { template: meta.template } : {})), (meta.settings && typeof meta.settings === 'object' ? { settings: meta.settings } : {})), { actors: (_d = meta.actors) !== null && _d !== void 0 ? _d : {}, animations: (_e = meta.animations) !== null && _e !== void 0 ? _e : {} });
     }
     catch (_f) {
         console.warn('[Strut] The workspace data of this project is damaged and was ignored.');
@@ -20702,17 +21455,24 @@ function addActor(role, skeleton, model, modelName, extra = {}, images) {
     group.init().addTo();
     const loaded = loadModelInto(group, model, images);
     const meta = metaOrNew(String(Project.name || 'scene'), '');
-    meta.actors[role] = Object.assign({ skeleton, model: modelName, pivots: loaded.pivots, textures: loaded.textures, group: group.uuid }, extra);
+    meta.actors[role] = Object.assign(Object.assign({ skeleton, model: modelName, pivots: loaded.pivots, textures: loaded.textures, group: group.uuid }, physicsOf(model)), extra);
     meta.namespace = meta.namespace || skeleton.slice(0, skeleton.indexOf(':'));
     meta.scene = meta.scene === 'scene' || meta.scene === '' ? sceneNameOf(String(Project.name || 'scene')) : meta.scene;
     writeMeta(meta);
     (_b = (_a = Canvas).updateAll) === null || _b === void 0 ? void 0 : _b.call(_a);
     return group;
 }
+/** The physics a model carries, as an actor keeps it for the preview (nothing, for a model with none) */
+function physicsOf(model) {
+    var _a;
+    const section = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get(_physics_config__WEBPACK_IMPORTED_MODULE_1__.PHYSICS_SECTION);
+    const text = section ? (0,_physics_config__WEBPACK_IMPORTED_MODULE_1__.decodePhysicsSection)(section) : '';
+    return text.trim() === '' ? {} : { physics: text };
+}
 function checkSkeleton(model, skeleton, modelName) {
     var _a;
-    const section = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.SKELETON_SECTION);
-    const modelId = section ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_1__.decodeSkeletonId)(section) : null;
+    const section = (_a = model.extensions) === null || _a === void 0 ? void 0 : _a.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_2__.SKELETON_SECTION);
+    const modelId = section ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_2__.decodeSkeletonId)(section) : null;
     if (modelId !== null && modelId !== skeleton)
         throw new Error(`${modelName} is on the skeleton ${modelId}, not ${skeleton}; a model can only play an actor of its own skeleton`);
 }
@@ -20722,7 +21482,7 @@ function checkSkeleton(model, skeleton, modelName) {
  */
 function loadModelInto(group, model, images) {
     const before = new Set(Texture.all.map(texture => texture.uuid));
-    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_2__.buildProjectFromModel)(model, group, images);
+    (0,_strutCodec__WEBPACK_IMPORTED_MODULE_3__.buildProjectFromModel)(model, group, images);
     const pivots = {};
     for (const child of group.children) {
         if (child instanceof Group)
@@ -20745,7 +21505,7 @@ function swapActorModel(role, model, modelName, images) {
         throw new Error(`there is no actor called "${role}"`);
     checkSkeleton(model, data.skeleton, modelName);
     const animations = (_a = Project.animations) !== null && _a !== void 0 ? _a : [];
-    const kept = animations.map(animation => ({ animation, clip: (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildClip)(animation, new _binary_writer__WEBPACK_IMPORTED_MODULE_4__.StringTable(), node => isUnder(node, group)) }));
+    const kept = animations.map(animation => ({ animation, clip: (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_4__.buildClip)(animation, new _binary_writer__WEBPACK_IMPORTED_MODULE_5__.StringTable(), node => isUnder(node, group)) }));
     // out with the old bones, their animators, their textures
     for (const { animation } of kept) {
         for (const uuid of Object.keys((_b = animation.animators) !== null && _b !== void 0 ? _b : {})) {
@@ -20762,6 +21522,8 @@ function swapActorModel(role, model, modelName, images) {
     }
     const loaded = loadModelInto(group, model, images);
     data.model = modelName;
+    delete data.physics;
+    Object.assign(data, physicsOf(model));
     data.pivots = loaded.pivots;
     data.textures = loaded.textures;
     writeMeta(meta);
@@ -20771,7 +21533,7 @@ function swapActorModel(role, model, modelName, images) {
         for (const child of group.children)
             collectNames(child, bones);
         dropped += clip.channels.filter(channel => !bones.has(channel.target)).length;
-        (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.addChannelsToAnimation)(animation, Object.assign(Object.assign({}, clip), { events: [] }), group);
+        (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_4__.addChannelsToAnimation)(animation, Object.assign(Object.assign({}, clip), { events: [] }), group);
     }
     (_g = (_f = Canvas).updateAll) === null || _g === void 0 ? void 0 : _g.call(_f);
     return dropped;
@@ -20795,15 +21557,18 @@ function setActorVisible(role, visible) {
 function actorRows() {
     const meta = readMeta();
     return [...actorGroups()].map(([role, group]) => {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
         return ({
             role,
-            label: (0,_prettyName__WEBPACK_IMPORTED_MODULE_5__.prettyName)(String(group.name)) || role,
+            label: (0,_prettyName__WEBPACK_IMPORTED_MODULE_6__.prettyName)(String(group.name)) || role,
             skeleton: (_b = (_a = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _a === void 0 ? void 0 : _a.skeleton) !== null && _b !== void 0 ? _b : '',
             model: (_d = (_c = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _c === void 0 ? void 0 : _c.model) !== null && _d !== void 0 ? _d : '',
             visible: group.visibility !== false,
             lead: ((_e = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _e === void 0 ? void 0 : _e.lead) === true,
             required: ((_f = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _f === void 0 ? void 0 : _f.required) !== false,
+            hasPhysics: ((_h = (_g = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _g === void 0 ? void 0 : _g.physics) !== null && _h !== void 0 ? _h : '') !== '',
+            physicsFile: (_k = (_j = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _j === void 0 ? void 0 : _j.physicsFile) !== null && _k !== void 0 ? _k : '',
+            physicsOn: ((_l = meta === null || meta === void 0 ? void 0 : meta.actors[role]) === null || _l === void 0 ? void 0 : _l.physicsOn) !== false,
         });
     });
 }
@@ -20883,27 +21648,27 @@ function readStage() {
     const animations = ((_c = Project.animations) !== null && _c !== void 0 ? _c : []).map(animation => {
         var _a, _b, _c;
         // what a clip is comes from the kind of scene when it has one (its name says), and from what was typed for it when not
-        const known = meta.template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.identify)(meta.template, meta.scene, animation.name) : null;
+        const known = meta.template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.identify)(meta.template, meta.scene, animation.name) : null;
         const tags = Object.assign(Object.assign({}, (known ? { phase: known.phase, variant: known.variant, side: known.side } : {})), ((_a = meta.animations[animation.name]) !== null && _a !== void 0 ? _a : {}));
         const tracks = {};
-        const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_4__.StringTable();
+        const strings = new _binary_writer__WEBPACK_IMPORTED_MODULE_5__.StringTable();
         let first = true;
         for (const [role, group] of groups) {
-            const clip = (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildClip)(animation, strings, node => isUnder(node, group));
+            const clip = (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_4__.buildClip)(animation, strings, node => isUnder(node, group));
             // the effects of the animation (sounds, particles, instructions) are one list in Blockbench: they are given to the first actor
-            const events = first ? (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_3__.buildEvents)((_b = animation.animators) === null || _b === void 0 ? void 0 : _b.effects, strings) : [];
+            const events = first ? (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_4__.buildEvents)((_b = animation.animators) === null || _b === void 0 ? void 0 : _b.effects, strings) : [];
             first = false;
             tracks[role] = Object.assign({ channels: clip.channels, events }, (((_c = tags.shifts) === null || _c === void 0 ? void 0 : _c[role]) ? { shift: tags.shifts[role] } : {}));
         }
-        return Object.assign(Object.assign(Object.assign(Object.assign({ name: animation.name, duration: animation.length || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeFromLive)(animation.loop) }, (tags.phase ? { phase: tags.phase } : {})), (tags.variant ? { variant: tags.variant } : {})), (tags.side ? { side: tags.side } : {})), { tracks });
+        return Object.assign(Object.assign(Object.assign(Object.assign({ name: animation.name, duration: animation.length || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_8__.loopModeFromLive)(animation.loop) }, (tags.phase ? { phase: tags.phase } : {})), (tags.variant ? { variant: tags.variant } : {})), (tags.side ? { side: tags.side } : {})), { tracks });
     });
-    const stage = Object.assign(Object.assign({}, (0,_stageFormat__WEBPACK_IMPORTED_MODULE_8__.newStage)(meta.scene, meta.namespace)), { actors, animations });
+    const stage = Object.assign(Object.assign(Object.assign({}, (0,_stageFormat__WEBPACK_IMPORTED_MODULE_9__.newStage)(meta.scene, meta.namespace)), { actors, animations }), (meta.settings && Object.keys(meta.settings).length > 0 ? { settings: meta.settings } : {}));
     if (stage.scene === '')
         problems.push({ severity: 'error', message: 'the scene has no name' });
     if (stage.namespace === '')
         problems.push({ severity: 'error', message: 'the scene has no namespace' });
     if (meta.template)
-        problems.push(...(0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.checkAgainstTemplate)(meta.template, stage));
+        problems.push(...(0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.checkAgainstTemplate)(meta.template, stage));
     return { stage, problems };
 }
 /** The files of the workspace as exported, with every problem found reading the project and exporting it */
@@ -20911,7 +21676,7 @@ function exportWorkspaceFiles(options = {}) {
     const read = readStage();
     if (!read.stage || read.problems.some(problem => problem.severity === 'error'))
         return { files: [], problems: read.problems };
-    const exported = (0,_stageExport__WEBPACK_IMPORTED_MODULE_9__.exportStage)(read.stage, options);
+    const exported = (0,_stageExport__WEBPACK_IMPORTED_MODULE_10__.exportStage)(read.stage, options);
     return { files: exported.files, problems: [...read.problems, ...exported.problems] };
 }
 /** A light reading of the scene for the panel: no keys are read, so it can be asked for often */
@@ -20921,7 +21686,7 @@ function sceneOverview() {
     if (!meta)
         return null;
     const rows = actorRows();
-    const animations = ((_a = Project.animations) !== null && _a !== void 0 ? _a : []).map(animation => ({ name: String(animation.name), duration: Number(animation.length) || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeFromLive)(animation.loop) }));
+    const animations = ((_a = Project.animations) !== null && _a !== void 0 ? _a : []).map(animation => ({ name: String(animation.name), duration: Number(animation.length) || 0, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_8__.loopModeFromLive)(animation.loop) }));
     const template = (_b = meta.template) !== null && _b !== void 0 ? _b : null;
     const slots = ((_c = template === null || template === void 0 ? void 0 : template.roles) !== null && _c !== void 0 ? _c : []).map(role => {
         var _a;
@@ -20930,7 +21695,7 @@ function sceneOverview() {
             actor: (_a = rows.find(row => row.role === role.id)) !== null && _a !== void 0 ? _a : null,
         });
     });
-    const phases = template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.phaseStatus)(template, meta.scene, animations).map((status) => ({
+    const phases = template ? (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.phaseStatus)(template, meta.scene, animations).map((status) => ({
         id: status.phase.id, name: status.phase.name, description: status.phase.description, required: status.phase.required, loop: status.phase.loop,
         sides: status.phase.sides, maxVariants: status.phase.variants.max, clips: status.clips, missing: status.missing,
     })) : [];
@@ -20948,7 +21713,7 @@ function sceneOverview() {
 /** The first variant of a phase, for a side, whose clip is not taken yet */
 function nextVariant(template, scene, phase, side, taken) {
     let variant = 1;
-    while (taken.has((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.clipName)(template, scene, phase.id, variant, side)))
+    while (taken.has((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.clipName)(template, scene, phase.id, variant, side)))
         variant++;
     return variant;
 }
@@ -20968,9 +21733,9 @@ function addClipForPhase(phaseId, side = '') {
     const variant = nextVariant(template, meta.scene, phase, side, taken);
     if (variant > phase.variants.max)
         return null;
-    const name = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.clipName)(template, meta.scene, phase.id, variant, side);
+    const name = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.clipName)(template, meta.scene, phase.id, variant, side);
     const length = phase.seconds.min > 0 ? phase.seconds.min : phase.seconds.max > 0 ? Math.min(2, phase.seconds.max) : 2;
-    const animation = new Animation({ name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_7__.loopModeToLive)((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_6__.loopOf)(phase.loop)), length }).add();
+    const animation = new Animation({ name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_8__.loopModeToLive)((0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_7__.loopOf)(phase.loop)), length }).add();
     animation.select();
     return name;
 }
@@ -20998,6 +21763,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   addClipDialog: () => (/* binding */ addClipDialog),
 /* harmony export */   addPresetDialog: () => (/* binding */ addPresetDialog),
 /* harmony export */   animationTagsDialog: () => (/* binding */ animationTagsDialog),
+/* harmony export */   attachPhysicsDialog: () => (/* binding */ attachPhysicsDialog),
 /* harmony export */   checkWorkspace: () => (/* binding */ checkWorkspace),
 /* harmony export */   createStageMenuItems: () => (/* binding */ createStageMenuItems),
 /* harmony export */   editActorDialog: () => (/* binding */ editActorDialog),
@@ -21012,22 +21778,24 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony export */   unloadStageUi: () => (/* binding */ unloadStageUi),
 /* harmony export */   workspaceSettingsDialog: () => (/* binding */ workspaceSettingsDialog)
 /* harmony export */ });
-/* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ../binary/animation */ "./ts/binary/animation.ts");
-/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
+/* harmony import */ var _binary_animation__WEBPACK_IMPORTED_MODULE_13__ = __webpack_require__(/*! ../binary/animation */ "./ts/binary/animation.ts");
+/* harmony import */ var _binary_animationMapping__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ../binary/animationMapping */ "./ts/binary/animationMapping.ts");
 /* harmony import */ var _binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../binary/skeletonId */ "./ts/binary/skeletonId.ts");
-/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
+/* harmony import */ var _strutAnimationCodec__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! ../strutAnimationCodec */ "./ts/strutAnimationCodec.ts");
 /* harmony import */ var _binary_model__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! ../binary/model */ "./ts/binary/model.ts");
-/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../utils */ "./ts/utils.ts");
+/* harmony import */ var _utils__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ../utils */ "./ts/utils.ts");
 /* harmony import */ var _stageProject__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./stageProject */ "./ts/stage/stageProject.ts");
-/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_11__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
-/* harmony import */ var _templateRegistry__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./templateRegistry */ "./ts/stage/templateRegistry.ts");
+/* harmony import */ var _sceneTemplate__WEBPACK_IMPORTED_MODULE_12__ = __webpack_require__(/*! ./sceneTemplate */ "./ts/stage/sceneTemplate.ts");
+/* harmony import */ var _templateRegistry__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./templateRegistry */ "./ts/stage/templateRegistry.ts");
 /* harmony import */ var _textureMatch__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ./textureMatch */ "./ts/stage/textureMatch.ts");
-/* harmony import */ var _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__ = __webpack_require__(/*! ./workspaceFormat */ "./ts/stage/workspaceFormat.ts");
-/* harmony import */ var _scenePanel__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./scenePanel */ "./ts/stage/scenePanel.ts");
-/* harmony import */ var _tour_tourManager__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ../tour/tourManager */ "./ts/tour/tourManager.ts");
-/* harmony import */ var _timelineGrouping__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./timelineGrouping */ "./ts/stage/timelineGrouping.ts");
+/* harmony import */ var _workspaceFormat__WEBPACK_IMPORTED_MODULE_7__ = __webpack_require__(/*! ./workspaceFormat */ "./ts/stage/workspaceFormat.ts");
+/* harmony import */ var _scenePanel__WEBPACK_IMPORTED_MODULE_9__ = __webpack_require__(/*! ./scenePanel */ "./ts/stage/scenePanel.ts");
+/* harmony import */ var _scenePhysics__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./scenePhysics */ "./ts/stage/scenePhysics.ts");
+/* harmony import */ var _tour_tourManager__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! ../tour/tourManager */ "./ts/tour/tourManager.ts");
+/* harmony import */ var _timelineGrouping__WEBPACK_IMPORTED_MODULE_8__ = __webpack_require__(/*! ./timelineGrouping */ "./ts/stage/timelineGrouping.ts");
 /* harmony import */ var _actorPresets__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ./actorPresets */ "./ts/stage/actorPresets.ts");
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 
 
 
@@ -21194,7 +21962,12 @@ function addPresetDialog(slot = null) {
         new Dialog({
             id: 'strut_add_preset',
             title: slot ? `Add ${slot.name} from a preset` : 'Add Character from a preset',
-            form: Object.assign(Object.assign(Object.assign(Object.assign({}, (problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: problems.join(' ') } } : {})), (fitting.length === 0 && wanted ? { none: { label: 'Note', type: 'info', text: `No preset is on the skeleton ${wanted.skeleton || 'this role asks for'}, so all are listed.` } } : {})), { preset: { label: 'Character', type: 'select', options: Object.fromEntries(offered.map((preset, index) => [String(index), `${preset.group}: ${preset.name}`])), value: '0' } }), (slot ? {} : { role: { label: 'Role', type: 'text', value: '', placeholder: 'the preset\'s own', description: 'The scene role this character is exported as; left empty it is the preset\'s role' } })),
+            form: Object.assign(Object.assign(Object.assign(Object.assign({}, (problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: problems.join(' ') } } : {})), (fitting.length === 0 && wanted ? { none: { label: 'Note', type: 'info', text: `No preset is on the skeleton ${wanted.skeleton || 'this role asks for'}, so all are listed.` } } : {})), { 
+                // when nothing fits the role, every preset is listed but none is picked for the person: the first of them would be a character of another skeleton
+                preset: {
+                    label: 'Character', type: 'select', value: fitting.length === 0 && wanted ? '-1' : '0',
+                    options: Object.assign(Object.assign({}, (fitting.length === 0 && wanted ? { '-1': 'Choose a character...' } : {})), Object.fromEntries(offered.map((preset, index) => [String(index), `${preset.group}: ${preset.name}`]))),
+                } }), (slot ? {} : { role: { label: 'Role', type: 'text', value: '', placeholder: 'the preset\'s own', description: 'The scene role this character is exported as; left empty it is the preset\'s role' } })),
             onConfirm(form) {
                 var _a;
                 const preset = offered[Number(form.preset)];
@@ -21294,6 +22067,25 @@ function swapModelDialog(role) {
         }
     }));
 }
+/** Asks for a physics config (the JSON the game reads for a character) and attaches it to the role, to preview the scene with */
+function attachPhysicsDialog(role) {
+    Blockbench.import({
+        resource_id: 'strut_physics_config',
+        type: 'Physics config',
+        extensions: ['json'],
+        readtype: 'text',
+    }, (files) => {
+        var _a, _b;
+        const file = files[0];
+        if (!file)
+            return;
+        const result = (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.attachActorPhysics)(role, String((_a = file.name) !== null && _a !== void 0 ? _a : 'physics.json'), String((_b = file.content) !== null && _b !== void 0 ? _b : ''));
+        if (!result.attached)
+            say('Not attached', `${file.name}: ${result.notes.join('; ')}`);
+        else if (result.notes.length > 0)
+            say('Attached', `${file.name} is attached to ${role}, but: ${result.notes.slice(0, 8).join('; ')}${result.notes.length > 8 ? '; and more' : ''}`);
+    });
+}
 /** Edit Actor: who the actor is for the scene (which role it is is the name of its group); with no role, asks which actor */
 function editActorDialog(role) {
     const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.readMeta)();
@@ -21325,14 +22117,7 @@ function editActorDetails(meta, role) {
     new Dialog({
         id: 'strut_edit_actor_details',
         title: `Character ${role}`,
-        form: {
-            skeleton: { label: 'Skeleton ID', type: 'text', value: actor.skeleton },
-            compatible: { label: 'Also fits', type: 'text', value: ((_a = actor.compatible) !== null && _a !== void 0 ? _a : []).join(', ') },
-            required: { label: 'Required', type: 'checkbox', value: actor.required !== false },
-            lead: { label: 'Lead role', type: 'checkbox', value: actor.lead === true },
-            camera: { label: 'Camera bone', type: 'text', value: (_b = actor.camera) !== null && _b !== void 0 ? _b : '' },
-            remove: { label: 'Remove this character', type: 'checkbox', value: false, description: 'Takes the character, its model, its textures and its keyframes out of the scene' },
-        },
+        form: Object.assign(Object.assign(Object.assign({ skeleton: { label: 'Skeleton ID', type: 'text', value: actor.skeleton }, compatible: { label: 'Also fits', type: 'text', value: ((_a = actor.compatible) !== null && _a !== void 0 ? _a : []).join(', ') }, required: { label: 'Required', type: 'checkbox', value: actor.required !== false }, lead: { label: 'Lead role', type: 'checkbox', value: actor.lead === true }, camera: { label: 'Camera bone', type: 'text', value: (_b = actor.camera) !== null && _b !== void 0 ? _b : '' }, physicsFile: { label: 'Physics config', type: 'info', text: actor.physicsFile ? `${actor.physicsFile} (attached)` : actor.physics ? 'the physics of the model' : 'none: attach one to preview this character with its physics' }, attach: { label: 'Attach a physics config file...', type: 'checkbox', value: false, description: 'After saving, asks for the physics JSON of this character (the one the game reads), which says which bone does what, to preview the scene with' } }, (actor.physics ? { detach: { label: 'Remove the physics config', type: 'checkbox', value: false } } : {})), (actor.physics ? { physics: { label: 'Physics in the preview', type: 'checkbox', value: actor.physicsOn !== false, description: 'Simulates this character\'s own physics while the scene is previewed with its physics on (Strut Scenes: Preview Physics). Only for looking at the scene: nothing is exported' } } : {})), { remove: { label: 'Remove this character', type: 'checkbox', value: false, description: 'Takes the character, its model, its textures and its keyframes out of the scene' } }),
         onConfirm(form) {
             if (form.remove) {
                 (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.removeActor)(role);
@@ -21348,6 +22133,12 @@ function editActorDetails(meta, role) {
             actor.lead = form.lead === true;
             actor.camera = String(form.camera).trim();
             (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
+            if (actor.physics)
+                (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.setActorPhysics)(role, form.physics !== false);
+            if (form.detach)
+                (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.detachActorPhysics)(role);
+            if (form.attach)
+                setTimeout(() => attachPhysicsDialog(role), 0);
         },
     }).show();
 }
@@ -21361,23 +22152,49 @@ function workspaceSettingsDialog() {
 async function sceneSettings() {
     var _a;
     // the templates other tools keep in folders are read now, so a scene can be made of one the moment it is registered
-    await _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.refreshFolders(storage());
+    await _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.refreshFolders(storage());
     const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(String(Project.name || 'scene'), '');
-    const entries = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.list();
+    const entries = _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.list();
     const options = Object.fromEntries(entries.map(entry => [entry.template.id, `${entry.template.group}: ${entry.template.name}`]));
     const current = meta.template && options[meta.template.id] ? meta.template.id : meta.template ? '' : 'strut:free';
     // a scene made from a template that is no longer registered keeps the template it was made with
     const withKept = meta.template && !options[meta.template.id] ? Object.assign(Object.assign({}, options), { [meta.template.id]: `${meta.template.group}: ${meta.template.name} (kept with the scene)` }) : options;
-    const notes = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.problems.join(' ') } } : {};
+    const notes = _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.problems.length > 0 ? { problems: { label: 'Left out', type: 'info', text: _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.problems.join(' ') } } : {};
     new Dialog({
         id: 'strut_scene_settings',
         title: meta.template || Object.keys(meta.actors).length > 0 ? 'Scene Settings' : 'New Strut Scene',
-        form: Object.assign(Object.assign({}, notes), { template: { label: 'Kind of scene', type: 'select', options: withKept, value: current || ((_a = meta.template) === null || _a === void 0 ? void 0 : _a.id) || 'strut:free', description: 'What roles it has and which clips it needs. The scene is checked against it, and the panel lists what is missing' }, scene: { label: 'Scene', type: 'text', value: meta.scene, placeholder: 'tango', description: 'The scene\'s name: it names the layout and the clip sets' }, namespace: { label: 'Namespace', type: 'text', value: meta.namespace, placeholder: 'my_modid', description: 'The namespace the scene layout is written under' } }),
+        form: Object.assign(Object.assign({}, notes), { template: { label: 'Kind of scene', type: 'select', options: withKept, value: current || ((_a = meta.template) === null || _a === void 0 ? void 0 : _a.id) || 'strut:free', description: 'What roles it has and which clips it needs. The scene is checked against it, and the panel lists what is missing' }, scene: { label: 'Scene', type: 'text', value: meta.scene, placeholder: 'tango', description: 'The scene\'s name: it names the layout and the clip sets' }, namespace: { label: 'Namespace', type: 'text', value: meta.namespace, placeholder: 'my_modid', description: 'The namespace the scene layout is written under' }, settings: {
+                label: 'Game settings', type: 'textarea', height: 140, value: meta.settings && Object.keys(meta.settings).length > 0 ? JSON.stringify(meta.settings, null, 2) : '',
+                placeholder: '{ "requires_affection": 6 }',
+                description: 'The mod\'s own data for the scene (JSON, left empty for none), written into the same layout file as "settings", so one file holds the scene. A kind of scene may start it filled',
+            } }),
         onConfirm(form) {
-            var _a, _b;
-            const chosen = (_a = _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.get(String(form.template))) !== null && _a !== void 0 ? _a : (((_b = meta.template) === null || _b === void 0 ? void 0 : _b.id) === form.template ? meta.template : undefined);
-            if (chosen)
+            var _a, _b, _c, _d;
+            const chosen = (_a = _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.get(String(form.template))) !== null && _a !== void 0 ? _a : (((_b = meta.template) === null || _b === void 0 ? void 0 : _b.id) === form.template ? meta.template : undefined);
+            const typed = String((_c = form.settings) !== null && _c !== void 0 ? _c : '').trim();
+            let settings;
+            if (typed !== '') {
+                try {
+                    const parsed = JSON.parse(typed);
+                    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed))
+                        throw new Error('it must be an object, { ... }');
+                    settings = parsed;
+                }
+                catch (error) {
+                    say('Game settings', `The game settings are not valid JSON: ${error.message}`);
+                    return false;
+                }
+            }
+            if (chosen) {
+                // a scene that has no settings yet starts with the ones its kind gives
+                if (settings === undefined && Object.keys((_d = meta.settings) !== null && _d !== void 0 ? _d : {}).length === 0 && Object.keys(chosen.settings).length > 0)
+                    settings = Object.assign({}, chosen.settings);
                 meta.template = chosen;
+            }
+            if (settings !== undefined)
+                meta.settings = settings;
+            else
+                delete meta.settings;
             meta.scene = String(form.scene).trim().toLowerCase().replace(/[^a-z0-9_/-]+/g, '_');
             meta.namespace = String(form.namespace).trim().toLowerCase();
             (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
@@ -21387,7 +22204,7 @@ async function sceneSettings() {
 }
 /** A free scene named practice, made without asking: what the tour of making a scene follows along in */
 async function startPracticeScene() {
-    _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.new();
+    _workspaceFormat__WEBPACK_IMPORTED_MODULE_7__.workspaceFormat.new();
     await new Promise(resolve => setTimeout(resolve, 600));
     const dialog = Dialog.open;
     // the new scene's own questions are answered for the person
@@ -21529,12 +22346,12 @@ function exportWorkspace() {
 function loadStageUi() {
     Blockbench.on('select_project', animateOnly);
     Blockbench.on('load_project', animateOnly);
-    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_5__.installApi)();
+    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_6__.installApi)();
     globalThis.StrutScenes.importScene = importScene;
     globalThis.StrutScenes.exportFiles = exportFiles;
-    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_7__.loadTimelineGrouping)();
-    void _templateRegistry__WEBPACK_IMPORTED_MODULE_5__.registry.refreshFolders(storage());
-    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_8__.createScenePanel)({
+    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_8__.loadTimelineGrouping)();
+    void _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.refreshFolders(storage());
+    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_9__.createScenePanel)({
         addCharacter: addCharacterDialog,
         addOther: () => addPresetDialog(),
         addFromFiles: () => addActorDialog(),
@@ -21542,10 +22359,16 @@ function loadStageUi() {
         swap: swapModelDialog,
         addClip: addClipDialog,
         settings: workspaceSettingsDialog,
-        tour: () => (0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_9__.startTour)('scenes'),
+        tour: () => (0,_tour_tourManager__WEBPACK_IMPORTED_MODULE_10__.startTour)('scenes'),
         check: checkWorkspace,
         export: exportWorkspace,
+        physicsPreviewOn: _scenePhysics__WEBPACK_IMPORTED_MODULE_5__.physicsPreviewOn,
+        physicsStatus: _scenePhysics__WEBPACK_IMPORTED_MODULE_5__.physicsStatus,
+        togglePhysicsPreview: () => (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.setPhysicsPreview)(!(0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.physicsPreviewOn)()),
+        toggleActorPhysics: (role, on) => (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.setActorPhysics)(role, on),
+        attachPhysics: attachPhysicsDialog,
     });
+    (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.loadScenePhysics)();
 }
 /**
  * The Variable Placeholders panel is for Molang a scene does not use: it is not shown in a scene unless the person asks for it (Strut Scenes: Show or Hide Variable
@@ -21561,7 +22384,7 @@ function applyVariablesVisibility() {
     if (originalVariablesCondition === null)
         originalVariablesCondition = (_b = panel.condition) !== null && _b !== void 0 ? _b : true;
     const original = originalVariablesCondition;
-    panel.condition = () => globalThis.Condition(original) && (!(0,_utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace)() || variablesShown);
+    panel.condition = () => globalThis.Condition(original) && (!(0,_utils__WEBPACK_IMPORTED_MODULE_11__.isStrutWorkspace)() || variablesShown);
     (_d = (_c = globalThis).updateInterface) === null || _d === void 0 ? void 0 : _d.call(_c);
 }
 function restoreVariables() {
@@ -21592,7 +22415,7 @@ async function repairTextures() {
 /** A scene is for animating only: it is opened in Animate mode (a scene has no Edit mode to start in) */
 function animateOnly() {
     var _a;
-    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace)())
+    if (!(0,_utils__WEBPACK_IMPORTED_MODULE_11__.isStrutWorkspace)())
         return;
     (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.unlockGeometry)();
     void repairTextures();
@@ -21603,16 +22426,17 @@ function animateOnly() {
 function unloadStageUi() {
     Blockbench.removeListener('select_project', animateOnly);
     Blockbench.removeListener('load_project', animateOnly);
-    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_7__.unloadTimelineGrouping)();
+    (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.unloadScenePhysics)();
+    (0,_timelineGrouping__WEBPACK_IMPORTED_MODULE_8__.unloadTimelineGrouping)();
     restoreVariables();
-    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_8__.deleteScenePanel)();
-    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_5__.uninstallApi)();
-    _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.delete();
+    (0,_scenePanel__WEBPACK_IMPORTED_MODULE_9__.deleteScenePanel)();
+    (0,_templateRegistry__WEBPACK_IMPORTED_MODULE_6__.uninstallApi)();
+    _workspaceFormat__WEBPACK_IMPORTED_MODULE_7__.workspaceFormat.delete();
 }
 /** The actions, for the Tools menu */
 function createStageMenuItems() {
     const item = (id, name, icon, description, click) => ({
-        action: new Action(id, { name, icon, description, category: 'edit', condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace, click }),
+        action: new Action(id, { name, icon, description, category: 'edit', condition: _utils__WEBPACK_IMPORTED_MODULE_11__.isStrutWorkspace, click }),
         menuCategory: 'tools',
     });
     return [
@@ -21629,11 +22453,12 @@ function createStageMenuItems() {
                 icon: 'data_object',
                 description: 'The Variable Placeholders panel is hidden in a scene, which has no use for it; this shows it or hides it again',
                 category: 'view',
-                condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace,
+                condition: _utils__WEBPACK_IMPORTED_MODULE_11__.isStrutWorkspace,
                 click: toggleVariablePlaceholders,
             }),
             menuCategory: 'view',
         },
+        item('strut_workspace_physics_preview', 'Strut Scenes: Preview Physics', 'waves', 'Shows or hides the physics of the characters (their own, from their models) on the scene\'s animation, to see how it changes the scene. Only a preview: nothing is exported. Shows the game\'s bed from the Pack Creator link as something the physics collides with', () => (0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.setPhysicsPreview)(!(0,_scenePhysics__WEBPACK_IMPORTED_MODULE_5__.physicsPreviewOn)())),
         item('strut_workspace_check', 'Strut Scenes: Check the Scene', 'fact_check', 'Check the scene for what would stop an export or make it wrong', checkWorkspace),
         {
             action: new Action('strut_workspace_export', {
@@ -21641,7 +22466,7 @@ function createStageMenuItems() {
                 icon: 'save',
                 description: 'Export every character\'s clips into its clip set, and the scene\'s layout',
                 category: 'file',
-                condition: _utils__WEBPACK_IMPORTED_MODULE_10__.isStrutWorkspace,
+                condition: _utils__WEBPACK_IMPORTED_MODULE_11__.isStrutWorkspace,
                 click: exportWorkspace,
             }),
             menuCategory: 'file.export',
@@ -21663,7 +22488,7 @@ function bytesOfBase64(text) {
  * @returns {@code ok}, or why it could not be done
  */
 async function importScene(data) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     try {
         if (!data || typeof data.layout !== 'string' || !Array.isArray(data.actors) || data.actors.length === 0)
             return { ok: false, problem: 'there is nothing to open: the scene needs a layout and at least one actor' };
@@ -21671,11 +22496,11 @@ async function importScene(data) {
         try {
             layout = JSON.parse(data.layout);
         }
-        catch (_j) {
+        catch (_k) {
             return { ok: false, problem: 'the layout is not valid JSON' };
         }
         const namespace = (data.actors[0].skeleton.split(':')[0] || 'scene').replace(/[^a-z0-9_.-]/g, '');
-        _workspaceFormat__WEBPACK_IMPORTED_MODULE_6__.workspaceFormat.new();
+        _workspaceFormat__WEBPACK_IMPORTED_MODULE_7__.workspaceFormat.new();
         await new Promise(resolve => setTimeout(resolve, 600));
         const dialog = Dialog.open;
         if ((dialog === null || dialog === void 0 ? void 0 : dialog.id) === 'strut_scene_settings') {
@@ -21693,10 +22518,18 @@ async function importScene(data) {
             lead: (each === null || each === void 0 ? void 0 : each.lead) === true || id === 'host',
             camera: typeof (each === null || each === void 0 ? void 0 : each.camera) === 'string' ? each.camera : '',
         }));
-        const kind = (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_11__.parseTemplateList)([{ id: `import:${data.scene}`, name: data.scene, group: 'Opened', description: 'A scene opened from its layout', roles, clips: { naming: 'animation.{scene}.{phase}', freeClips: true } }], 'import').templates[0];
+        /* A scene whose settings name a kind the mod has (its type) opens as that kind, so its roles, its clips and what it still needs are the kind's; only a scene of no known kind is
+           opened as one of its own made from the layout */
+        await _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.refreshFolders(storage());
+        const wanted = typeof ((_b = layout.settings) === null || _b === void 0 ? void 0 : _b.type) === 'string' ? layout.settings.type : '';
+        const known = wanted === '' ? undefined : _templateRegistry__WEBPACK_IMPORTED_MODULE_6__.registry.list().map(entry => entry.template).find(template => { var _a; return ((_a = template.settings) === null || _a === void 0 ? void 0 : _a.type) === wanted || template.id.endsWith(`:${wanted}`); });
+        const kind = known !== null && known !== void 0 ? known : (0,_sceneTemplate__WEBPACK_IMPORTED_MODULE_12__.parseTemplateList)([{ id: `import:${data.scene}`, name: data.scene, group: 'Opened', description: 'A scene opened from its layout', roles, clips: { naming: 'animation.{scene}.{phase}', freeClips: true } }], 'import').templates[0];
         if (kind) {
             const opened = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(data.scene, namespace);
             opened.template = kind;
+            // the layout's settings are kept, so exporting the scene again writes them back
+            if (layout.settings !== null && typeof layout.settings === 'object' && !Array.isArray(layout.settings))
+                opened.settings = layout.settings;
             (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(opened);
         }
         const problems = [];
@@ -21709,9 +22542,9 @@ async function importScene(data) {
                     images.push({ name: actor.texture, content: await (0,_textureMatch__WEBPACK_IMPORTED_MODULE_1__.imageDataUrl)(image.content) });
             }
             const report = textureReport(model, images);
-            const section = (_b = model.extensions) === null || _b === void 0 ? void 0 : _b.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.SKELETON_SECTION);
+            const section = (_c = model.extensions) === null || _c === void 0 ? void 0 : _c.get(_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.SKELETON_SECTION);
             const own = section ? (0,_binary_skeletonId__WEBPACK_IMPORTED_MODULE_3__.decodeSkeletonId)(section) : null;
-            const role = (_d = (_c = layout.roles) === null || _c === void 0 ? void 0 : _c[actor.role]) !== null && _d !== void 0 ? _d : {};
+            const role = (_e = (_d = layout.roles) === null || _d === void 0 ? void 0 : _d[actor.role]) !== null && _e !== void 0 ? _e : {};
             (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.addActor)(actor.role, own !== null && own !== void 0 ? own : actor.skeleton, model, actor.name, Object.assign(Object.assign(Object.assign(Object.assign(Object.assign({}, (Array.isArray(role.compatible) && role.compatible.length > 0 ? { compatible: role.compatible.map(String) } : {})), (typeof role.camera === 'string' && role.camera !== '' ? { camera: role.camera } : {})), (role.required === true ? { required: true } : {})), (role.lead === true ? { lead: true } : {})), (typeof actor.character === 'string' && actor.character !== '' ? { character: actor.character } : {})), report.images);
             if (report.note !== '')
                 problems.push(`${actor.name}: ${report.note}`);
@@ -21722,33 +22555,33 @@ async function importScene(data) {
             if (!actor.animation)
                 continue;
             const group = groups.get(actor.role);
-            const raw = (0,_binary_animation__WEBPACK_IMPORTED_MODULE_12__.decodeAnimation)(bytesOfBase64(actor.animation.b64), actor.animation.name);
+            const raw = (0,_binary_animation__WEBPACK_IMPORTED_MODULE_13__.decodeAnimation)(bytesOfBase64(actor.animation.b64), actor.animation.name);
             for (const clip of raw.clips) {
                 let animation = made.get(clip.name);
                 if (!animation) {
-                    animation = new Animation({ name: clip.name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_13__.loopModeToLive)(clip.loop), length: clip.duration }).add();
+                    animation = new Animation({ name: clip.name, loop: (0,_binary_animationMapping__WEBPACK_IMPORTED_MODULE_14__.loopModeToLive)(clip.loop), length: clip.duration }).add();
                     made.set(clip.name, animation);
-                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.buildEffectsFromEvents)(animation, clip.events);
+                    (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_15__.buildEffectsFromEvents)(animation, clip.events);
                 }
-                (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_14__.addChannelsToAnimation)(animation, clip, group);
-                (_e = animation.calculateSnappingFromKeyframes) === null || _e === void 0 ? void 0 : _e.call(animation);
+                (0,_strutAnimationCodec__WEBPACK_IMPORTED_MODULE_15__.addChannelsToAnimation)(animation, clip, group);
+                (_f = animation.calculateSnappingFromKeyframes) === null || _f === void 0 ? void 0 : _f.call(animation);
             }
         }
         /* What the layout says about each clip is kept with it. */
         const meta = (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.metaOrNew)(data.scene, namespace);
         meta.scene = data.scene;
         meta.namespace = namespace;
-        for (const [name, entry] of Object.entries((_f = layout.clips) !== null && _f !== void 0 ? _f : {})) {
+        for (const [name, entry] of Object.entries((_g = layout.clips) !== null && _g !== void 0 ? _g : {})) {
             if (!made.has(name))
                 problems.push(`the layout lists the clip ${name}, but no role's file has it`);
             meta.animations[name] = Object.assign(Object.assign(Object.assign({}, (typeof entry.phase === 'string' ? { phase: entry.phase } : {})), (Number.isInteger(entry.variant) ? { variant: entry.variant } : {})), (typeof entry.side === 'string' ? { side: entry.side } : {}));
         }
         (0,_stageProject__WEBPACK_IMPORTED_MODULE_2__.writeMeta)(meta);
         for (const name of made.keys()) {
-            if (!(name in ((_g = layout.clips) !== null && _g !== void 0 ? _g : {})))
+            if (!(name in ((_h = layout.clips) !== null && _h !== void 0 ? _h : {})))
                 problems.push(`the clip ${name} is in a role's file, but the layout does not list it`);
         }
-        (_h = [...made.values()][0]) === null || _h === void 0 ? void 0 : _h.select();
+        (_j = [...made.values()][0]) === null || _j === void 0 ? void 0 : _j.select();
         if (problems.length > 0)
             say('Scene opened', problems.join('\n'));
         return { ok: true };
