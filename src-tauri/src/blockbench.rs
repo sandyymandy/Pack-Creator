@@ -630,17 +630,28 @@ const SCRIPT: &str = r#"(async (job) => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const bytesOf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
-  /* The toolkit is installed from the Pack Creator's copy, and again whenever a newer release has been downloaded: the old one is uninstalled first. Installed (not just
-     loaded), so Blockbench loads it by itself the next time it starts. The bridge lets the Pack Creator reach this Blockbench while it is open. */
-  const have = Plugins.installed.find(p => p.id === 'strut_toolkit');
-  let seen = null;
-  try { seen = localStorage.getItem('pc_strut_tag'); } catch (e) { /* no storage */ }
+  /* A plugin is put in only when Blockbench has none of that id, or the one it has is older than the Pack Creator's copy. A newer one (an experimental build, say) is left
+     alone, as is one that is the same, and a second copy of the same id (what a double install leaves) is taken out. Installed (not just loaded), so Blockbench loads it by
+     itself the next time it starts. */
+  const nums = v => String(v || '0').replace(/^v/i, '').split(/[.+-]/).map(n => parseInt(n, 10) || 0);
+  const older = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < Math.max(x.length, y.length, 3); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); } return false; };
 
-  if (!have || seen !== job.tag) {
-    if (have) { try { await have.uninstall(); } catch (e) { /* replaced below anyway */ } }
-    await new Plugin().loadFromFile({ path: job.toolkit }, false);
-    try { localStorage.setItem('pc_strut_tag', job.tag); } catch (e) { /* no storage */ }
-  }
+  const ensure = async (id, want, path) => {
+    const here = Plugins.all.filter(p => p.id === id && p.installed);
+    let best = null;
+
+    for (const p of here) if (!best || older(best.version, p.version)) best = p;
+
+    if (best && !older(best.version, want)) {
+      for (const p of here) if (p !== best) { try { await p.uninstall(); } catch (e) { /* only a spare copy */ } }
+      return;
+    }
+
+    for (const p of here) { try { await p.uninstall(); } catch (e) { /* replaced below anyway */ } }
+    await new Plugin().loadFromFile({ path }, false);
+  };
+
+  await ensure('strut_toolkit', job.toolkitVersion, job.toolkit);
 
   try {
     const ours = p => String(p).split('\\').join('/').indexOf('/PleasureHorizonsPackCreator/blockbench/') >= 0;
@@ -651,12 +662,7 @@ const SCRIPT: &str = r#"(async (job) => {
     }
   } catch (e) { /* no storage: the toolkit is told again next time */ }
 
-  const link = Plugins.all.find(p => p.id === 'pc_bridge');
-
-  if (!link || !link.installed || link.version !== job.bridgeVersion) {
-    if (link) { try { await link.uninstall(); } catch (e) { /* replaced below anyway */ } }
-    try { await new Plugin().loadFromFile({ path: job.bridge }, false); } catch (e) { /* the link is only a convenience */ }
-  }
+  try { await ensure('pc_bridge', job.bridgeVersion, job.bridge); } catch (e) { /* the link is only a convenience */ }
 
   for (let i = 0; i < 50 && !(BarItems.import_strut_binary_model && BarItems.export_strut_binary_model); i++) await wait(200);
 
@@ -732,6 +738,14 @@ fn file_arg(path: &Path) -> Result<Value, String> {
     }))
 }
 
+/// The version a plugin file says it has (`"name":"<id>","version":"x.y.z"` in the package data the toolkit carries); "0" when it says none.
+fn file_version(path: &Path, id: &str) -> String {
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let key = format!("\"name\":\"{id}\",\"version\":\"");
+
+    text.find(&key).map(|i| text[i + key.len()..].chars().take_while(|c| *c != '"').collect::<String>()).filter(|v| !v.is_empty()).unwrap_or_else(|| "0".to_string())
+}
+
 /// What the script is told about the plugin, whichever way it goes.
 fn plugin_data() -> Result<Value, String> {
     /* A look for a newer release first; with no network the copy there is is used. */
@@ -743,6 +757,7 @@ fn plugin_data() -> Result<Value, String> {
         "toolkit": toolkit.display().to_string().replace('\\', "/"),
         "bridge": bridge.display().to_string().replace('\\', "/"),
         "tag": installed_marker(),
+        "toolkitVersion": file_version(&toolkit, "strut_toolkit"),
         "bridgeVersion": BRIDGE_VERSION,
         "actorFolders": actor_folders(),
         "templateFolders": template_folders(),
