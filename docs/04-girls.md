@@ -47,7 +47,7 @@ Her file is a set of **components**, each a block of settings named like `pleasu
 
 ### Cumflation
 
-A scene that ends inside her leaves a **load** in her. The load fills her belly (it swells, and the weight shows in how she walks and works), leaks out of her when she is not plugged, and is absorbed over time. A girl who is into it (the `cumflation` kink) is not slowed by being full. A pack decides three things for a girl:
+A scene that ends inside her leaves a **load** in her, in one of three chambers: the womb, the stomach (oral scenes, which digests rather than leaks) or the bowel (anal scenes). The scene's `fills` setting picks the chamber ([scene settings](doc:scenes)). The load fills her belly (it swells, and the weight shows in how she walks and works), leaks out of her when she is not plugged, and is absorbed over time. A girl who is into it (the `cumflation` kink) is not slowed by being full. A pack decides three things for a girl:
 
 - **Whether she can be filled at all.** `supports_cumflation` in `identity` is true unless you set it to false, which keeps the load off her. `supports_pregnancy` does the same for pregnancy.
 - **Where it goes in and out.** `holes` names the bone of each hole: `vaginal` (default `vagina`), `anal` (default `asshole`) and `oral` (default `mouth`). Leaking and plugs use these bones, so each has to be a bone of her model. The checks warn about a name her model does not have, and say so when she has neither a `vagina` nor an `asshole` bone and no `holes`.

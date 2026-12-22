@@ -2693,6 +2693,19 @@
         "description": "The kinks the scene is about. A girl judges a scene by these alone: a favourite makes her want it, her hard limit makes her refuse."
       },
       {
+        "name": "fills",
+        "kind": "choice",
+        "options": [
+          "womb",
+          "stomach",
+          "bowel",
+          "vaginal",
+          "oral",
+          "anal"
+        ],
+        "description": "Which of her chambers the scene's finishes fill: womb (the default), stomach for oral scenes or bowel for anal ones. vaginal, oral and anal mean the same. A cue that names a chamber itself (cumflate:stomach:40) wins over this."
+      },
+      {
         "name": "tags",
         "kind": "list",
         "of": "taste_tag",

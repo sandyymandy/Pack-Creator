@@ -536,3 +536,17 @@ fn cumflation_names_bones_her_model_has() {
     assert_eq!(found(r#""pleasurehorizons:inflation": { "channels": [ { "scale": [1, 1] } ] }"#), vec!["missing-field", "wrong-type"]);
     assert_eq!(found(r#""pleasurehorizons:inflation": { "belly": { "size": 0 } }"#), vec!["wrong-type"]);
 }
+
+#[test]
+fn a_scene_says_which_chamber_it_fills() {
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "type": "on_bed", "fills": "bowel" }"#), Vec::<String>::new());
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "fills": "stomach" }"#), Vec::<String>::new());
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "fills": "belly" }"#), vec!["bad-choice"]);
+
+    for cue in ["cumflate", "cumflate_80", "cumflate:stomach:40", "cumflate_anal_30", "cumflate_oral", "cumflate:womb"] {
+        assert!(super::cues::is_cumflate(cue) || cue == "cumflate" || cue == "cumflate_80", "{cue}");
+    }
+
+    assert!(!super::cues::is_cumflate("cumflate:sideways:40"));
+    assert!(!super::cues::is_cumflate("cumflated"));
+}

@@ -44,6 +44,8 @@ Pick the type by what the animations assume. A bed scene is positioned by the be
 
 `kinks` is what the scene is about: `romantic`, `oral`, `anal`, `rough`, `breeding`, `cumflation`, `toys`, `dominant`, `submissive` and `exhibitionist`. A girl judges a scene by these alone: a favourite makes her want it, her hard limit makes her refuse it.
 
+`fills` is which of her chambers the scene's finishes fill: `womb` (the default), `stomach` for an oral scene or `bowel` for an anal one (`vaginal`, `oral` and `anal` mean the same). A cue can name its own chamber and then wins: `cumflate:stomach:40`, `cumflate_anal_30`.
+
 `tags` is what the scene appeals to in talk and gifts terms. The tags are `food`, `nature`, `luxury`, `work`, `adventure`, `kind`, `bold`, `playful`, `honest`, `calm`, `social` and `romantic`.
 
 ## Behaviour switches

@@ -53,13 +53,25 @@ fn sound_list(sink: &mut Sink, node: &Node, reference: &Reference, facts: &PackF
     }
 }
 
+/// A cumflate cue with a chamber and an amount in its name: `cumflate:stomach:40`, `cumflate_anal_30`, `cumflate_oral`. The game reads the chamber (womb, stomach, bowel or
+/// the hole's name) and the amount from the cue itself, so each of these is a cue of its own that no list can hold.
+pub fn is_cumflate(cue: &str) -> bool {
+    let Some(rest) = cue.strip_prefix("cumflate") else { return false };
+
+    !rest.is_empty()
+        && rest.starts_with(['_', ':'])
+        && rest[1..].split([':', '_']).all(|part| {
+            !part.is_empty() && (part.chars().all(|c| c.is_ascii_digit() || c == '.') || ["womb", "stomach", "bowel", "vaginal", "oral", "anal", "mouth", "throat", "vagina", "pussy", "ass", "butt"].contains(&part))
+        })
+}
+
 /// A cue that no animation fires never plays. The nearest known cue is offered, because it is nearly always a typing mistake.
 fn cue_key(sink: &mut Sink, text: &str, start: usize, end: usize, reference: &Reference, facts: &PackFacts) {
     let lower = text.to_lowercase();
 
     /* A key may name several cues with dashes, as a marker does. */
     for cue in cues_of(&lower) {
-        if reference.known_cues.contains(&cue) || facts.cues.contains(&cue) {
+        if reference.known_cues.contains(&cue) || facts.cues.contains(&cue) || is_cumflate(&cue) {
             continue;
         }
 
