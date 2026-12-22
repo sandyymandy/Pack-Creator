@@ -6,6 +6,9 @@ The **Problems** panel names each check by a short code. These are the ones for 
 |---|---|---|
 | `old-scene-gate` | A scene sets `requires_affection` or `min_stage`, which the game no longer reads | Use `min_bond` (4 to 6): scenes need Friends with benefits |
 | `unknown-id` | A personality names a taste tag, kink or trait the game does not have | Use one the message lists ([personality files](doc:traits)) |
+| `hole-unknown-bone` | A bone named in `holes` is not a bone of her model | Use a bone the message lists ([cumflation](doc:girls)) |
+| `inflation-unknown-bone` | An `inflation` channel names a bone her model lacks, so nothing grows | Use a bone the message lists |
+| `holes-not-found` | Her models have no `vagina` or `asshole` bone and no `holes` component, so nothing can leak from her | Add `holes` naming her bones, or set `supports_cumflation` to false |
 | `scene-without-animation` | A scene the pack adds has no animation | Add the scene's layout and role folders ([scene animations](doc:animations)) |
 | `scene-json-legacy` | A scene still has its settings in a data file (`data/<namespace>/scenes/<scene>.json`) | **Fix** moves them into the layout's `settings` (made if the scene has none) |
 | `layout-without-settings` | A scene layout has no `settings`: the game has nothing to read the scene's type and affection from | Fill them in (the layout's Form), or **Fix** moves them in from the scene's data file |

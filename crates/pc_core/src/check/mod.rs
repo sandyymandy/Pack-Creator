@@ -265,6 +265,7 @@ pub fn check_text(rel: &str, text: &str, reference: &Reference, facts: &PackFact
         FileKind::Girl => {
             girl::check(&mut sink, &root, &stem, reference, facts);
             bones::merchant(&mut sink, &root, &stem, facts);
+            bones::cumflation(&mut sink, &root, &stem, facts);
         }
         FileKind::Scene => scene::check(&mut sink, &root, reference),
         FileKind::Trait => trait_file::check(&mut sink, &root, reference),

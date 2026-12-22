@@ -36,15 +36,36 @@ Her file is a set of **components**, each a block of settings named like `pleasu
 | `body` | Her skeleton (`body_type`), height, how a held item sits in her hand, flat lighting, whether she refuses single beds |
 | `stats` | Health, speed (0.2 is a walking player), attack damage, and how large her belly can grow |
 | `taste` | The `tame_item` she follows and accepts. Each wild girl should have her own |
-| `personality` | Her archetype: `shy`, `bold`, `motherly`, `bratty` or `stoic`. It biases the likes and dislikes she is rolled once |
 | `dialogue` | The lines she says when given a gift she likes or loves |
 | `ai` | Her instincts, and the brain preset they start from |
 | `personality` | Her archetype (`shy`, `bold`, `motherly`, `bratty`, `stoic` or one of your pack's), and any kinks or traits fixed outright |
-| `holes` | Where on her body a scene can reach |
-| `inflation` | How her bones swell when she is filled |
+| `holes` | The bones of her vagina, anal hole and mouth, which fluid leaves from and plugs sit in |
+| `inflation` | Which bones swell, and by how much, as her belly fills ([cumflation](doc:girls)) |
 | `scenes` | Scene ids that are hers, offered whatever her taste says |
 | `spawn` | Where and when a wild girl appears by herself |
 | `merchant` | How often a merchant visits, how she wanders, and how she dresses as trust grows |
+
+### Cumflation
+
+A scene that ends inside her leaves a **load** in her. The load fills her belly (it swells, and the weight shows in how she walks and works), leaks out of her when she is not plugged, and is absorbed over time. A girl who is into it (the `cumflation` kink) is not slowed by being full. A pack decides three things for a girl:
+
+- **Whether she can be filled at all.** `supports_cumflation` in `identity` is true unless you set it to false, which keeps the load off her. `supports_pregnancy` does the same for pregnancy.
+- **Where it goes in and out.** `holes` names the bone of each hole: `vaginal` (default `vagina`), `anal` (default `asshole`) and `oral` (default `mouth`). Leaking and plugs use these bones, so each has to be a bone of her model. The checks warn about a name her model does not have, and say so when she has neither a `vagina` nor an `asshole` bone and no `holes`.
+- **How her body swells.** `inflation` lists channels, each a `bone`, a `scale` [x, y, z] gained for each resting belly of growth, an optional `offset` [x, y, z] in model pixels, and an optional `from`: the growth at which that bone starts (a chest that only swells past 1.5 bellies). With no `inflation` her `belly` bone alone grows evenly. `belly` sets how the two-part belly (`ball` for the womb, `fat` for the stomach) is fitted: `size`, `offset`, `ball`, `fat`.
+
+```json
+"pleasurehorizons:holes": { "vaginal": "vagina", "anal": "asshole", "oral": "mouth" },
+"pleasurehorizons:inflation": {
+  "channels": [
+    { "bone": "belly", "scale": [1.0, 1.0, 1.0] },
+    { "bone": "hip", "scale": [0.02, 0.0, 0.015] },
+    { "bone": "boobs", "scale": [0.03, 0.02, 0.03], "from": 1.5 }
+  ],
+  "belly": { "size": 1.0, "ball": 1.0, "fat": 1.0 }
+}
+```
+
+`stats` sets how large her belly can grow. A scene says it is about cumflation by listing the `cumflation` kink ([scene settings](doc:scenes)), and the fluid itself comes from the `cumin` cue of its animations ([cues](doc:cues)).
 
 ### Body, and the held item
 

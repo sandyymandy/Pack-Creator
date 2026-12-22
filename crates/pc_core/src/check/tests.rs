@@ -516,3 +516,23 @@ fn a_pack_personality_is_a_choice_for_a_girl() {
 
     assert!(!check_text(GIRL, &girl("fiery"), &reference(), &facts).iter().any(|d| d.code == "bad-choice"));
 }
+
+#[test]
+fn cumflation_names_bones_her_model_has() {
+    let mut facts = PackFacts::default();
+    let model = format!("data/pleasurehorizons/asset_sync/{}", crate::paths::girl_model("nude", "amber"));
+
+    facts.model_bones.insert(model, ["belly", "hip", "vagina", "asshole", "mouth"].iter().map(|b| b.to_string()).collect());
+
+    let found = |components: &str| -> Vec<String> {
+        let text = format!(r#"{{ "id": "amber", "type": "settler", "components": {{ {components} }} }}"#);
+
+        check_text(GIRL, &text, &reference(), &facts).into_iter().filter(|d| d.code != "missing-component" && d.code != "girl-without-files").map(|d| d.code).collect()
+    };
+
+    assert_eq!(found(r#""pleasurehorizons:holes": { "vaginal": "vagina", "anal": "asshole" }, "pleasurehorizons:inflation": { "channels": [ { "bone": "belly", "scale": [1, 1, 1] }, { "bone": "hip", "scale": [0.02, 0, 0.01], "from": 1.5 } ], "belly": { "size": 1.2, "offset": [0, 1, 0] } }"#), Vec::<String>::new());
+    assert_eq!(found(r#""pleasurehorizons:holes": { "vaginal": "pussy" }"#), vec!["hole-unknown-bone"]);
+    assert_eq!(found(r#""pleasurehorizons:inflation": { "channels": [ { "bone": "bely", "scale": [1, 1, 1] } ] }"#), vec!["inflation-unknown-bone"]);
+    assert_eq!(found(r#""pleasurehorizons:inflation": { "channels": [ { "scale": [1, 1] } ] }"#), vec!["missing-field", "wrong-type"]);
+    assert_eq!(found(r#""pleasurehorizons:inflation": { "belly": { "size": 0 } }"#), vec!["wrong-type"]);
+}

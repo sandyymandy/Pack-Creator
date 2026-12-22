@@ -101,6 +101,107 @@ pub fn merchant(sink: &mut Sink, root: &Node, girl: &str, facts: &PackFacts) {
 }
 
 // =================================================================
+// Cumflation: her holes and how her body swells
+// =================================================================
+
+/// The bone names the game looks for when a girl's file does not name her holes.
+const DEFAULT_HOLES: [(&str, &str); 3] = [("vaginal", "vagina"), ("anal", "asshole"), ("oral", "mouth")];
+
+/// What cumflation reads from a girl's file: the bones of her holes (`holes`), the bones that swell as she fills (`inflation`), and whether she can be filled at all (`identity`).
+/// A bone that her model lacks does nothing in the game and nothing says so, so each is looked up here.
+pub fn cumflation(sink: &mut Sink, root: &Node, girl: &str, facts: &PackFacts) {
+    let Some(components) = root.get("components").map(|c| &c.value) else { return };
+    let component = |name: &str| components.get(&format!("{GAME_NAMESPACE}:{name}")).or_else(|| components.get(name)).map(|m| &m.value);
+    let bones = girl_bones(facts, girl);
+    let model = format!("{girl}'s models");
+
+    /* A girl who says she cannot be filled has nothing to check. */
+    let can_fill = component("identity").and_then(|i| i.get("supports_cumflation")).map_or(true, |m| !matches!(m.value.value, crate::json_ast::Value::Bool(false)));
+
+    if let Some(holes) = component("holes") {
+        for (key, _) in DEFAULT_HOLES {
+            let Some(member) = holes.get(key) else { continue };
+
+            match (member.value.as_str(), &bones) {
+                (Some(name), Some(bones)) if !bones.contains(name) => unknown_bone(sink, "hole-unknown-bone", name, bones, &model, member.value.start, member.value.end),
+                (Some(_), _) => {}
+                (None, _) => sink.error("wrong-type", format!("\"{key}\" is the name of the bone of that hole, as text."), member.value.start, member.value.end),
+            }
+        }
+    } else if can_fill {
+        /* With no holes component the game looks for the usual names; the vagina is the one fluid leaves from. */
+        if let Some(bones) = &bones {
+            if !bones.contains("vagina") && !bones.contains("asshole") {
+                sink.info("holes-not-found", format!("{girl}'s models have no bone called \"vagina\" or \"asshole\", so nothing can leak from her. Add a pleasurehorizons:holes component naming her bones, or switch it off with \"supports_cumflation\": false in identity."), root.start, root.start + 1);
+            }
+        }
+    }
+
+    let Some(inflation) = component("inflation") else { return };
+
+    if let Some(channels) = inflation.get("channels") {
+        let Some(list) = channels.value.as_array() else {
+            sink.error("wrong-type", "\"channels\" is a list of { \"bone\", \"scale\" } objects.", channels.value.start, channels.value.end);
+            return;
+        };
+
+        for channel in list {
+            if channel.as_object().is_none() {
+                sink.error("wrong-type", "A channel is an object: { \"bone\": \"belly\", \"scale\": [1, 1, 1] }.", channel.start, channel.end);
+                continue;
+            }
+
+            match channel.get("bone") {
+                None => sink.error("missing-field", "A channel needs a \"bone\": the bone that grows.", channel.start, channel.start + 1),
+                Some(member) => match (member.value.as_str(), &bones) {
+                    (Some(name), Some(bones)) if !bones.contains(name) => unknown_bone(sink, "inflation-unknown-bone", name, bones, &model, member.value.start, member.value.end),
+                    (Some(_), _) => {}
+                    (None, _) => sink.error("wrong-type", "\"bone\" is the name of a bone, as text.", member.value.start, member.value.end),
+                },
+            }
+
+            for key in ["scale", "offset"] {
+                if let Some(member) = channel.get(key) {
+                    three_numbers(sink, key, &member.value);
+                }
+            }
+
+            if let Some(member) = channel.get("from") {
+                if member.value.as_f64().map_or(true, |n| n < 0.0) {
+                    sink.error("wrong-type", "\"from\" is how far the belly must have grown before this bone starts to (0 or more, 1 is one resting belly).", member.value.start, member.value.end);
+                }
+            }
+        }
+    }
+
+    if let Some(belly) = inflation.get("belly") {
+        if belly.value.as_object().is_none() {
+            sink.error("wrong-type", "\"belly\" is an object: { \"size\", \"offset\", \"ball\", \"fat\" }.", belly.value.start, belly.value.end);
+        } else {
+            for key in ["size", "ball", "fat"] {
+                if let Some(member) = belly.value.get(key) {
+                    if member.value.as_f64().map_or(true, |n| n <= 0.0) {
+                        sink.error("wrong-type", format!("\"{key}\" is a number above 0 (1 is as fitted)."), member.value.start, member.value.end);
+                    }
+                }
+            }
+
+            if let Some(member) = belly.value.get("offset") {
+                three_numbers(sink, "offset", &member.value);
+            }
+        }
+    }
+}
+
+fn three_numbers(sink: &mut Sink, key: &str, node: &Node) {
+    let ok = node.as_array().is_some_and(|list| list.len() == 3 && list.iter().all(|n| n.as_f64().is_some()));
+
+    if !ok {
+        sink.error("wrong-type", format!("\"{key}\" is three numbers: [x, y, z]."), node.start, node.end);
+    }
+}
+
+// =================================================================
 // Armour
 // =================================================================
 
