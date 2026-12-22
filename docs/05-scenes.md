@@ -6,16 +6,15 @@ A scene is **one file**: its layout, `data/<namespace>/asset_sync/strut/scenes/<
 {
   "settings": {
     "type": "on_bed",
-    "requires_affection": 3,
-    "min_stage": "close",
-    "tags": ["romantic"]
+    "min_bond": 4,
+    "kinks": ["romantic"]
   },
   "roles": { "host": { "clipSet": "scenes/hug/host", "skeleton": "pleasurehorizons:jenny" }, "male": { "clipSet": "scenes/hug/male", "skeleton": "pleasurehorizons:male" } },
   "clips": {}
 }
 ```
 
-Every setting, its range and its meaning is in [Scene settings](ref:scene). Open the layout in the editor and its **Form** shows the settings (the roles and clips are made in Blockbench with **Edit in Blockbench**, or in the JSON view); a setting the form does not know is kept as it is. `min_stage` (stranger, acquaintance, friend, close, lover or partner) is the stage of the relationship she needs before the scene is offered.
+Every setting, its range and its meaning is in [Scene settings](ref:scene). Open the layout in the editor and its **Form** shows the settings (the roles and clips are made in Blockbench with **Edit in Blockbench**, or in the JSON view); a setting the form does not know is kept as it is. `min_bond` (4 to 6) is the bond level she needs with the player before the scene is offered. Scenes are for Friends with benefits, which starts at bond 4, so 4 is the default and the lowest. `requires_affection` and `min_stage` no longer do anything; the checks warn about them.
 
 ## Type
 
@@ -39,11 +38,13 @@ Pick the type by what the animations assume. A bed scene is positioned by the be
 - `body_types` limits the scene to girls built on those skeletons. Empty means every body.
 - `supported_girls` gives the scene only to those girls. `unsupported_girls` gives it to everyone but those. Use one, not both.
 - `girl_overrides` replaces any setting of the scene for one girl, by her id. Use it when one girl needs a different threshold or bed offset without a second scene file.
-- `requires_affection` is the affection she needs before she agrees.
+- `min_bond` is the bond level she needs before she agrees (4 to 6).
 
-## Tags
+## Kinks and tags
 
-`tags` is what the scene appeals to. A girl's tastes decide how she reacts. The tags are `food`, `nature`, `luxury`, `work`, `adventure`, `kind`, `bold`, `playful`, `honest`, `calm`, `social` and `romantic`.
+`kinks` is what the scene is about: `romantic`, `oral`, `anal`, `rough`, `breeding`, `cumflation`, `toys`, `dominant`, `submissive` and `exhibitionist`. A girl judges a scene by these alone: a favourite makes her want it, her hard limit makes her refuse it.
+
+`tags` is what the scene appeals to in talk and gifts terms. The tags are `food`, `nature`, `luxury`, `work`, `adventure`, `kind`, `bold`, `playful`, `honest`, `calm`, `social` and `romantic`.
 
 ## Behaviour switches
 

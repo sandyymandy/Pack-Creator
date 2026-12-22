@@ -34,7 +34,7 @@ pub fn girl(spec: &GirlSpec) -> String {
 pub fn scene(scene_type: &str) -> String {
     pretty(&json!({
         "type": scene_type,
-        "requires_affection": 0,
+        "min_bond": 4,
         "body_types": [],
         "tags": []
     }))
@@ -46,6 +46,15 @@ pub fn trait_file(category: &str) -> String {
         "description": "What she does, in a sentence.",
         "params": {},
         "goals": []
+    }))
+}
+
+/// A personality with a few leanings to start from: likes (`taste`), kinks and the odds of traits, each -2 to 2 (odds: 1 is as usual).
+pub fn personality() -> String {
+    pretty(&json!({
+        "taste": { "calm": 1 },
+        "kinks": { "romantic": 1 },
+        "traits": { "possessive": 1.0 }
     }))
 }
 

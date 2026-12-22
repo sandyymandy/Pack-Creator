@@ -13,6 +13,7 @@ pub fn check(sink: &mut Sink, root: &Node, reference: &Reference) {
 
     /* girl_overrides is checked below: its entries are objects of the same settings. */
     check_object(sink, root, &reference.scene_fields, "a scene", &["girl_overrides"]);
+    old_gate(sink, root);
 
     let supported = root.get("supported_girls");
     let unsupported = root.get("unsupported_girls");
@@ -32,6 +33,7 @@ pub fn check(sink: &mut Sink, root: &Node, reference: &Reference) {
 
         for entry in entries {
             check_object(sink, &entry.value, &override_fields, &format!("the override for {}", entry.key), &[]);
+            old_gate(sink, &entry.value);
         }
     }
 
@@ -39,4 +41,13 @@ pub fn check(sink: &mut Sink, root: &Node, reference: &Reference) {
         sink.info("empty-scene", "This scene sets nothing, so it is a scene with the default settings. Add a \"type\", such as \"on_bed\".", root.start, root.end);
     }
 
+}
+
+/// `requires_affection` and `min_stage` gated scenes before the bond levels. They are still read and now do nothing.
+fn old_gate(sink: &mut Sink, object: &Node) {
+    for key in ["requires_affection", "min_stage"] {
+        if let Some(member) = object.get(key) {
+            sink.warn("old-scene-gate", format!("\"{key}\" is no longer used since 0.9: scenes need Friends with benefits. Use \"min_bond\" (4 to 6) to ask for more."), member.key_start, member.key_end);
+        }
+    }
 }

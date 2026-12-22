@@ -2,7 +2,7 @@
   "format": 2,
   "components": {
     "pleasurehorizons:identity": {
-      "description": "Her name and spawn egg colours.",
+      "description": "Her name, spawn egg colours, and which body systems she supports.",
       "required": true,
       "fields": [
         {
@@ -24,6 +24,20 @@
           "required": false,
           "description": "Spot colour of her spawn egg.",
           "default": "#FFFFFF"
+        },
+        {
+          "name": "supports_pregnancy",
+          "kind": "boolean",
+          "required": false,
+          "description": "Whether she can have a cycle, conceive and give birth. False keeps pregnancy off for her.",
+          "default": true
+        },
+        {
+          "name": "supports_cumflation",
+          "kind": "boolean",
+          "required": false,
+          "description": "Whether she can be filled (cumflation, leaking, plugs). False keeps the Load off for her.",
+          "default": true
         }
       ]
     },
@@ -168,6 +182,61 @@
       ],
       "default": {}
     },
+    "pleasurehorizons:inflation": {
+      "description": "Which bones grow as her belly fills, and how much.",
+      "required": false,
+      "fields": [
+        {
+          "name": "channels",
+          "kind": "object",
+          "required": false,
+          "description": "The bones that grow as her belly fills. Each has a bone name, a scale [x, y, z] gained per unit of growth (1 is one resting belly size past rest), an optional offset [x, y, z] in model pixels per unit of growth, and an optional from, the growth it starts at. Leave it out for her belly alone, growing evenly.",
+          "default": []
+        },
+        {
+          "name": "belly",
+          "kind": "object",
+          "required": false,
+          "description": "How the two-part belly sits on her, if fitting it to her belly mesh alone is off: size (1 as fitted), offset [x, y, z] in model pixels (y up, -z forward), and the ball's (womb) and the fat's (stomach) size against the rest. Leave it out to fit by her belly mesh.",
+          "default": {
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      ],
+      "default": {}
+    },
+    "pleasurehorizons:holes": {
+      "description": "Which bone of her model each hole is.",
+      "required": false,
+      "fields": [
+        {
+          "name": "vaginal",
+          "kind": "text",
+          "required": false,
+          "description": "The bone fluid leaves her vagina from.",
+          "default": "vagina"
+        },
+        {
+          "name": "anal",
+          "kind": "text",
+          "required": false,
+          "description": "The bone of her anal hole.",
+          "default": "asshole"
+        },
+        {
+          "name": "oral",
+          "kind": "text",
+          "required": false,
+          "description": "The bone of her mouth.",
+          "default": "mouth"
+        }
+      ],
+      "default": {}
+    },
     "pleasurehorizons:taste": {
       "description": "What draws her in: the item that tames her.",
       "required": true,
@@ -181,14 +250,14 @@
       ]
     },
     "pleasurehorizons:personality": {
-      "description": "Her archetype, which biases her rolled tastes.",
+      "description": "Her archetype, which leans her rolled likes, kinks and traits, and any kinks or traits her file fixes.",
       "required": false,
       "fields": [
         {
           "name": "personality",
           "kind": "choice",
           "required": false,
-          "description": "Her archetype. It biases how her likes and dislikes are rolled once.",
+          "description": "Her archetype. It leans how her likes, kinks and traits are rolled. Any file in data/<namespace>/personalities/ adds one.",
           "options": [
             "shy",
             "bold",
@@ -197,6 +266,20 @@
             "stoic"
           ],
           "default": "stoic"
+        },
+        {
+          "name": "kinks",
+          "kind": "object",
+          "required": false,
+          "description": "Kinks set outright, over her roll: 2 a favourite, -2 a hard limit, -1 to 1 in between.",
+          "default": {}
+        },
+        {
+          "name": "traits",
+          "kind": "object",
+          "required": false,
+          "description": "Traits set outright, over her roll. At most one per slot (heart, body, work); a later one replaces an earlier one in the same slot.",
+          "default": []
         }
       ],
       "default": {}
@@ -229,21 +312,21 @@
       "default": {}
     },
     "pleasurehorizons:ai": {
-      "description": "How she behaves: her traits, one for each category.",
+      "description": "How she behaves: her instincts, one for each category.",
       "required": false,
       "fields": [
         {
-          "name": "traits",
+          "name": "instincts",
           "kind": "object",
           "required": false,
-          "description": "How she behaves, as one trait for each category: { \"movement\": \"flier\", \"temperament\": { \"type\": \"skittish\", \"distance\": 10 } }. A category she leaves out gives her its default trait.",
+          "description": "How she behaves, as one instinct for each category: { \"movement\": \"flier\", \"temperament\": { \"type\": \"skittish\", \"distance\": 10 } }. A category she leaves out gives her its default instinct. (Packs made earlier call this \"traits\"; that still works.)",
           "default": {}
         },
         {
           "name": "preset",
           "kind": "text",
           "required": false,
-          "description": "The brain preset her traits start from. Leave it out for the standard one. A wild girl with no brain has none.",
+          "description": "The brain preset her instincts start from. Leave it out for the standard one. A wild girl with no brain has none.",
           "default": ""
         }
       ],
@@ -420,7 +503,7 @@
     },
     "pleasurehorizons:chest": {
       "description": "Lets her carry a chest that a player can fill. Leave it out for a girl who cannot.",
-      "required": false,
+      "required": true,
       "fields": [
         {
           "name": "bone",
@@ -517,7 +600,8 @@
           "name": "options",
           "kind": "object",
           "required": false,
-          "description": "What can differ from girl to girl. Each is { \"type\": \"choice\" | \"colours\" | \"slider\" | \"flag\", \"id\": \"...\", ... }: a choice has variants (a label and the bones it shows), colours have slots (the bones each tints) and presets, a slider has min, max, default and effects (bone_scale, bone_offset, max_health, body_scale), a flag has the bones it shows."
+          "description": "What can differ from girl to girl. Each is { \"type\": \"choice\" | \"colours\" | \"slider\" | \"flag\", \"id\": \"...\", ... }: a choice has variants (a label and the bones it shows), colours have slots (the bones each tints) and presets, a slider has min, max, default and effects (bone_scale, bone_offset, max_health, body_scale), a flag has the bones it shows.",
+          "default": []
         },
         {
           "name": "plain_bones",
@@ -582,6 +666,27 @@
           ]
         }
       ]
+    },
+    "pleasurehorizons:scenes": {
+      "description": "Her signature scenes, which she always offers, and the ones she will never do.",
+      "required": false,
+      "fields": [
+        {
+          "name": "signature",
+          "kind": "object",
+          "required": false,
+          "description": "Scene ids that are hers. Once she is close enough for one, she offers it whatever her taste says; the stage and affection it asks for still apply.",
+          "default": []
+        },
+        {
+          "name": "never",
+          "kind": "object",
+          "required": false,
+          "description": "Scene ids she will not do, however close you are.",
+          "default": []
+        }
+      ],
+      "default": {}
     }
   },
   "archetypes": {
@@ -602,945 +707,6 @@
     ]
   },
   "ai": {
-    "trait_capabilities": {
-      "movement": {
-        "category": "movement",
-        "description": "How she gets around: ground, flying or flying_walks_indoors.",
-        "kind": "movement",
-        "options": [
-          "ground",
-          "flying",
-          "flying_walks_indoors"
-        ]
-      },
-      "fall_damage": {
-        "category": "movement",
-        "description": "Whether a fall hurts her.",
-        "kind": "boolean"
-      },
-      "accepts_collar": {
-        "category": "interaction",
-        "description": "Whether a player can put a collar on her.",
-        "kind": "boolean"
-      },
-      "can_be_tamed": {
-        "category": "interaction",
-        "description": "Whether the Girl Staff can tame her.",
-        "kind": "boolean"
-      },
-      "takes_gifts": {
-        "category": "interaction",
-        "description": "Whether gifts raise her affection and right-click opens her scene menu.",
-        "kind": "boolean"
-      },
-      "loadout": {
-        "category": "loadout",
-        "description": "The loot table her weapons and armour are drawn from when she is first spawned, such as mypack:loadouts/bandit. Empty for none.",
-        "kind": "identifier"
-      }
-    },
-    "trait_categories": {
-      "movement": {
-        "description": "How she gets around: on foot, flying or swimming.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:walker"
-          ]
-        }
-      },
-      "temperament": {
-        "description": "How she meets strangers and trouble: hostile, skittish, docile or only defending herself.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:defensive"
-          ],
-          "brain": [
-            "pleasurehorizons:defensive"
-          ]
-        }
-      },
-      "combat": {
-        "description": "How she fights.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:brawler"
-          ]
-        }
-      },
-      "loadout": {
-        "description": "What she spawns with: weapons and armour, drawn from a loot table.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:unequipped"
-          ]
-        }
-      },
-      "interaction": {
-        "description": "What a player can do with her: tame her, give her gifts, put a collar on her, tell her to sit or follow, talk to her.",
-        "several": true,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:tameable",
-            "pleasurehorizons:affectionate",
-            "pleasurehorizons:collar"
-          ],
-          "brain": [
-            "pleasurehorizons:social"
-          ]
-        }
-      },
-      "routine": {
-        "description": "How her day goes: when she sleeps and what she does while she is idle.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:sleeper"
-          ],
-          "brain": [
-            "pleasurehorizons:diurnal"
-          ]
-        }
-      },
-      "territory": {
-        "description": "Where she stays: anywhere, or near a home or settlement.",
-        "several": false,
-        "defaults": {
-          "goals": [
-            "pleasurehorizons:roamer"
-          ],
-          "brain": [
-            "pleasurehorizons:resident"
-          ]
-        }
-      },
-      "work": {
-        "description": "Whether a settler does the work of her settlement.",
-        "several": false,
-        "defaults": {
-          "brain": [
-            "pleasurehorizons:worker"
-          ]
-        }
-      }
-    },
-    "traits": {
-      "pleasurehorizons:affectionate": {
-        "category": "interaction",
-        "description": "Gifts of the item she likes raise her affection, and right-clicking her opens her scene menu. A girl without this trait has no gifts and no menu for strangers.",
-        "params": [],
-        "capabilities": {
-          "takes_gifts": true
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:aloof": {
-        "category": "interaction",
-        "description": "A settler keeps to herself: she does not ask anyone to bed. She still talks and follows her contract holder.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [
-            "pleasurehorizons:propose_intimacy"
-          ],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:archer": {
-        "category": "combat",
-        "description": "She shoots with a bow when she holds one and fights up close when she has none. She needs a bow from her loadout, such as archer_kit.",
-        "params": [
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she moves while she fights, as a multiple of her speed."
-          },
-          {
-            "name": "min_range",
-            "kind": "number",
-            "default": 5.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close a target gets before she backs away when she is hurt."
-          },
-          {
-            "name": "max_range",
-            "kind": "number",
-            "default": 15.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How far a target gets before she closes in when she is hurt."
-          },
-          {
-            "name": "cooldown_ticks",
-            "kind": "integer",
-            "default": 30,
-            "min": 0.0,
-            "max": 400.0,
-            "description": "The pause between shots, in ticks."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:archer_kit": {
-        "category": "loadout",
-        "description": "She spawns with a stone sword and a bow, from the loot table pleasurehorizons:loadouts/archer_kit.",
-        "params": [],
-        "capabilities": {
-          "loadout": "pleasurehorizons:loadouts/archer_kit"
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:bee_flier": {
-        "category": "movement",
-        "description": "The bee girl's way of moving: she flies in the open, and where a roof is close above (a house, a cave) she lands and walks instead. Her animation file needs the flying clips and the walking ones.",
-        "params": [
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she flies, as a multiple of her speed."
-          },
-          {
-            "name": "radius",
-            "kind": "number",
-            "default": 15.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How far from where she started she drifts."
-          }
-        ],
-        "capabilities": {
-          "movement": "flying_walks_indoors",
-          "fall_damage": false
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:brawler": {
-        "category": "combat",
-        "description": "She fights up close.",
-        "params": [
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she closes in on her target, as a multiple of her speed."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:collar": {
-        "category": "interaction",
-        "description": "A player can put a collar on her, dye it and take it off with shears.",
-        "params": [],
-        "capabilities": {
-          "accepts_collar": true
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:curious": {
-        "category": "interaction",
-        "description": "She turns to watch a player who comes near, and follows one who holds out the item she likes, though she is nobody's.",
-        "params": [
-          {
-            "name": "look_range",
-            "kind": "number",
-            "default": 8.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close a player must be for her to look at them."
-          },
-          {
-            "name": "follow_speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she follows a player holding her item, as a multiple of her speed."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:defensive": {
-        "category": "temperament",
-        "description": "She leaves players alone and fights back against whoever hurts her.",
-        "params": [
-          {
-            "name": "spares_girls",
-            "kind": "boolean",
-            "default": true,
-            "description": "Whether she leaves other girls alone when they hurt her."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals",
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:diurnal": {
-        "category": "routine",
-        "description": "A settler works by day and rests at night, as the settlement expects.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:docile": {
-        "category": "temperament",
-        "description": "She never fights: she does not attack and does not fight back.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "goals",
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [
-            "pleasurehorizons:target_or_retaliate"
-          ],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:flier": {
-        "category": "movement",
-        "description": "She flies: she drifts about, hovers, follows her owner through the air and never takes fall damage. Her animation file needs fly and float_idle clips.",
-        "params": [
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she flies, as a multiple of her speed."
-          },
-          {
-            "name": "radius",
-            "kind": "number",
-            "default": 15.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How far from where she started she drifts."
-          }
-        ],
-        "capabilities": {
-          "movement": "flying",
-          "fall_damage": false
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:homebody": {
-        "category": "territory",
-        "description": "She keeps near the bed she has claimed and flies back to it when she strays, and is drawn to chests. For a girl who flies.",
-        "params": [
-          {
-            "name": "radius",
-            "kind": "number",
-            "default": 15.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How far from home she goes."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:hostile": {
-        "category": "temperament",
-        "description": "She attacks players she sees and chases them, and fights back against whoever hurts her. She spares her owner and, once tamed, every player. A player who holds out the item she likes, or whom she is fond enough of, is spared too, which is how a hostile girl is won over.",
-        "params": [
-          {
-            "name": "calmed_by_item",
-            "kind": "boolean",
-            "default": true,
-            "description": "Whether she leaves alone a player who holds out the item she likes."
-          },
-          {
-            "name": "fond_percent",
-            "kind": "integer",
-            "default": 50,
-            "min": 0.0,
-            "max": 100.0,
-            "description": "She leaves alone a player once her affection is at least this percent of the most it can be. 0 means affection never spares anyone."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:idler": {
-        "category": "work",
-        "description": "A settler does no work: she is in the settlement but never takes a job.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [
-            "work"
-          ],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:insomniac": {
-        "category": "routine",
-        "description": "She never sleeps: she is awake day and night, looking about and at players who come near.",
-        "params": [
-          {
-            "name": "look_range",
-            "kind": "number",
-            "default": 6.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close a player must be for her to look at them."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:long_shift": {
-        "category": "routine",
-        "description": "A settler works through the day and well into the evening, and rests later than the settlement does.",
-        "params": [
-          {
-            "name": "work_starts",
-            "kind": "integer",
-            "default": 0,
-            "min": 0,
-            "max": 23999,
-            "description": "The tick of the day she starts work (0 is dawn)."
-          },
-          {
-            "name": "rest_starts",
-            "kind": "integer",
-            "default": 15000,
-            "min": 0,
-            "max": 23999,
-            "description": "The tick of the day she goes to bed (12000 is dusk)."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {
-            "work": "$work_starts",
-            "rest": "$rest_starts"
-          }
-        }
-      },
-      "pleasurehorizons:loot": {
-        "category": "loadout",
-        "description": "She spawns with whatever a loot table of your own gives her. Name it in the table setting: armour goes to its slot, the first other item in her main hand and the second in her off hand.",
-        "params": [
-          {
-            "name": "table",
-            "kind": "identifier",
-            "default": "",
-            "description": "The loot table, such as mypack:loadouts/bandit. Empty means nothing."
-          }
-        ],
-        "capabilities": {
-          "loadout": "$table"
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:nocturnal": {
-        "category": "routine",
-        "description": "A settler works by night and rests by day.",
-        "params": [
-          {
-            "name": "work_starts",
-            "kind": "integer",
-            "default": 12000,
-            "min": 0.0,
-            "max": 23999.0,
-            "description": "The tick of the day she starts work (12000 is dusk)."
-          },
-          {
-            "name": "rest_starts",
-            "kind": "integer",
-            "default": 0,
-            "min": 0.0,
-            "max": 23999.0,
-            "description": "The tick of the day she goes to bed (0 is dawn)."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {
-            "work": "$work_starts",
-            "rest": "$rest_starts"
-          }
-        }
-      },
-      "pleasurehorizons:raider": {
-        "category": "loadout",
-        "description": "She spawns with a stone or iron sword, a bow and some armour of mixed kinds, drawn from the loot table pleasurehorizons:loadouts/raider.",
-        "params": [],
-        "capabilities": {
-          "loadout": "pleasurehorizons:loadouts/raider"
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:resident": {
-        "category": "territory",
-        "description": "A settler stays near her settlement and comes back when she strays.",
-        "params": [
-          {
-            "name": "slack",
-            "kind": "number",
-            "default": 2.0,
-            "min": 0.0,
-            "max": 64.0,
-            "description": "How far past the edge she may wander before she turns back."
-          },
-          {
-            "name": "walk_speed",
-            "kind": "number",
-            "default": 1.2,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she walks back."
-          },
-          {
-            "name": "arrival_range",
-            "kind": "integer",
-            "default": 6,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close to the settlement she gets before she stops."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {
-            "stay_near_settlement": {
-              "slack": "$slack",
-              "walk_speed": "$walk_speed",
-              "arrival_range": "$arrival_range"
-            }
-          },
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:roamer": {
-        "category": "territory",
-        "description": "She goes wherever she likes.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "goals",
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:skittish": {
-        "category": "temperament",
-        "description": "She is shy: she runs from a player who comes close, unless they sneak up on her slowly or hold out the item she likes. A tamed girl does not run.",
-        "params": [
-          {
-            "name": "distance",
-            "kind": "number",
-            "default": 12.0,
-            "min": 2.0,
-            "max": 64.0,
-            "description": "How close a player gets before she runs."
-          },
-          {
-            "name": "sneak_distance",
-            "kind": "number",
-            "default": 3.0,
-            "min": 0.0,
-            "max": 64.0,
-            "description": "How close a player who is sneaking gets before she notices them."
-          },
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.3,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she runs, as a multiple of her speed."
-          },
-          {
-            "name": "calmed_by_item",
-            "kind": "boolean",
-            "default": true,
-            "description": "Whether a player holding out the item she likes does not scare her."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:sleeper": {
-        "category": "routine",
-        "description": "She sleeps in a bed when it is time, and looks about and at players while she is free.",
-        "params": [
-          {
-            "name": "look_range",
-            "kind": "number",
-            "default": 6.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close a player must be for her to look at them."
-          }
-        ],
-        "capabilities": {},
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:social": {
-        "category": "interaction",
-        "description": "A settler talks to the player, can be asked to bed and follows the one she is contracted to.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:stationary": {
-        "category": "movement",
-        "description": "She stays where she is: she swims up out of water, opens doors and runs from fire, but never wanders off. For a shopkeeper, a guard or anyone who has a post.",
-        "params": [
-          {
-            "name": "fall_damage",
-            "kind": "boolean",
-            "default": true,
-            "description": "Whether a fall hurts her."
-          }
-        ],
-        "capabilities": {
-          "movement": "ground",
-          "fall_damage": "$fall_damage"
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:tameable": {
-        "category": "interaction",
-        "description": "The Girl Staff can tame her once her affection is full. Tamed, she follows her owner, sits when told and fights for them. Without this trait the staff refuses her.",
-        "params": [
-          {
-            "name": "tempt_speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she follows a player holding what she likes."
-          },
-          {
-            "name": "follow_start",
-            "kind": "number",
-            "default": 10.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How far from her owner she is before she starts to follow."
-          },
-          {
-            "name": "follow_stop",
-            "kind": "number",
-            "default": 2.0,
-            "min": 1.0,
-            "max": 64.0,
-            "description": "How close to her owner she gets before she stops."
-          }
-        ],
-        "capabilities": {
-          "can_be_tamed": true
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:unequipped": {
-        "category": "loadout",
-        "description": "She spawns with nothing.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "goals",
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:walker": {
-        "category": "movement",
-        "description": "She gets around on foot: swims when she is in water, opens doors, runs from fire and wanders about.",
-        "params": [
-          {
-            "name": "speed",
-            "kind": "number",
-            "default": 1.0,
-            "min": 0.1,
-            "max": 4.0,
-            "description": "How fast she wanders, as a multiple of her speed."
-          },
-          {
-            "name": "fall_damage",
-            "kind": "boolean",
-            "default": true,
-            "description": "Whether a fall hurts her."
-          }
-        ],
-        "capabilities": {
-          "movement": "ground",
-          "fall_damage": "$fall_damage"
-        },
-        "stacks": [
-          "goals"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      },
-      "pleasurehorizons:worker": {
-        "category": "work",
-        "description": "A settler does the work of her settlement, whatever her job is.",
-        "params": [],
-        "capabilities": {},
-        "stacks": [
-          "brain"
-        ],
-        "brain": {
-          "removes_behaviours": [],
-          "removes_activities": [],
-          "settings": {},
-          "add": [],
-          "schedule": {}
-        }
-      }
-    },
     "behaviours": {
       "pleasurehorizons:float_to_surface": {
         "description": "Swims up when she is in water or lava.",
@@ -2143,7 +1309,7 @@
             "name": "spare_fond_percent",
             "kind": "integer",
             "required": false,
-            "description": "She leaves alone a player once her affection is at least this percent of the most it can be. 0 means affection never spares anyone.",
+            "description": "She leaves alone a player once her bond with them is at least this percent of the highest (bond level 6). 0 means her bond never spares anyone.",
             "min": 0.0,
             "max": 100.0,
             "default": 50
@@ -2476,6 +1642,945 @@
           }
         }
       }
+    },
+    "instincts": {
+      "pleasurehorizons:affectionate": {
+        "category": "interaction",
+        "description": "Gifts of the item she likes raise her bond, and right-clicking her opens her scene menu. A girl without this trait has no gifts and no menu for strangers.",
+        "params": [],
+        "capabilities": {
+          "takes_gifts": true
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:aloof": {
+        "category": "interaction",
+        "description": "A settler keeps to herself: she does not ask anyone to bed. She still talks and follows her contract holder.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [
+            "pleasurehorizons:propose_intimacy"
+          ],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:archer": {
+        "category": "combat",
+        "description": "She shoots with a bow when she holds one and fights up close when she has none. She needs a bow from her loadout, such as archer_kit.",
+        "params": [
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she moves while she fights, as a multiple of her speed."
+          },
+          {
+            "name": "min_range",
+            "kind": "number",
+            "default": 5.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close a target gets before she backs away when she is hurt."
+          },
+          {
+            "name": "max_range",
+            "kind": "number",
+            "default": 15.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How far a target gets before she closes in when she is hurt."
+          },
+          {
+            "name": "cooldown_ticks",
+            "kind": "integer",
+            "default": 30,
+            "min": 0.0,
+            "max": 400.0,
+            "description": "The pause between shots, in ticks."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:archer_kit": {
+        "category": "loadout",
+        "description": "She spawns with a stone sword and a bow, from the loot table pleasurehorizons:loadouts/archer_kit.",
+        "params": [],
+        "capabilities": {
+          "loadout": "pleasurehorizons:loadouts/archer_kit"
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:bee_flier": {
+        "category": "movement",
+        "description": "The bee girl's way of moving: she flies in the open, and where a roof is close above (a house, a cave) she lands and walks instead. Her animation file needs the flying clips and the walking ones.",
+        "params": [
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she flies, as a multiple of her speed."
+          },
+          {
+            "name": "radius",
+            "kind": "number",
+            "default": 15.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How far from where she started she drifts."
+          }
+        ],
+        "capabilities": {
+          "movement": "flying_walks_indoors",
+          "fall_damage": false
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:brawler": {
+        "category": "combat",
+        "description": "She fights up close.",
+        "params": [
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she closes in on her target, as a multiple of her speed."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:collar": {
+        "category": "interaction",
+        "description": "A player can put a collar on her, dye it and take it off with shears.",
+        "params": [],
+        "capabilities": {
+          "accepts_collar": true
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:curious": {
+        "category": "interaction",
+        "description": "She turns to watch a player who comes near, and follows one who holds out the item she likes, though she is nobody's.",
+        "params": [
+          {
+            "name": "look_range",
+            "kind": "number",
+            "default": 8.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close a player must be for her to look at them."
+          },
+          {
+            "name": "follow_speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she follows a player holding her item, as a multiple of her speed."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:defensive": {
+        "category": "temperament",
+        "description": "She leaves players alone and fights back against whoever hurts her.",
+        "params": [
+          {
+            "name": "spares_girls",
+            "kind": "boolean",
+            "default": true,
+            "description": "Whether she leaves other girls alone when they hurt her."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals",
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:diurnal": {
+        "category": "routine",
+        "description": "A settler works by day and rests at night, as the settlement expects.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:docile": {
+        "category": "temperament",
+        "description": "She never fights: she does not attack and does not fight back.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "goals",
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [
+            "pleasurehorizons:target_or_retaliate"
+          ],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:flier": {
+        "category": "movement",
+        "description": "She flies: she drifts about, hovers, follows her owner through the air and never takes fall damage. Her animation file needs fly and float_idle clips.",
+        "params": [
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she flies, as a multiple of her speed."
+          },
+          {
+            "name": "radius",
+            "kind": "number",
+            "default": 15.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How far from where she started she drifts."
+          }
+        ],
+        "capabilities": {
+          "movement": "flying",
+          "fall_damage": false
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:homebody": {
+        "category": "territory",
+        "description": "She keeps near the bed she has claimed and flies back to it when she strays, and is drawn to chests. For a girl who flies.",
+        "params": [
+          {
+            "name": "radius",
+            "kind": "number",
+            "default": 15.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How far from home she goes."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:hostile": {
+        "category": "temperament",
+        "description": "She attacks players she sees and chases them, and fights back against whoever hurts her. She spares her owner and, once tamed, every player. A player who holds out the item she likes, or whom she is fond enough of, is spared too, which is how a hostile girl is won over.",
+        "params": [
+          {
+            "name": "calmed_by_item",
+            "kind": "boolean",
+            "default": true,
+            "description": "Whether she leaves alone a player who holds out the item she likes."
+          },
+          {
+            "name": "fond_percent",
+            "kind": "integer",
+            "default": 50,
+            "min": 0.0,
+            "max": 100.0,
+            "description": "She leaves alone a player once her bond with them is at least this percent of the highest (bond level 6). 0 means her bond never spares anyone."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:idler": {
+        "category": "work",
+        "description": "A settler does no work: she is in the settlement but never takes a job.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [
+            "work"
+          ],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:insomniac": {
+        "category": "routine",
+        "description": "She never sleeps: she is awake day and night, looking about and at players who come near.",
+        "params": [
+          {
+            "name": "look_range",
+            "kind": "number",
+            "default": 6.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close a player must be for her to look at them."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:long_shift": {
+        "category": "routine",
+        "description": "A settler works through the day and well into the evening, and rests later than the settlement does.",
+        "params": [
+          {
+            "name": "work_starts",
+            "kind": "integer",
+            "default": 0,
+            "min": 0,
+            "max": 23999,
+            "description": "The tick of the day she starts work (0 is dawn)."
+          },
+          {
+            "name": "rest_starts",
+            "kind": "integer",
+            "default": 15000,
+            "min": 0,
+            "max": 23999,
+            "description": "The tick of the day she goes to bed (12000 is dusk)."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {
+            "work": "$work_starts",
+            "rest": "$rest_starts"
+          }
+        }
+      },
+      "pleasurehorizons:loot": {
+        "category": "loadout",
+        "description": "She spawns with whatever a loot table of your own gives her. Name it in the table setting: armour goes to its slot, the first other item in her main hand and the second in her off hand.",
+        "params": [
+          {
+            "name": "table",
+            "kind": "identifier",
+            "default": "",
+            "description": "The loot table, such as mypack:loadouts/bandit. Empty means nothing."
+          }
+        ],
+        "capabilities": {
+          "loadout": "$table"
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:nocturnal": {
+        "category": "routine",
+        "description": "A settler works by night and rests by day.",
+        "params": [
+          {
+            "name": "work_starts",
+            "kind": "integer",
+            "default": 12000,
+            "min": 0.0,
+            "max": 23999.0,
+            "description": "The tick of the day she starts work (12000 is dusk)."
+          },
+          {
+            "name": "rest_starts",
+            "kind": "integer",
+            "default": 0,
+            "min": 0.0,
+            "max": 23999.0,
+            "description": "The tick of the day she goes to bed (0 is dawn)."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {
+            "work": "$work_starts",
+            "rest": "$rest_starts"
+          }
+        }
+      },
+      "pleasurehorizons:raider": {
+        "category": "loadout",
+        "description": "She spawns with a stone or iron sword, a bow and some armour of mixed kinds, drawn from the loot table pleasurehorizons:loadouts/raider.",
+        "params": [],
+        "capabilities": {
+          "loadout": "pleasurehorizons:loadouts/raider"
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:resident": {
+        "category": "territory",
+        "description": "A settler stays near her settlement and comes back when she strays.",
+        "params": [
+          {
+            "name": "slack",
+            "kind": "number",
+            "default": 2.0,
+            "min": 0.0,
+            "max": 64.0,
+            "description": "How far past the edge she may wander before she turns back."
+          },
+          {
+            "name": "walk_speed",
+            "kind": "number",
+            "default": 1.2,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she walks back."
+          },
+          {
+            "name": "arrival_range",
+            "kind": "integer",
+            "default": 6,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close to the settlement she gets before she stops."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {
+            "stay_near_settlement": {
+              "slack": "$slack",
+              "walk_speed": "$walk_speed",
+              "arrival_range": "$arrival_range"
+            }
+          },
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:roamer": {
+        "category": "territory",
+        "description": "She goes wherever she likes.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "goals",
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:skittish": {
+        "category": "temperament",
+        "description": "She is shy: she runs from a player who comes close, unless they sneak up on her slowly or hold out the item she likes. A tamed girl does not run.",
+        "params": [
+          {
+            "name": "distance",
+            "kind": "number",
+            "default": 12.0,
+            "min": 2.0,
+            "max": 64.0,
+            "description": "How close a player gets before she runs."
+          },
+          {
+            "name": "sneak_distance",
+            "kind": "number",
+            "default": 3.0,
+            "min": 0.0,
+            "max": 64.0,
+            "description": "How close a player who is sneaking gets before she notices them."
+          },
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.3,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she runs, as a multiple of her speed."
+          },
+          {
+            "name": "calmed_by_item",
+            "kind": "boolean",
+            "default": true,
+            "description": "Whether a player holding out the item she likes does not scare her."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:sleeper": {
+        "category": "routine",
+        "description": "She sleeps in a bed when it is time, and looks about and at players while she is free.",
+        "params": [
+          {
+            "name": "look_range",
+            "kind": "number",
+            "default": 6.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close a player must be for her to look at them."
+          }
+        ],
+        "capabilities": {},
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:social": {
+        "category": "interaction",
+        "description": "A settler talks to the player, can be asked to bed and follows the one she is contracted to.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:stationary": {
+        "category": "movement",
+        "description": "She stays where she is: she swims up out of water, opens doors and runs from fire, but never wanders off. For a shopkeeper, a guard or anyone who has a post.",
+        "params": [
+          {
+            "name": "fall_damage",
+            "kind": "boolean",
+            "default": true,
+            "description": "Whether a fall hurts her."
+          }
+        ],
+        "capabilities": {
+          "movement": "ground",
+          "fall_damage": "$fall_damage"
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:tameable": {
+        "category": "interaction",
+        "description": "The Girl Staff can tame her once her bond with the player is level 2, or the bar of level 1 is full. Tamed, she follows her owner, sits when told and fights for them. Without this trait the staff refuses her.",
+        "params": [
+          {
+            "name": "tempt_speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she follows a player holding what she likes."
+          },
+          {
+            "name": "follow_start",
+            "kind": "number",
+            "default": 10.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How far from her owner she is before she starts to follow."
+          },
+          {
+            "name": "follow_stop",
+            "kind": "number",
+            "default": 2.0,
+            "min": 1.0,
+            "max": 64.0,
+            "description": "How close to her owner she gets before she stops."
+          }
+        ],
+        "capabilities": {
+          "can_be_tamed": true
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:unequipped": {
+        "category": "loadout",
+        "description": "She spawns with nothing.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "goals",
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:walker": {
+        "category": "movement",
+        "description": "She gets around on foot: swims when she is in water, opens doors, runs from fire and wanders about.",
+        "params": [
+          {
+            "name": "speed",
+            "kind": "number",
+            "default": 1.0,
+            "min": 0.1,
+            "max": 4.0,
+            "description": "How fast she wanders, as a multiple of her speed."
+          },
+          {
+            "name": "fall_damage",
+            "kind": "boolean",
+            "default": true,
+            "description": "Whether a fall hurts her."
+          }
+        ],
+        "capabilities": {
+          "movement": "ground",
+          "fall_damage": "$fall_damage"
+        },
+        "stacks": [
+          "goals"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      },
+      "pleasurehorizons:worker": {
+        "category": "work",
+        "description": "A settler does the work of her settlement, whatever her job is.",
+        "params": [],
+        "capabilities": {},
+        "stacks": [
+          "brain"
+        ],
+        "brain": {
+          "removes_behaviours": [],
+          "removes_activities": [],
+          "settings": {},
+          "add": [],
+          "schedule": {}
+        }
+      }
+    },
+    "instinct_categories": {
+      "movement": {
+        "description": "How she gets around: on foot, flying or swimming.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:walker"
+          ]
+        }
+      },
+      "temperament": {
+        "description": "How she meets strangers and trouble: hostile, skittish, docile or only defending herself.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:defensive"
+          ],
+          "brain": [
+            "pleasurehorizons:defensive"
+          ]
+        }
+      },
+      "combat": {
+        "description": "How she fights.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:brawler"
+          ]
+        }
+      },
+      "loadout": {
+        "description": "What she spawns with: weapons and armour, drawn from a loot table.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:unequipped"
+          ]
+        }
+      },
+      "interaction": {
+        "description": "What a player can do with her: tame her, give her gifts, put a collar on her, tell her to sit or follow, talk to her.",
+        "several": true,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:tameable",
+            "pleasurehorizons:affectionate",
+            "pleasurehorizons:collar"
+          ],
+          "brain": [
+            "pleasurehorizons:social"
+          ]
+        }
+      },
+      "routine": {
+        "description": "How her day goes: when she sleeps and what she does while she is idle.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:sleeper"
+          ],
+          "brain": [
+            "pleasurehorizons:diurnal"
+          ]
+        }
+      },
+      "territory": {
+        "description": "Where she stays: anywhere, or near a home or settlement.",
+        "several": false,
+        "defaults": {
+          "goals": [
+            "pleasurehorizons:roamer"
+          ],
+          "brain": [
+            "pleasurehorizons:resident"
+          ]
+        }
+      },
+      "work": {
+        "description": "Whether a settler does the work of her settlement.",
+        "several": false,
+        "defaults": {
+          "brain": [
+            "pleasurehorizons:worker"
+          ]
+        }
+      }
+    },
+    "instinct_capabilities": {
+      "movement": {
+        "category": "movement",
+        "description": "How she gets around: ground, flying or flying_walks_indoors.",
+        "kind": "movement",
+        "options": [
+          "ground",
+          "flying",
+          "flying_walks_indoors"
+        ]
+      },
+      "fall_damage": {
+        "category": "movement",
+        "description": "Whether a fall hurts her.",
+        "kind": "boolean"
+      },
+      "accepts_collar": {
+        "category": "interaction",
+        "description": "Whether a player can put a collar on her.",
+        "kind": "boolean"
+      },
+      "can_be_tamed": {
+        "category": "interaction",
+        "description": "Whether the Girl Staff can tame her.",
+        "kind": "boolean"
+      },
+      "takes_gifts": {
+        "category": "interaction",
+        "description": "Whether gifts raise her bond and right-click opens her scene menu.",
+        "kind": "boolean"
+      },
+      "loadout": {
+        "category": "loadout",
+        "description": "The loot table her weapons and armour are drawn from when she is first spawned, such as mypack:loadouts/bandit. Empty for none.",
+        "kind": "identifier"
+      }
     }
   },
   "scene": {
@@ -2501,24 +2606,23 @@
         "description": "Where and how the scene is played."
       },
       {
+        "name": "min_bond",
+        "kind": "integer",
+        "min": 4,
+        "max": 6,
+        "description": "The bond level a girl needs with the player before she agrees. Scenes are for Friends with benefits, which starts at bond 4, so 4 is the default and the lowest."
+      },
+      {
         "name": "requires_affection",
         "kind": "integer",
         "min": 0,
         "max": 10,
-        "description": "The affection a girl needs before she agrees."
+        "description": "No longer used since 0.9: scenes need Friends with benefits. Use min_bond."
       },
       {
         "name": "min_stage",
-        "kind": "choice",
-        "options": [
-          "stranger",
-          "acquaintance",
-          "friend",
-          "close",
-          "lover",
-          "partner"
-        ],
-        "description": "The stage of the relationship she needs to be at before she agrees (the warm ladder only). The default is stranger."
+        "kind": "text",
+        "description": "No longer used since 0.9: scenes need Friends with benefits. Use min_bond."
       },
       {
         "name": "cum_threshold",
@@ -2583,6 +2687,12 @@
         "description": "The body types the animation fits. Empty means every body."
       },
       {
+        "name": "kinks",
+        "kind": "list",
+        "of": "kink",
+        "description": "The kinks the scene is about. A girl judges a scene by these alone: a favourite makes her want it, her hard limit makes her refuse."
+      },
+      {
         "name": "tags",
         "kind": "list",
         "of": "taste_tag",
@@ -2619,6 +2729,18 @@
       "calm",
       "social",
       "romantic"
+    ],
+    "kinks": [
+      "romantic",
+      "oral",
+      "anal",
+      "rough",
+      "breeding",
+      "cumflation",
+      "toys",
+      "dominant",
+      "submissive",
+      "exhibitionist"
     ]
   },
   "trait_file": {
@@ -2897,7 +3019,8 @@
       "flirt",
       "joke",
       "about_her",
-      "about_village"
+      "about_village",
+      "desires"
     ],
     "ids": [
       "about_alone",
@@ -2980,6 +3103,19 @@
       "soft_flirt",
       "teasing",
       "weather"
+    ]
+  },
+  "personality": {
+    "traits": [
+      "possessive",
+      "open",
+      "charming",
+      "shameless",
+      "fertile",
+      "infertile",
+      "insatiable",
+      "hard_worker",
+      "lazy"
     ]
   }
 }

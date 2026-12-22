@@ -198,7 +198,7 @@ export function DialogueForm({ text, reference, onChange, onShowJson }: Props) {
                   <details class="more">
                     <summary>When it is offered</summary>
                     <div class="form-grid">
-                      <Labeled label="Needs affection" hint="0 to 10.">
+                      <Labeled label="Needs closeness" hint="0 to 10: two for each bond level above the first (bond 3 is 4).">
                         <input class="input" inputMode="numeric" value={String(line.requires_affection ?? '')} onInput={e => { const raw = (e.target as HTMLInputElement).value.trim(); update(index, 'requires_affection', raw === '' ? undefined : Number.isFinite(Number(raw)) ? Math.round(Number(raw)) : line.requires_affection); }} />
                       </Labeled>
                       <Labeled label="Needs the conversation going" hint="How well it must be going.">

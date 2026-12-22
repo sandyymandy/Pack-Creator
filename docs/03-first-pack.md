@@ -28,9 +28,9 @@ Open her `.strutmodel` from `asset_sync/strut/models/`. The viewer draws her wit
 In the girl form:
 
 - **Personality** (shy, bold, motherly, bratty or stoic) biases her likes and dislikes. They are rolled once for each girl.
-- **Traits** decide how she behaves: how she moves, how she meets strangers, how she fights. The form lists them by category. Leave a category out and she gets its default.
+- **Instincts** decide how she behaves: how she moves, how she meets strangers, how she fights. The form lists them by category. Leave a category out and she gets its default.
 
-Read [trait files](doc:traits) when you want one of your own.
+Read [instinct files](doc:traits) when you want one of your own.
 
 ## 5. Check the problems
 

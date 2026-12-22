@@ -13,10 +13,11 @@ pub const META_FILE: &str = "project.json";
 const FORMAT: u32 = crate::migrate::CURRENT;
 
 /// What a pack can hold. A pack may hold any of them, one of them or none yet.
-pub const CONTENTS: [(&str, &str); 5] = [
+pub const CONTENTS: [(&str, &str); 6] = [
     ("girls", "Girls (with their models, textures and sounds)"),
     ("scenes", "Scenes"),
-    ("traits", "Traits"),
+    ("traits", "Instincts (how a girl behaves)"),
+    ("personalities", "Personalities"),
     ("dialogue", "Dialogue"),
     ("social", "Small talk on breaks"),
 ];
@@ -122,6 +123,7 @@ pub fn create(request: &NewProject) -> Result<(PathBuf, ProjectMeta)> {
             "girls" => FileKind::Girl,
             "scenes" => FileKind::Scene,
             "traits" => FileKind::Trait,
+            "personalities" => FileKind::Personality,
             "social" => FileKind::Social,
             _ => FileKind::Dialogue,
         };
@@ -167,7 +169,7 @@ pub fn open(root: &Path) -> Result<ProjectMeta> {
     let namespace = namespaces.iter().find(|n| n.as_str() != GAME_NAMESPACE).or(namespaces.first()).cloned().unwrap_or_else(|| GAME_NAMESPACE.to_string());
 
     let has = |folder: &str| namespaces.iter().any(|ns| root.join("data").join(ns).join(folder).is_dir());
-    let contents = [("girls", "girls"), ("scenes", "scenes"), ("traits", "girl_traits"), ("dialogue", "dialogue")]
+    let contents = [("girls", "girls"), ("scenes", "scenes"), ("traits", "girl_instincts"), ("personalities", "personalities"), ("dialogue", "dialogue")]
         .iter()
         .filter(|(_, folder)| has(folder))
         .map(|(id, _)| id.to_string())
@@ -260,7 +262,7 @@ mod tests {
         assert_eq!(meta.name, "My Pack: v1?");
         assert!(root.join("pack.mcmeta").is_file());
         assert!(root.join("data/pleasurehorizons/girls").is_dir());
-        assert!(root.join("data/pleasurehorizons/girl_traits").is_dir());
+        assert!(root.join("data/pleasurehorizons/girl_instincts").is_dir());
         assert!(root.join("data/pleasurehorizons/asset_sync").is_dir());
         assert!(!root.join("data/pleasurehorizons/scenes").exists());
         assert_eq!(open(&root).unwrap(), meta);

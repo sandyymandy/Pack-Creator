@@ -32,6 +32,8 @@ export function FileIcon({ kind }: { kind: FileKind }) {
       return <svg class="ico" viewBox="0 0 16 16" fill={colour}><circle cx="8" cy="5" r="2.8" /><path d="M2.8 14c.4-3 2.4-4.6 5.2-4.6s4.8 1.6 5.2 4.6H2.8z" /></svg>;
     case 'scene':
       return <svg class="ico" viewBox="0 0 16 16" fill="none" stroke={colour} stroke-width="1.4"><rect x="2" y="3" width="12" height="10" rx="1.5" /><path d="M2 6.5h12M5 3l1.5 3.5M9 3l1.5 3.5" /></svg>;
+    case 'personality':
+      return <svg class="ico" viewBox="0 0 16 16" fill="none" stroke={colour} stroke-width="1.4"><circle cx="8" cy="8" r="5.5" /><path d="M5.5 9.5c.7 1 1.5 1.5 2.5 1.5s1.8-.5 2.5-1.5M6 6.5h.01M10 6.5h.01" /></svg>;
     case 'trait':
       return <svg class="ico" viewBox="0 0 16 16" fill={colour}><path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.4L8 11.2 4.1 13.4 5 9 1.7 6l4.4-.5L8 1.5z" /></svg>;
     case 'dialogue':

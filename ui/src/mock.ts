@@ -32,7 +32,8 @@ function kindOf(rel: string): FileKind {
   if (rel === 'pack.mcmeta') return 'pack_meta';
   if (rel.includes('/girls/')) return 'girl';
   if (rel.includes('/scenes/')) return 'scene';
-  if (rel.includes('/girl_traits/')) return 'trait';
+  if (rel.includes('/girl_instincts/') || rel.includes('/girl_traits/')) return 'trait';
+  if (rel.includes('/personalities/')) return 'personality';
   if (rel.includes('/dialogue/')) return 'dialogue';
   if (rel.includes('/social/')) return 'social';
   if (rel.endsWith('.png')) return 'texture';
@@ -273,7 +274,8 @@ export async function mock(command: string, args: Args = {}): Promise<unknown> {
       dialogue_ids: ['about_past'],
       scene_fields: [
         { name: 'type', kind: 'choice', required: false, description: 'Where and how the scene is played.', min: null, max: null, options: ['on_player', 'on_bed'], default: null, of: null },
-        { name: 'requires_affection', kind: 'integer', required: false, description: 'Affection needed.', min: 0, max: 10, options: [], default: null, of: null },
+        { name: 'min_bond', kind: 'integer', required: false, description: 'The bond level she needs with the player (4 to 6).', min: 4, max: 6, options: [], default: null, of: null },
+        { name: 'requires_affection', kind: 'integer', required: false, description: 'No longer used: scenes need Friends with benefits. Use min_bond.', min: 0, max: 10, options: [], default: null, of: null },
         { name: 'needs_to_strip', kind: 'boolean', required: false, description: 'Undress first.', min: null, max: null, options: [], default: null, of: null },
         { name: 'body_types', kind: 'list', required: false, description: 'Body types it fits.', min: null, max: null, options: ['jenny', 'ellie'], default: null, of: 'body_type' }
       ],

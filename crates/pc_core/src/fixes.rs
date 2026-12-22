@@ -470,7 +470,7 @@ mod tests {
         /* The settings are checked as a scene's were: a value the game does not have is an error in the layout. */
         let mut bad = layout.clone();
 
-        bad["settings"]["min_stage"] = serde_json::json!("royal");
+        bad["settings"]["type"] = serde_json::json!("royal");
         std::fs::write(root.join("data/x/asset_sync/strut/scenes/hug.strutscene"), serde_json::to_string_pretty(&bad).unwrap()).unwrap();
 
         let after = check::check_project(&root, &reference);

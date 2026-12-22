@@ -38,7 +38,11 @@ Her file is a set of **components**, each a block of settings named like `pleasu
 | `taste` | The `tame_item` she follows and accepts. Each wild girl should have her own |
 | `personality` | Her archetype: `shy`, `bold`, `motherly`, `bratty` or `stoic`. It biases the likes and dislikes she is rolled once |
 | `dialogue` | The lines she says when given a gift she likes or loves |
-| `ai` | Her traits, and the brain preset they start from |
+| `ai` | Her instincts, and the brain preset they start from |
+| `personality` | Her archetype (`shy`, `bold`, `motherly`, `bratty`, `stoic` or one of your pack's), and any kinks or traits fixed outright |
+| `holes` | Where on her body a scene can reach |
+| `inflation` | How her bones swell when she is filled |
+| `scenes` | Scene ids that are hers, offered whatever her taste says |
 | `spawn` | Where and when a wild girl appears by herself |
 | `merchant` | How often a merchant visits, how she wanders, and how she dresses as trust grows |
 
@@ -73,9 +77,9 @@ A girl who is not built on any of the game's skeletons (a dragon, a centaur, a r
 
 A girl's own model, texture, animations and cues are always looked up in the `pleasurehorizons` namespace, whatever namespace your data uses. The checks warn if you put them anywhere else. The whole set is described in [assets](doc:assets).
 
-## Traits
+## Instincts
 
-A girl's behaviour comes from traits, grouped in categories: movement, temperament, combat, loadout, interaction, routine, territory and work. She has **one** trait in each category that allows only one, and may have several in `interaction`. A category she leaves out gets its default, so a girl with no traits at all still walks, defends herself, sleeps and roams. See [trait files](doc:traits) and the [Traits](ref:traits) reference.
+A girl's behaviour comes from instincts, grouped in categories: movement, temperament, combat, loadout, interaction, routine, territory and work. She has **one** instinct in each category that allows only one, and may have several in `interaction`. A category she leaves out gets its default, so a girl with no traits at all still walks, defends herself, sleeps and roams. See [instinct files](doc:traits) and the [Traits](ref:traits) reference.
 
 ## Common problems
 

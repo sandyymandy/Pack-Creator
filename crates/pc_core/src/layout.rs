@@ -16,6 +16,8 @@ pub enum FileKind {
     Girl,
     Scene,
     Trait,
+    /// A personality: leanings on a girl's likes, kinks and traits (`data/<namespace>/personalities/`).
+    Personality,
     GirlAi,
     Dialogue,
     /// What settlers say on a break (`data/<namespace>/social/`).
@@ -77,7 +79,8 @@ pub fn locate(rel: &str) -> Located {
     match section {
         "girls" if ext == "json" => located(FileKind::Girl),
         "scenes" if ext == "json" => located(FileKind::Scene),
-        "girl_traits" if ext == "json" => located(FileKind::Trait),
+        "girl_instincts" | "girl_traits" if ext == "json" => located(FileKind::Trait),
+        "personalities" if ext == "json" => located(FileKind::Personality),
         "girl_ai" if ext == "json" => located(FileKind::GirlAi),
         "dialogue" | "barks" if ext == "json" => located(FileKind::Dialogue),
         "social" if ext == "json" => located(FileKind::Social),
@@ -114,7 +117,8 @@ pub fn folder_for(kind: &FileKind) -> Option<&'static str> {
     match kind {
         FileKind::Girl => Some("girls"),
         FileKind::Scene => Some("scenes"),
-        FileKind::Trait => Some("girl_traits"),
+        FileKind::Trait => Some("girl_instincts"),
+        FileKind::Personality => Some("personalities"),
         FileKind::GirlAi => Some("girl_ai"),
         FileKind::Dialogue => Some("dialogue"),
         FileKind::Social => Some("social"),

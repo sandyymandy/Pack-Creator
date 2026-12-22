@@ -51,7 +51,7 @@ pub fn starter(scene: &str, settings: Value) -> Value {
 
 /// A new scene: where its layout goes and what it holds. The settings start as a plain scene of the chosen type, and the layout has no clips until they are made.
 pub fn new_scene(namespace: &str, scene: &str, scene_type: &str) -> (String, String) {
-    let settings = json!({ "type": scene_type, "requires_affection": 0, "tags": [] });
+    let settings = json!({ "type": scene_type, "min_bond": 4, "tags": [] });
     let body = serde_json::to_string_pretty(&starter(scene, settings)).unwrap_or_default() + "\n";
 
     (layout_rel(namespace, scene), body)

@@ -110,6 +110,8 @@ fn list_or_object(sink: &mut Sink, field: &Field, node: &Node) {
                 }
             }
             Some(_) => {}
+            /* A list of objects (an inflation channel, a look option) is a field of kind object whose default is a list. */
+            None if field.kind == "object" && item.as_object().is_some() => {}
             None => sink.error("wrong-type", format!("Every entry of \"{}\" must be text.", field.name), item.start, item.end),
         }
     }

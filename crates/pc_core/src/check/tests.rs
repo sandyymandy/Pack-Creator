@@ -139,7 +139,8 @@ fn dialogue_lines_are_checked() {
 
 #[test]
 fn the_game_s_own_files_pass() {
-    let data = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../src/main/resources/data/pleasurehorizons");
+    /* The game's data folder: PH_GAME_DATA names it (`<game>/src/main/resources/data/pleasurehorizons`); with none, the game is looked for beside this program. */
+    let data = std::env::var("PH_GAME_DATA").map(PathBuf::from).unwrap_or_else(|_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../src/main/resources/data/pleasurehorizons"));
 
     if !data.exists() {
         return;
@@ -149,8 +150,8 @@ fn the_game_s_own_files_pass() {
     let mut facts = PackFacts::default();
 
     for rel in walk(&data) {
-        if rel.starts_with("girl_traits/") {
-            let name = rel.trim_start_matches("girl_traits/").trim_end_matches(".json");
+        if let Some(rest) = rel.strip_prefix("girl_instincts/").or_else(|| rel.strip_prefix("girl_traits/")) {
+            let name = rest.trim_end_matches(".json");
 
             facts.traits.insert(format!("pleasurehorizons:{name}"), Vec::new());
         }
@@ -161,7 +162,7 @@ fn the_game_s_own_files_pass() {
     for rel in walk(&data) {
         let kind_folder = rel.split('/').next().unwrap_or("");
 
-        if !matches!(kind_folder, "girls" | "scenes" | "girl_traits" | "dialogue" | "social") || !rel.ends_with(".json") {
+        if !matches!(kind_folder, "girls" | "scenes" | "girl_instincts" | "girl_traits" | "personalities" | "dialogue" | "social") || !rel.ends_with(".json") {
             continue;
         }
 
@@ -475,4 +476,43 @@ fn time_the_check_of_a_pack() {
     let started = std::time::Instant::now();
     let _ = crate::check::roles::check(&root, &facts);
     println!("TIME roles {:?}", started.elapsed());
+}
+
+#[test]
+fn bond_instincts_and_kinks_are_known() {
+    /* A scene asks for a bond level and kinks; the old gates only warn. */
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "type": "on_bed", "min_bond": 5, "kinks": ["romantic", "oral"] }"#), Vec::<String>::new());
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "min_bond": 9 }"#), vec!["too-large"]);
+    assert_eq!(codes("data/x/scenes/s.json", r#"{ "kinks": ["romantik"] }"#), vec!["bad-choice"]);
+
+    let old = check_text("data/x/scenes/s.json", r#"{ "requires_affection": 3 }"#, &reference(), &PackFacts::default());
+
+    assert!(old.iter().any(|d| d.code == "old-scene-gate" && d.severity == Severity::Warning));
+
+    /* A girl's instincts are under "instincts", or "traits" in an older pack. */
+    let girl = |key: &str| format!(r##"{{ "id": "amber", "type": "settler", "components": {{ "pleasurehorizons:ai": {{ "{key}": {{ "movement": "walker" }} }} }} }}"##);
+
+    let others = |text: String| codes(GIRL, &text).into_iter().filter(|c| c != "missing-component").collect::<Vec<_>>();
+
+    assert_eq!(others(girl("instincts")), Vec::<String>::new());
+    assert_eq!(others(girl("traits")), Vec::<String>::new());
+
+    /* A line in the desires topic names the kinks it is about. */
+    let line = |extra: &str| format!(r#"[{{ "id": "d1", "topic": "desires", "tags": [], "player_line": "x", "reply_good": "y", "reply_bad": "z"{extra} }}]"#);
+
+    assert_eq!(codes("data/x/dialogue/d.json", &line(r#", "kinks": ["rough"]"#)), Vec::<String>::new());
+    assert_eq!(codes("data/x/dialogue/d.json", &line(r#", "kinks": ["roughh"]"#)), vec!["bad-choice"]);
+}
+
+#[test]
+fn a_pack_personality_is_a_choice_for_a_girl() {
+    let girl = |name: &str| format!(r##"{{ "id": "amber", "type": "settler", "components": {{ "pleasurehorizons:personality": {{ "personality": "{name}" }} }} }}"##);
+    let mut facts = PackFacts::default();
+
+    assert!(!check_text(GIRL, &girl("shy"), &reference(), &facts).iter().any(|d| d.code == "bad-choice"));
+    assert!(check_text(GIRL, &girl("fiery"), &reference(), &facts).iter().any(|d| d.code == "bad-choice"));
+
+    facts.personalities.insert("fiery".into());
+
+    assert!(!check_text(GIRL, &girl("fiery"), &reference(), &facts).iter().any(|d| d.code == "bad-choice"));
 }

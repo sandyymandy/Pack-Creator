@@ -210,7 +210,10 @@ pub fn import_profile(text: &str, fallback_id: &str, body_type: &str, namespace:
         let mut settings = Map::new();
 
         settings.insert("type".into(), json!(kind));
-        settings.insert("requires_affection".into(), json!(scene.get("required_level").and_then(Value::as_i64).unwrap_or(0).clamp(0, 10)));
+        /* The old affection (0 to 10) becomes the bond level that is as close: two for each level above the first, and scenes start at bond 4. */
+        let closeness = scene.get("required_level").and_then(Value::as_i64).unwrap_or(0).clamp(0, 10);
+
+        settings.insert("min_bond".into(), json!((1 + (closeness + 1) / 2).clamp(4, 6)));
         settings.insert("cum_threshold".into(), scene.get("cum_threshold").cloned().unwrap_or(json!(5)));
 
         for (from, to) in [("needs_to_strip", "needs_to_strip"), ("counts_towards_impregnation", "counts_towards_impregnation"), ("hide_player", "hide_player"), ("use_keyframe", "use_keyframe_events")] {
@@ -276,9 +279,9 @@ mod tests {
             assert!(errors.is_empty(), "{path}: {:?}", errors.iter().map(|e| &e.message).collect::<Vec<_>>());
         }
 
-        assert!(imported.files[1].1.contains("\"requires_affection\": 4"));
+        assert!(imported.files[1].1.contains("\"min_bond\": 4"));
         assert!(imported.files[1].1.contains("\"kind\"") && !imported.files[1].1.contains("nonsense"));
-        assert!(imported.files[2].1.contains("\"requires_affection\": 10"), "affection is kept within what the game allows");
+        assert!(imported.files[2].1.contains("\"min_bond\": 6"), "closeness becomes a bond level within what the game allows");
         assert!(imported.notes.iter().any(|n| n.level == Level::Dropped && n.message.contains("gui_size")));
         assert!(imported.notes.iter().any(|n| n.level == Level::Changed && n.message.contains("doggy_custom")));
     }

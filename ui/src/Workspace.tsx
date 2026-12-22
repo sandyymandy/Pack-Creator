@@ -1336,7 +1336,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   const reveal = (rel: string) => void api.revealInExplorer(rel).catch(error => notify(messageOf(error)));
 
   const KINDS: { kind: FileKind; label: string }[] = [
-    { kind: 'girl', label: 'Girl' }, { kind: 'scene', label: 'Scene' }, { kind: 'trait', label: 'Trait' }, { kind: 'dialogue', label: 'Dialogue' }, { kind: 'social', label: 'Small talk' },
+    { kind: 'girl', label: 'Girl' }, { kind: 'scene', label: 'Scene' }, { kind: 'trait', label: 'Instinct' }, { kind: 'personality', label: 'Personality' }, { kind: 'dialogue', label: 'Dialogue' }, { kind: 'social', label: 'Small talk' },
   ];
 
   /* The menu of the file tree, laid out like Visual Studio Code's: what is made, what is done to this file, cut and paste, paths, and what changes it. */

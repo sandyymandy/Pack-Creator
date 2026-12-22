@@ -8,6 +8,7 @@ mod bones;
 pub mod cues;
 mod girl;
 mod misc;
+mod personality;
 mod roles;
 mod scene;
 mod social;
@@ -35,6 +36,8 @@ pub struct PackFacts {
     pub traits: BTreeMap<String, Vec<String>>,
     /// The ids of the girls the pack defines.
     pub girls: BTreeSet<String>,
+    /// The ids of the personalities the pack defines (`personalities/<id>.json`).
+    pub personalities: BTreeSet<String>,
     /// Every file of the pack, relative with `/`.
     pub files: BTreeSet<String>,
     /// The sound events the pack's sounds.json files define (full ids), and the cues its animations fire.
@@ -51,6 +54,7 @@ pub struct PackFacts {
 /// What one file of the pack says about the pack.
 enum Fact {
     Girl(String),
+    Personality(String),
     Trait(String, Vec<String>),
     Dialogue(Vec<String>),
     Sounds(BTreeSet<String>),
@@ -83,6 +87,7 @@ fn fact_of(root: &Path, rel: &str) -> Fact {
 
     match located.kind {
         FileKind::Girl => located.id.map_or(Fact::Nothing, Fact::Girl),
+        FileKind::Personality => located.id.map_or(Fact::Nothing, Fact::Personality),
         FileKind::Trait => {
             let (Some(namespace), Some(id)) = (located.namespace, located.id) else { return Fact::Nothing };
             let params = read_text(&root.join(rel))
@@ -119,6 +124,9 @@ pub fn collect_facts(root: &Path) -> PackFacts {
         match fact {
             Fact::Girl(id) => {
                 facts.girls.insert(id);
+            }
+            Fact::Personality(id) => {
+                facts.personalities.insert(id);
             }
             Fact::Trait(id, params) => {
                 facts.traits.insert(id, params);
@@ -260,6 +268,7 @@ pub fn check_text(rel: &str, text: &str, reference: &Reference, facts: &PackFact
         }
         FileKind::Scene => scene::check(&mut sink, &root, reference),
         FileKind::Trait => trait_file::check(&mut sink, &root, reference),
+        FileKind::Personality => personality::check(&mut sink, &root, reference),
         FileKind::Dialogue => misc::dialogue(&mut sink, &root, reference, facts),
         FileKind::Social => social::check(&mut sink, &root, reference),
         FileKind::Physics => bones::physics(&mut sink, &root, rel, facts),

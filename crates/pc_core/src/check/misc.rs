@@ -165,8 +165,9 @@ pub fn dialogue(sink: &mut Sink, root: &Node, reference: &Reference, facts: &Pac
     };
 
     const KEYS: [&str; 12] = ["id", "topic", "tags", "player_line", "reply_good", "reply_bad", "unsupported_girls", "answers", "requires_flow", "requires_affection", "requires_said", "once"];
-    let keys: Vec<&str> = KEYS.iter().copied().chain(["weight"]).collect();
+    let keys: Vec<&str> = KEYS.iter().copied().chain(["weight", "kinks"]).collect();
     let tag_field = Field { name: "tags".into(), kind: "list".into(), required: false, description: String::new(), min: None, max: None, options: reference.taste_tags.clone(), default: None, of: None };
+    let kink_field = Field { name: "kinks".into(), kind: "list".into(), required: false, description: String::new(), min: None, max: None, options: reference.kinks.clone(), default: None, of: None };
     let mut ids: Vec<&str> = Vec::new();
 
     for item in items {
@@ -234,6 +235,10 @@ pub fn dialogue(sink: &mut Sink, root: &Node, reference: &Reference, facts: &Pac
 
         if !has_answers && item.get("reply_good").is_none() && item.get("reply_bad").is_none() {
             sink.warn("no-reply", "This line has no reply_good or reply_bad (and no answers), so she says nothing back.", item.start, item.start + 1);
+        }
+
+        if let Some(member) = item.get("kinks") {
+            check_value(sink, &kink_field, &member.value);
         }
 
         if let Some(member) = item.get("tags") {

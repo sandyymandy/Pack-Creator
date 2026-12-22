@@ -76,7 +76,18 @@ pub fn check(sink: &mut Sink, root: &Node, stem: &str, reference: &Reference, fa
         if short(&id) == "ai" {
             ai(sink, &member.value, reference, facts);
         } else {
-            check_object(sink, &member.value, &component.fields, &format!("the {} component", short(&id)), &[]);
+            if short(&id) == "personality" && !facts.personalities.is_empty() {
+                /* A personality of the pack is a choice too, next to the game's. */
+                let mut fields = component.fields.clone();
+
+                for field in fields.iter_mut().filter(|f| f.name == "personality") {
+                    field.options.extend(facts.personalities.iter().cloned());
+                }
+
+                check_object(sink, &member.value, &fields, "the personality component", &[]);
+            } else {
+                check_object(sink, &member.value, &component.fields, &format!("the {} component", short(&id)), &[]);
+            }
         }
     }
 
@@ -119,7 +130,7 @@ fn archetype(sink: &mut Sink, root: &Node, reference: &Reference) -> Option<Stri
     None
 }
 
-/// The ai component: `{ "preset": "", "traits": { "<category>": <trait> } }`, a trait being a name, an object with a `type` or, where a category takes several, a list.
+/// The ai component: `{ "preset": "", "instincts": { "<category>": <instinct> } }` (`traits` in older packs), an instinct being a name, an object with a `type` or, where a category takes several, a list.
 fn ai(sink: &mut Sink, node: &Node, reference: &Reference, facts: &PackFacts) {
     let Some(members) = node.as_object() else {
         sink.error("wrong-type", "The ai component must be an object.", node.start, node.end);
@@ -133,8 +144,8 @@ fn ai(sink: &mut Sink, node: &Node, reference: &Reference, facts: &PackFacts) {
                     sink.error("wrong-type", "\"preset\" must be text.", member.value.start, member.value.end);
                 }
             }
-            "traits" => traits(sink, &member.value, reference, facts),
-            _ => unknown_key(sink, member, ["preset", "traits"], "the ai component"),
+            "instincts" | "traits" => traits(sink, &member.value, reference, facts),
+            _ => unknown_key(sink, member, ["preset", "instincts"], "the ai component"),
         }
     }
 }

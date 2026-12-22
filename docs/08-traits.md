@@ -1,6 +1,8 @@
-# Trait files
+# Instinct and personality files
 
-`data/<namespace>/girl_traits/<id>.json`. A trait is a behaviour a girl can be given, such as `archer` or `skittish`. The game ships thirty, and your pack can add its own.
+## Instincts
+
+`data/<namespace>/girl_instincts/<id>.json`. An instinct is a behaviour a girl can be given, such as `archer` or `skittish`. The game ships thirty, and your pack can add its own. (Packs made earlier call them traits and keep them in `girl_traits/`; that still works. A *trait* in the game now means something about a girl as a person: see the personality section below.)
 
 ```json
 {
@@ -11,20 +13,20 @@
 }
 ```
 
-## Using traits on a girl
+## Using instincts on a girl
 
-A girl uses a trait in her `pleasurehorizons:ai` component, one entry per category. A trait is a name, an object with a `type` and settings, or (where a category takes several) a list:
+A girl uses an instinct in her `pleasurehorizons:ai` component, one entry per category. An instinct is a name, an object with a `type` and settings, or (where a category takes several) a list:
 
 ```json
 "pleasurehorizons:ai": {
-  "traits": {
+  "instincts": {
     "movement": "pleasurehorizons:walker",
     "combat": { "type": "pleasurehorizons:archer", "max_range": 20 }
   }
 }
 ```
 
-The girl form lists the traits by category with their settings, so you rarely write this by hand. A category you leave out gives her its default.
+The key is `instincts` (`traits` in older packs still works). The girl form lists the instincts by category with their settings, so you rarely write this by hand. A category you leave out gives her its default.
 
 ## The categories
 
@@ -39,7 +41,7 @@ The girl form lists the traits by category with their settings, so you rarely wr
 | `territory` | one | roamer | Where she stays |
 | `work` | one | worker | Whether a settler does her settlement's work |
 
-Every trait the game ships, with its settings, is on the [Traits](ref:traits) page.
+Every instinct the game ships, with its settings, is on the [Traits](ref:traits) page.
 
 ## Writing your own
 
@@ -76,6 +78,24 @@ A goal can carry a condition so it only runs sometimes: `tamed`, `untamed`, `not
 ## Goals and behaviours
 
 Wild girls run **goals**. Settlers and Kobolds run a **brain** of behaviours, which is why the reference has both lists. A trait can add to either, but the behaviours are written in the game, so a pack chooses among them rather than writing new ones.
+
+## Personality files
+
+`data/<namespace>/personalities/<id>.json`. A personality is an archetype that leans how a girl's likes, kinks and traits are rolled when she first spawns, and nothing else. The game ships `shy`, `bold`, `motherly`, `bratty` and `stoic`; a girl names one in her `pleasurehorizons:personality` component (`"personality": "shy"`), and a personality of your pack is offered there as well.
+
+```json
+{
+  "taste": { "calm": 2, "kind": 2, "bold": -2 },
+  "kinks": { "romantic": 2, "exhibitionist": -2 },
+  "traits": { "possessive": 1.5, "shameless": 0.3 }
+}
+```
+
+- `taste` leans what she likes in talk and gifts, by tag: `food`, `nature`, `luxury`, `work`, `adventure`, `kind`, `bold`, `playful`, `honest`, `calm`, `social` and `romantic`. Each is a whole number from -2 (dislikes) to 2 (loves).
+- `kinks` leans her kinks the same way: `romantic`, `oral`, `anal`, `rough`, `breeding`, `cumflation`, `toys`, `dominant`, `submissive` and `exhibitionist`. A scene is judged by its kinks alone: a favourite makes her want it, a hard limit makes her refuse it.
+- `traits` is how much likelier (or less) she is to roll each trait: 1 is as usual, 2 twice as likely, 0 never. The traits are `possessive`, `open`, `charming`, `shameless`, `fertile`, `infertile`, `insatiable`, `hard_worker` and `lazy`. A girl has at most one trait for each slot: heart (`possessive`, `open`, `charming`, `shameless`), body (`fertile`, `infertile`, `insatiable`) and work (`hard_worker`, `lazy`).
+
+A leaning outside -2 to 2 is cut back to it; an id the game does not have is an error. The same component can also fix a girl's `kinks` and `traits` outright, over her roll (a kink 2 is a favourite, -2 a hard limit).
 
 ## Common problems
 

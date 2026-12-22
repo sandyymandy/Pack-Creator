@@ -59,6 +59,10 @@ pub struct Reference {
     pub categories: BTreeMap<String, Category>,
     pub scene_fields: Vec<Field>,
     pub taste_tags: Vec<String>,
+    /// The kinks a scene can list (`romantic`, `oral` and the rest), which judge scenes; taste tags judge only talk and gifts.
+    pub kinks: Vec<String>,
+    /// The traits a person can have (`possessive`, `lazy` and the rest), which a personality gives odds for.
+    pub person_traits: Vec<String>,
     pub trait_file_keys: Vec<String>,
     /// The goals a trait may use, by id, and the conditions a goal may carry.
     pub goals: BTreeMap<String, Vec<Field>>,
@@ -102,6 +106,8 @@ impl Reference {
             categories: BTreeMap::new(),
             scene_fields: Vec::new(),
             taste_tags: Vec::new(),
+            kinks: Vec::new(),
+            person_traits: Vec::new(),
             trait_file_keys: Vec::new(),
             goals: BTreeMap::new(),
             goal_conditions: Vec::new(),
@@ -126,7 +132,7 @@ impl Reference {
         }
 
         if let Some(ai) = root.get("ai") {
-            for (name, body) in object(ai.get("trait_categories")) {
+            for (name, body) in object(ai.get("instinct_categories").or_else(|| ai.get("trait_categories"))) {
                 reference.categories.insert(name.clone(), Category {
                     name: name.clone(),
                     description: string(body.get("description")),
@@ -134,7 +140,7 @@ impl Reference {
                 });
             }
 
-            for (id, body) in object(ai.get("traits")) {
+            for (id, body) in object(ai.get("instincts").or_else(|| ai.get("traits"))) {
                 reference.traits.insert(id.clone(), TraitRef {
                     id: id.clone(),
                     category: string(body.get("category")),
@@ -152,7 +158,7 @@ impl Reference {
 
             reference.goal_conditions = object(ai.get("goal_conditions")).into_iter().map(|(id, _)| id.clone()).collect();
 
-            for (name, body) in object(ai.get("trait_capabilities")) {
+            for (name, body) in object(ai.get("instinct_capabilities").or_else(|| ai.get("trait_capabilities"))) {
                 reference.capabilities.insert(name.clone(), Field {
                     name: name.clone(),
                     kind: string(body.get("kind")),
@@ -169,6 +175,7 @@ impl Reference {
 
         if let Some(scene) = root.get("scene") {
             reference.scene_fields = fields(scene.get("fields"));
+            reference.kinks = scene.get("kinks").and_then(Value::as_array).map(|list| list.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
             reference.taste_tags = scene.get("taste_tags").and_then(Value::as_array).map(|list| list.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
         }
 
@@ -180,13 +187,17 @@ impl Reference {
             reference.dialogue_ids = dialogue.get("ids").and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
         }
 
+        reference.person_traits = root.get("personality").and_then(|p| p.get("traits")).and_then(Value::as_array).map(|list| list.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
+
         let body_types = reference.body_types();
         let taste_tags = reference.taste_tags.clone();
+        let kinks = reference.kinks.clone();
 
         for field in &mut reference.scene_fields {
             match field.of.as_deref() {
                 Some("body_type") => field.options = body_types.clone(),
                 Some("taste_tag") => field.options = taste_tags.clone(),
+                Some("kink") => field.options = kinks.clone(),
                 _ => {}
             }
         }

@@ -6,7 +6,7 @@ New here? Press **Take the tour** on the home page (or the tour button in the to
 
 ## What a project is
 
-A **project** is one data pack: a folder the game reads. It can hold girls, scenes, traits, dialogue, or only one of those. Nothing is required, so a pack that only adds a few conversation lines is a fine pack.
+A **project** is one data pack: a folder the game reads. It can hold girls, scenes, instincts, personalities, dialogue, or only one of those. Nothing is required, so a pack that only adds a few conversation lines is a fine pack.
 
 Everything is under `data/<namespace>/`. The namespace is your project's. The default is `pleasurehorizons`, which is the right choice for almost every pack, because the game looks up a girl's own model, texture and animations in that namespace no matter what namespace your data uses.
 
@@ -14,7 +14,8 @@ Everything is under `data/<namespace>/`. The namespace is your project's. The de
 |---|---|
 | `girls/` | One file per girl: who she is ([girl files](doc:girls)) |
 | `scenes/` | One file per scene: when and how it plays ([scene files](doc:scenes)) |
-| `girl_traits/` | Behaviours a girl can be given ([trait files](doc:traits)) |
+| `girl_instincts/` | Behaviours a girl can be given ([instinct files](doc:traits)) |
+| `personalities/` | Archetypes that lean a girl's likes, kinks and traits ([personality files](doc:traits)) |
 | `dialogue/` | The lines she says in conversation ([dialogue](doc:dialogue)) |
 | `asset_sync/` | Everything sent to players: models, textures, animations, sounds, language files ([assets](doc:assets)) |
 
@@ -38,7 +39,7 @@ Problems are rechecked when a file is saved, and the whole pack a moment later. 
 | Key | Does |
 |---|---|
 | Ctrl+P | Open a file by name |
-| Ctrl+N | New girl, scene, trait or dialogue |
+| Ctrl+N | New girl, scene, instinct, personality or dialogue |
 | Ctrl+Shift+F | Find and replace in every file |
 | Ctrl+W | Close the tab |
 | Ctrl+Shift+PageUp, PageDown | Move the open tab one place left or right (or press a tab and slide it along the bar, as in a browser) |

@@ -35,7 +35,7 @@ The text is written out literally, not as a language key. Optional keys: `requir
 ## Making a conversation unfold
 
 - `requires_said` holds an exchange back until another has been said, so a story runs in order. The ids the game's own lines use are in [Dialogue](ref:dialogue); you can follow one of them.
-- `requires_affection` keeps a line until she likes the player enough.
+- `requires_affection` keeps a line until she is close enough to the player: 0 to 10, two for each bond level above the first (bond 3 is 4).
 - `once` says it only ever happens once.
 - `answers` makes the line one **she opens**: she says `player_line` and the player picks how to respond from the answers.
 - `weight` makes a line more or less likely to be offered. The default is 1.

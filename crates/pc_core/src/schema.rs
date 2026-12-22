@@ -121,6 +121,26 @@ pub fn scene(reference: &Reference) -> Value {
     object_schema(&fields, &[("girl_overrides", overrides)])
 }
 
+pub fn personality(reference: &Reference) -> Value {
+    let leanings = |ids: &[String], what: &str| json!({
+        "type": "object",
+        "properties": ids.iter().map(|id| (id.clone(), json!({ "type": "integer", "minimum": -2, "maximum": 2 }))).collect::<serde_json::Map<_, _>>(),
+        "additionalProperties": false,
+        "description": what
+    });
+    let odds: serde_json::Map<_, _> = reference.person_traits.iter().map(|id| (id.clone(), json!({ "type": "number", "minimum": 0 }))).collect();
+
+    json!({
+        "type": "object",
+        "properties": {
+            "taste": leanings(&reference.taste_tags, "How far she leans on what she likes in talk and gifts: -2 hates, 2 loves."),
+            "kinks": leanings(&reference.kinks, "How far she leans on each kink: 2 a favourite, -2 a hard limit."),
+            "traits": { "type": "object", "properties": odds, "additionalProperties": false, "description": "How much likelier (or less) each trait is: 1 is as usual, 0 never." }
+        },
+        "additionalProperties": false
+    })
+}
+
 pub fn trait_file(reference: &Reference) -> Value {
     let goal_names: Vec<String> = reference.goals.keys().map(|g| short(g).to_string()).collect();
     let conditions: Vec<String> = reference.goal_conditions.iter().map(|c| short(c).to_string()).collect();
@@ -186,7 +206,7 @@ pub fn dialogue(reference: &Reference) -> Value {
                 "unsupported_girls": { "type": "array", "items": { "type": "string" }, "description": "Girls this line is not offered to." },
                 "answers": { "type": "array", "items": answer, "description": "Makes it a line she opens: the player picks one of these." },
                 "requires_flow": { "type": "integer", "description": "How well the conversation must be going." },
-                "requires_affection": { "type": "integer", "minimum": 0, "maximum": 10, "description": "The affection she needs." },
+                "requires_affection": { "type": "integer", "minimum": 0, "maximum": 10, "description": "How close she must be to the player: 0 to 10, two for each bond level above the first (bond 3 is 4)." },
                 "requires_said": { "type": "string", "enum": reference.dialogue_ids, "description": "A line that must have been said before (a follow-up)." },
                 "once": { "type": "boolean", "description": "Offered only once, ever." },
                 "weight": { "type": "integer", "minimum": 1, "description": "How likely it is to be picked." }
@@ -229,6 +249,7 @@ pub fn for_kind(kind: &FileKind, reference: &Reference, pack_traits: &[String]) 
         FileKind::Girl => Some(girl(reference, pack_traits)),
         FileKind::Scene => Some(scene(reference)),
         FileKind::Trait => Some(trait_file(reference)),
+        FileKind::Personality => Some(personality(reference)),
         FileKind::Dialogue => Some(dialogue(reference)),
         FileKind::Social => Some(social(reference)),
         _ => None,
@@ -259,7 +280,7 @@ mod tests {
     fn every_kind_with_a_schema_makes_one() {
         let reference = Reference::builtin();
 
-        for kind in [FileKind::Girl, FileKind::Scene, FileKind::Trait] {
+        for kind in [FileKind::Girl, FileKind::Scene, FileKind::Trait, FileKind::Personality] {
             assert!(for_kind(&kind, &reference, &[]).is_some());
         }
 

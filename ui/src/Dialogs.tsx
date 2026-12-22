@@ -50,7 +50,8 @@ export function Confirm({ title, text, confirm, onDone, onClose }: { title: stri
 const KINDS: { kind: FileKind; label: string }[] = [
   { kind: 'girl', label: 'Girl' },
   { kind: 'scene', label: 'Scene' },
-  { kind: 'trait', label: 'Trait' },
+  { kind: 'trait', label: 'Instinct' },
+  { kind: 'personality', label: 'Personality' },
   { kind: 'dialogue', label: 'Dialogue' },
   { kind: 'social', label: 'Small talk' }
 ];
