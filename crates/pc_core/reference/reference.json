@@ -3143,6 +3143,7 @@
       "affection",
       "all",
       "any",
+      "aptitude",
       "biome",
       "bond",
       "bond_points",
@@ -3165,6 +3166,7 @@
       "has_modifier",
       "in_story",
       "job",
+      "job_level",
       "likes",
       "lovers",
       "marked",
@@ -3194,6 +3196,7 @@
     "effects": [
       "add",
       "affection",
+      "aptitude",
       "ask_dismiss",
       "ask_place",
       "ask_spot",
