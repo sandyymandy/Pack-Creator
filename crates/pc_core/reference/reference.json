@@ -250,7 +250,7 @@
       ]
     },
     "pleasurehorizons:personality": {
-      "description": "Her archetype, which leans her rolled likes, kinks and traits, and any kinks or traits her file fixes.",
+      "description": "Her archetype, which leans her rolled likes, kinks and traits, and any kinks, traits or aptitudes her file fixes.",
       "required": false,
       "fields": [
         {
@@ -280,6 +280,13 @@
           "required": false,
           "description": "Traits set outright, over her roll. At most one per slot (heart, body, work); a later one replaces an earlier one in the same slot.",
           "default": []
+        },
+        {
+          "name": "aptitudes",
+          "kind": "object",
+          "required": false,
+          "description": "Aptitudes set outright, 1 to 10: strength, craft, nature, charm, care. Each job wants one, and it speeds her at it. The ones left out roll 2 to 6.",
+          "default": {}
         }
       ],
       "default": {}
