@@ -3253,5 +3253,14 @@
       "affection": "bond",
       "devotion": "desire"
     }
+  },
+  "skeletons": {
+    "pleasurehorizons:jenny": {"model": true, "slots": ["eyes", "eyebrows", "mouth", "hair", "breasts", "butt", "underwear", "bottom", "top", "shoes", "accessory"], "clothing": ["underwear", "bottom", "top", "shoes", "accessory"], "colours": ["skin", "hair", "eyes"], "body": ["height", "breasts", "butt", "hips"]},
+    "pleasurehorizons:bia": {},
+    "pleasurehorizons:ellie": {},
+    "pleasurehorizons:luna": {},
+    "pleasurehorizons:goblin": {},
+    "pleasurehorizons:galath": {},
+    "pleasurehorizons:kobold": {}
   }
 }

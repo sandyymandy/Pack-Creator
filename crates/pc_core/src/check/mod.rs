@@ -11,6 +11,7 @@ mod misc;
 mod personality;
 mod roles;
 mod scene;
+pub mod skeleton;
 mod social;
 pub mod strutscene;
 mod trait_file;
@@ -21,7 +22,7 @@ pub use misc::PACK_FORMAT;
 use crate::diagnostics::{file_level, Diagnostic, Severity, Sink};
 use crate::json_ast;
 use crate::layout::{locate, FileKind, ASSET_SYNC, GAME_NAMESPACE};
-use crate::reference::{qualified, Reference};
+use crate::reference::{qualified, Reference, SkeletonRef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
@@ -45,6 +46,8 @@ pub struct PackFacts {
     pub cues: BTreeSet<String>,
     /// The ids of every dialogue line in the pack.
     pub dialogue_ids: BTreeSet<String>,
+    /// The skeletons the pack defines, by full id, which its part files are checked against before the game's own.
+    pub skeletons: BTreeMap<String, SkeletonRef>,
     /// The bones of each model the pack has, by the model's path, for the checks that name bones.
     pub model_bones: BTreeMap<String, BTreeSet<String>>,
     /// The project is the mod itself: its `assets` are not sent by asset sync, so the rules of asset sync (allowed kinds, sizes) do not apply.
@@ -60,6 +63,7 @@ enum Fact {
     Sounds(BTreeSet<String>),
     Cues(Vec<String>),
     Bones(String, BTreeSet<String>),
+    Skeleton(String, SkeletonRef),
     Nothing,
 }
 
@@ -107,6 +111,10 @@ fn fact_of(root: &Path, rel: &str) -> Fact {
             _ => Fact::Nothing,
         },
         FileKind::Animation => animation_checked(root, rel).map_or(Fact::Nothing, |(_, fired)| Fact::Cues(fired)),
+        FileKind::Skeleton => match (located.namespace, located.id, read_text(&root.join(rel)).and_then(|text| json_ast::parse(&text).ok())) {
+            (Some(namespace), Some(id), Some(node)) => Fact::Skeleton(format!("{namespace}:{id}"), skeleton::facts_of(&node)),
+            _ => Fact::Nothing,
+        },
         FileKind::Model => model_bones(&root.join(rel)).map_or(Fact::Nothing, |bones| Fact::Bones(rel.to_string(), bones)),
         _ => Fact::Nothing,
     }
@@ -136,6 +144,9 @@ pub fn collect_facts(root: &Path) -> PackFacts {
             Fact::Cues(fired) => facts.cues.extend(fired),
             Fact::Bones(rel, bones) => {
                 facts.model_bones.insert(rel, bones);
+            }
+            Fact::Skeleton(id, found) => {
+                facts.skeletons.insert(id, found);
             }
             Fact::Nothing => {}
         }
@@ -281,6 +292,8 @@ pub fn check_text(rel: &str, text: &str, reference: &Reference, facts: &PackFact
         FileKind::KeyframeEvents => cues::old_keyframe_events(&mut sink, &root),
         FileKind::SoundsJson => cues::sounds_json(&mut sink, &root, located.namespace.as_deref().unwrap_or(GAME_NAMESPACE), facts),
         FileKind::StrutScene => strutscene::check(&mut sink, &root, rel, reference),
+        FileKind::Skeleton => skeleton::check_skeleton(&mut sink, &root, facts),
+        FileKind::Part => skeleton::check_part(&mut sink, &root, rel, reference, facts),
         _ => {}
     }
 

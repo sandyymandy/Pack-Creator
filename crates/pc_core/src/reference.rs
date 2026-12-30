@@ -75,6 +75,19 @@ pub struct Reference {
     /// The topics a dialogue line can be about, and the ids of the game's own lines (a line can follow one with `requires_said`).
     pub dialogue_topics: Vec<String>,
     pub dialogue_ids: BTreeSet<String>,
+    /// The game's skeletons by full id (`pleasurehorizons:jenny`), which a pack's parts may be made for.
+    pub skeletons: BTreeMap<String, SkeletonRef>,
+}
+
+/// What a skeleton has that a part file names: its slots (in order), which of them hold clothing, its colour groups and its body numbers.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct SkeletonRef {
+    pub slots: Vec<String>,
+    pub clothing: BTreeSet<String>,
+    pub colours: Vec<String>,
+    pub body: Vec<String>,
+    /// Whether it has a base model, without which it makes no girls.
+    pub model: bool,
 }
 
 /// Writes an id with its namespace: a bare `body` means the game's.
@@ -116,6 +129,7 @@ impl Reference {
             known_cues: BTreeSet::new(),
             dialogue_topics: Vec::new(),
             dialogue_ids: BTreeSet::new(),
+            skeletons: BTreeMap::new(),
         };
 
         for (id, body) in object(root.get("components")) {
@@ -185,6 +199,18 @@ impl Reference {
         if let Some(dialogue) = root.get("dialogue") {
             reference.dialogue_topics = dialogue.get("topics").and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
             reference.dialogue_ids = dialogue.get("ids").and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();
+        }
+
+        let strings = |value: Option<&Value>| -> Vec<String> { value.and_then(Value::as_array).map(|l| l.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default() };
+
+        for (id, body) in object(root.get("skeletons")) {
+            reference.skeletons.insert(id.clone(), SkeletonRef {
+                slots: strings(body.get("slots")),
+                clothing: strings(body.get("clothing")).into_iter().collect(),
+                colours: strings(body.get("colours")),
+                body: strings(body.get("body")),
+                model: body.get("model").and_then(Value::as_bool).unwrap_or(false),
+            });
         }
 
         reference.person_traits = root.get("personality").and_then(|p| p.get("traits")).and_then(Value::as_array).map(|list| list.iter().filter_map(|v| v.as_str().map(String::from)).collect()).unwrap_or_default();

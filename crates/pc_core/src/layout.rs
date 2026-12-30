@@ -22,6 +22,10 @@ pub enum FileKind {
     Dialogue,
     /// What settlers say on a break (`data/<namespace>/social/`).
     Social,
+    /// A rig that generated girls are made on: its base, slots and colour groups (`data/<namespace>/skeletons/`).
+    Skeleton,
+    /// One part made for a skeleton's slot, a hair style or a piece of clothing (`data/<namespace>/skeleton_parts/<skeleton>/<slot>/`).
+    Part,
     LootTable,
     /// Data of some other kind the game or Minecraft reads (tags, structures and so on).
     OtherData,
@@ -84,6 +88,8 @@ pub fn locate(rel: &str) -> Located {
         "girl_ai" if ext == "json" => located(FileKind::GirlAi),
         "dialogue" | "barks" if ext == "json" => located(FileKind::Dialogue),
         "social" if ext == "json" => located(FileKind::Social),
+        "skeletons" if ext == "json" => located(FileKind::Skeleton),
+        "skeleton_parts" if ext == "json" => located(FileKind::Part),
         "loot_table" | "loot_tables" if ext == "json" => located(FileKind::LootTable),
         ASSET_SYNC => located(asset_kind(&parts[3..], &ext, name)),
         _ => located(FileKind::OtherData),
@@ -138,6 +144,8 @@ mod tests {
         assert_eq!(locate("data/pleasurehorizons/scenes/doggy.json").kind, FileKind::Scene);
         assert_eq!(locate("data/pleasurehorizons/girl_traits/shy.json").kind, FileKind::Trait);
         assert_eq!(locate("data/x/dialogue/chat.json").kind, FileKind::Dialogue);
+        assert_eq!(locate("data/x/skeletons/fox.json").kind, FileKind::Skeleton);
+        assert_eq!(locate("data/x/skeleton_parts/jenny/hair/long.json").kind, FileKind::Part);
         assert_eq!(locate("data/x/social/chat.json").kind, FileKind::Social);
     }
 
