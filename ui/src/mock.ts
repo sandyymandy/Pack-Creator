@@ -20,6 +20,8 @@ function seed(): void {
   files.set('data/pleasurehorizons/girls/amber.json', '{\n  "id": "amber",\n  "type": "settlr",\n  "components": {\n    "pleasurehorizons:identity": { "name": "Amber" },\n    "pleasurehorizons:body": { "body_type": "jenny", "hitbox_height": 1.8 },\n    "pleasurehorizons:taste": { "tame_item": "minecraft:allium" }\n  }\n}\n');
   files.set('data/pleasurehorizons/girl_traits/shy_fox.json', '{\n  "category": "temperament",\n  "description": "She hides.",\n  "goals": []\n}\n');
   files.set('data/pleasurehorizons/scenes/hug.json', '{\n  "type": "on_player"\n}\n');
+  files.set('data/pleasurehorizons/skeletons/fox.json', '{\n  "model": "pleasurehorizons:strut/models/skeletons/fox/base.strutmodel",\n  "base_colours": "fur",\n  "body": { "height": [0.95, 1.05], "tail": [0.8, 1.4] },\n  "body_bones": { "tail": ["tail", "tail2"] },\n  "slots": [\n    { "id": "eyes", "tab": "face" },\n    { "id": "hair" },\n    { "id": "tail", "empty_chance": 0.2 },\n    { "id": "top" },\n    { "id": "headwear", "empty_chance": 0.8 }\n  ],\n  "colours": {\n    "fur": [\n      { "id": "red", "main": "#CC4422", "highlight": "#E8774F", "accent": "#7A2410", "weight": 10 },\n      { "id": "arctic", "main": "#EDEDED", "weight": 4 }\n    ],\n    "eyes": [ { "id": "amber", "main": "#E0A030" } ]\n  }\n}\n');
+  files.set('data/pleasurehorizons/skeleton_parts/fox/hair/long.json', '{\n  "model": "pleasurehorizons:strut/models/skeletons/fox/hair/long.strutmodel",\n  "layers": { "main": "pleasurehorizons:textures/skeletons/fox/hair/long_main.png" },\n  "abilities": { "colours": "fur" },\n  "tags": ["long"],\n  "conflicts": ["headwear:*"],\n  "weight": 10\n}\n');
   files.set('data/pleasurehorizons/asset_sync/textures/entities/amber.png', 'png');
   files.set('data/pleasurehorizons/asset_sync/strut/models/entities/girls/nude/amber.strutmodel', 'STMD');
   files.set('data/pleasurehorizons/asset_sync/strut/animations/entities/girls/base.amber.strutanim', 'STAM');
@@ -36,6 +38,8 @@ function kindOf(rel: string): FileKind {
   if (rel.includes('/personalities/')) return 'personality';
   if (rel.includes('/dialogue/')) return 'dialogue';
   if (rel.includes('/social/')) return 'social';
+  if (rel.includes('/skeleton_parts/')) return 'part';
+  if (rel.includes('/skeletons/')) return 'skeleton';
   if (rel.endsWith('.png')) return 'texture';
   if (rel.endsWith('.strutmodel')) return 'model';
   if (rel.endsWith('.strutanim')) return 'animation';

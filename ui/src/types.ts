@@ -34,7 +34,7 @@ export interface Diagnostic {
 }
 
 export type FileKind =
-  | 'pack_meta' | 'girl' | 'scene' | 'trait' | 'girl_ai' | 'dialogue' | 'social' | 'loot_table' | 'other_data'
+  | 'pack_meta' | 'girl' | 'scene' | 'trait' | 'girl_ai' | 'dialogue' | 'social' | 'skeleton' | 'part' | 'loot_table' | 'other_data'
   | 'model' | 'animation' | 'texture' | 'sound' | 'armour_wearer' | 'armour_set' | 'armour_look' | 'sounds_json' | 'lang' | 'event_bindings' | 'keyframe_events'
   | 'physics' | 'strut_scene' | 'other_asset' | 'other';
 
@@ -161,6 +161,16 @@ export interface Reference {
   dialogue_ids: string[];
   known_cues?: string[];
   sound_events?: string[];
+  /** The game's skeletons by id: their slots, clothing slots, colour groups and body numbers. */
+  skeletons?: Record<string, RSkeleton>;
+}
+
+export interface RSkeleton {
+  slots: string[];
+  clothing: string[];
+  colours: string[];
+  body: string[];
+  model: boolean;
 }
 
 export interface ImportNote {

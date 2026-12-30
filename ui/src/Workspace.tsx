@@ -24,6 +24,7 @@ import { WearerForm } from './WearerForm';
 import { ImageView } from './ImageView';
 import { TraitForm } from './TraitForm';
 import { LayoutSettingsForm, SceneForm } from './SceneForm';
+import { PartForm, SkeletonForm } from './SkeletonForms';
 import { Viewer } from './viewer/Viewer';
 import { messageOf, notify } from './notify';
 import { Problems } from './Problems';
@@ -650,7 +651,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
   }, [version]);
 
   const activeTab = tabs.find(t => t.rel === active);
-  const FORM_KINDS: FileKind[] = ['girl', 'scene', 'strut_scene', 'trait', 'dialogue', 'social', 'armour_wearer'];
+  const FORM_KINDS: FileKind[] = ['girl', 'scene', 'strut_scene', 'trait', 'dialogue', 'social', 'armour_wearer', 'skeleton', 'part'];
   const formShown = activeTab?.view === 'text' && FORM_KINDS.includes(activeTab.kind) && view === 'form';
 
   /* The form shows the file's text as it is now, and follows every change to it. */
@@ -1505,7 +1506,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
 
           {tab?.view === 'text' && (
             <div class="viewbar">
-              {['girl', 'scene', 'strut_scene', 'trait', 'dialogue', 'social', 'armour_wearer'].includes(tab.kind) && (
+              {FORM_KINDS.includes(tab.kind) && (
                 <>
                   <button class={'seg' + (view === 'form' ? ' on' : '')} onClick={() => chooseView('form')}>Form</button>
                   <button class={'seg' + (view === 'json' ? ' on' : '')} onClick={() => chooseView('json')}>JSON</button>
@@ -1540,6 +1541,12 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
             )}
             {formShown && reference && activeTab?.kind === 'scene' && (
               <SceneForm text={liveText} reference={reference} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
+            )}
+            {formShown && activeTab?.kind === 'skeleton' && (
+              <SkeletonForm rel={activeTab.rel} text={liveText} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
+            )}
+            {formShown && reference && activeTab?.kind === 'part' && (
+              <PartForm rel={activeTab.rel} text={liveText} reference={reference} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
             )}
             {formShown && reference && activeTab?.kind === 'strut_scene' && (
               <LayoutSettingsForm text={liveText} reference={reference} onChange={writeFromForm} onShowJson={() => chooseView('json')} />
