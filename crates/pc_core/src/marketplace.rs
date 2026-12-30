@@ -1,7 +1,7 @@
 //! The pack's page on the marketplace, and the `.phpack` file it is sent in.
 //!
 //! The page is kept with the project in `.packcreator/marketplace`: `listing.json` (the words) and `pictures/` (`thumbnail.png`, then `1.png` to `8.png` in
-//! the order they show). None of it is part of the pack, so a zip or a world copy of the pack leaves it out.
+//! the order they show; any of those may be a GIF instead, `2.gif`, which plays in the game). None of it is part of the pack, so a zip or a world copy of the pack leaves it out.
 //!
 //! A `.phpack` is a zip of `listing.json`, `stamp.json`, `pictures/` and `pack/` (the pack's own files). Its checks here are the ones the game makes when it reads
 //! one (`PhpackFile`, `Listing` and `Stamp` in the mod), so a file this exports is one the game and the marketplace take. `contents` is counted from the pack's
@@ -30,6 +30,10 @@ pub const EXTENSION: &str = "phpack";
 pub const FORMAT: u32 = 1;
 pub const THUMBNAIL_SIZE: u32 = 512;
 pub const PICTURE_SIZE: u32 = 1920;
+/// A gallery GIF's largest side (`PhpackFile.GIF_SIZE`).
+pub const GIF_SIZE: u32 = 1280;
+/// The most a picture may weigh: the marketplace sends no bigger one (`PhpackFile.MAX_PICTURE_BYTES`).
+pub const MAX_PICTURE_BYTES: u64 = 8 * 1024 * 1024;
 pub const MAX_PICTURES: usize = 8;
 pub const MAX_TAGS: usize = 10;
 pub const MAX_CREDITS: usize = 20;
@@ -84,9 +88,9 @@ pub struct Need {
 /// A picture of the page.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Picture {
-    /// `thumbnail.png` or `1.png` to `8.png`.
+    /// `thumbnail.png`, or `1.png` to `8.png` (each may be `.gif` instead).
     pub name: String,
-    /// None when it is not a PNG.
+    /// None when it is not a PNG (or, for a `.gif`, not a GIF).
     pub width: Option<u32>,
     pub height: Option<u32>,
     pub size: u64,
@@ -168,14 +172,23 @@ pub fn pictures(root: &Path) -> Pictures {
 
     Pictures {
         thumbnail: picture(&dir, THUMBNAIL),
-        gallery: (1..=MAX_PICTURES).map_while(|n| picture(&dir, &format!("{n}.png"))).collect(),
+        gallery: (1..=MAX_PICTURES).map_while(|n| gallery_name(&dir, n).and_then(|name| picture(&dir, &name))).collect(),
     }
+}
+
+/// The name the gallery's picture `n` has on disk: `n.png` or `n.gif`.
+fn gallery_name(dir: &Path, n: usize) -> Option<String> {
+    ["png", "gif"].iter().map(|ext| format!("{n}.{ext}")).find(|name| dir.join(name).is_file())
+}
+
+fn is_gif(name: &str) -> bool {
+    name.ends_with(".gif")
 }
 
 fn picture(dir: &Path, name: &str) -> Option<Picture> {
     let path = dir.join(name);
     let size = fs::metadata(&path).ok().filter(|m| m.is_file())?.len();
-    let found = png_size(&path);
+    let found = image_size(&path, is_gif(name));
 
     Some(Picture { name: name.into(), width: found.map(|s| s.0), height: found.map(|s| s.1), size })
 }
@@ -187,23 +200,40 @@ pub fn picture_bytes(root: &Path, name: &str) -> Result<Vec<u8>> {
     fs::read(&path).map_err(|e| Error::io(&path, e))
 }
 
-/// Puts a PNG in as the thumbnail (`thumbnail.png`), in place of a gallery picture (`3.png`), or after the gallery's last (`new`). Returns its name.
+/// Puts a PNG in as the thumbnail (`thumbnail.png`), or a PNG or GIF in place of a gallery picture (`3.png`) or after the gallery's last (`new`). Returns its
+/// name, whose ending follows what the picture is: a GIF put in place of `3.png` becomes `3.gif`.
 pub fn put_picture(root: &Path, slot: &str, bytes: &[u8]) -> Result<String> {
-    if png_head(bytes).is_none() {
-        return Err(Error::invalid("That isn't a PNG. Save it as a PNG first."));
+    let gif = gif_head(bytes).is_some();
+
+    if png_head(bytes).is_none() && !gif {
+        return Err(Error::invalid("That isn't a PNG or a GIF. Save it as one of those first."));
     }
 
+    if slot == THUMBNAIL && gif {
+        return Err(Error::invalid("The thumbnail must be a PNG: it shows still on the pack's card. A GIF can go in the gallery."));
+    }
+
+    let ext = if gif { "gif" } else { "png" };
+    let dir = pictures_folder(root);
     let name = if slot == "new" {
         let count = pictures(root).gallery.len();
 
         if count >= MAX_PICTURES {
             return Err(Error::invalid(format!("The gallery has its {MAX_PICTURES} pictures already. Remove one first.")));
         }
-        format!("{}.png", count + 1)
+        format!("{}.{ext}", count + 1)
+    } else if slot == THUMBNAIL {
+        THUMBNAIL.to_string()
     } else {
-        picture_name(slot)?.to_string()
+        let old = picture_name(slot)?;
+        let number = old.split('.').next().unwrap_or_default().to_string();
+        let name = format!("{number}.{ext}");
+
+        if old != name && dir.join(old).is_file() {
+            fs::remove_file(dir.join(old)).map_err(|e| Error::io(dir.join(old), e))?;
+        }
+        name
     };
-    let dir = pictures_folder(root);
 
     fs::create_dir_all(&dir).map_err(|e| Error::io(&dir, e))?;
     fs::write(dir.join(&name), bytes).map_err(|e| Error::io(dir.join(&name), e))?;
@@ -221,7 +251,7 @@ pub fn remove_picture(root: &Path, name: &str) -> Result<()> {
         return Ok(());
     }
 
-    let order: Vec<String> = (1..=MAX_PICTURES + 1).map(|n| format!("{n}.png")).filter(|n| n != name && dir.join(n).is_file()).collect();
+    let order: Vec<String> = (1..=MAX_PICTURES + 1).filter_map(|n| gallery_name(&dir, n)).filter(|n| n != name).collect();
 
     renumber(&dir, &order)
 }
@@ -242,16 +272,18 @@ pub fn order_pictures(root: &Path, order: &[String]) -> Result<()> {
     renumber(&pictures_folder(root), order)
 }
 
-/// Renames the pictures in `order` to `1.png`, `2.png`... through names of their own first, so none is written over.
+/// Renames the pictures in `order` to `1.png`, `2.gif`... (each keeping its ending) through names of their own first, so none is written over.
 fn renumber(dir: &Path, order: &[String]) -> Result<()> {
+    let ext = |name: &str| if is_gif(name) { "gif" } else { "png" };
+
     for (i, name) in order.iter().enumerate() {
-        fs::rename(dir.join(name), dir.join(format!(".moving-{i}.png"))).map_err(|e| Error::io(dir.join(name), e))?;
+        fs::rename(dir.join(name), dir.join(format!(".moving-{i}.{}", ext(name)))).map_err(|e| Error::io(dir.join(name), e))?;
     }
 
-    for i in 0..order.len() {
-        let from = dir.join(format!(".moving-{i}.png"));
+    for (i, name) in order.iter().enumerate() {
+        let from = dir.join(format!(".moving-{i}.{}", ext(name)));
 
-        fs::rename(&from, dir.join(format!("{}.png", i + 1))).map_err(|e| Error::io(&from, e))?;
+        fs::rename(&from, dir.join(format!("{}.{}", i + 1, ext(name)))).map_err(|e| Error::io(&from, e))?;
     }
 
     Ok(())
@@ -259,7 +291,9 @@ fn renumber(dir: &Path, order: &[String]) -> Result<()> {
 
 /// A picture's name when it is one the page can have: never a path.
 fn picture_name(name: &str) -> Result<&str> {
-    let gallery = name.strip_suffix(".png").and_then(|n| n.parse::<usize>().ok()).is_some_and(|n| (1..=MAX_PICTURES).contains(&n) && name == format!("{n}.png"));
+    let gallery = ["png", "gif"].iter().any(|ext| {
+        name.strip_suffix(&format!(".{ext}")).and_then(|n| n.parse::<usize>().ok()).is_some_and(|n| (1..=MAX_PICTURES).contains(&n) && name == format!("{n}.{ext}"))
+    });
 
     if name == THUMBNAIL || gallery {
         Ok(name)
@@ -268,11 +302,23 @@ fn picture_name(name: &str) -> Result<&str> {
     }
 }
 
-fn png_size(path: &Path) -> Option<(u32, u32)> {
+fn image_size(path: &Path, gif: bool) -> Option<(u32, u32)> {
     let mut head = [0u8; 24];
+    let mut file = fs::File::open(path).ok()?;
+    let read = file.read(&mut head).ok()?;
 
-    fs::File::open(path).ok()?.read_exact(&mut head).ok()?;
-    png_head(&head)
+    if gif { gif_head(&head[..read]) } else { png_head(&head[..read]) }
+}
+
+/// The width and height a GIF says it has, or None when the bytes are not a GIF (`GifSize` in the mod).
+fn gif_head(head: &[u8]) -> Option<(u32, u32)> {
+    if head.len() < 10 || (&head[..6] != b"GIF87a" && &head[..6] != b"GIF89a") {
+        return None;
+    }
+
+    let size = (u16::from_le_bytes([head[6], head[7]]) as u32, u16::from_le_bytes([head[8], head[9]]) as u32);
+
+    (size.0 > 0 && size.1 > 0).then_some(size)
 }
 
 /// The width and height a PNG says it has, or None when the bytes are not a PNG (`PngSize` in the mod).
@@ -416,7 +462,15 @@ pub fn problems(root: &Path, page: &Page) -> Vec<Problem> {
     }
 
     for p in &pictures.gallery {
-        picture_problem(&mut error, &p.name, p, &format!("Gallery picture {}", p.name.trim_end_matches(".png")), PICTURE_SIZE, false);
+        let number = p.name.split('.').next().unwrap_or_default();
+
+        picture_problem(&mut error, &p.name, p, &format!("Gallery picture {number}"), if is_gif(&p.name) { GIF_SIZE } else { PICTURE_SIZE }, false);
+    }
+
+    for p in pictures.thumbnail.iter().chain(pictures.gallery.iter()) {
+        if p.size > MAX_PICTURE_BYTES {
+            error(&p.name, format!("{} is {:.1} MB; a picture can be at most {} MB.", p.name, p.size as f64 / 1_048_576.0, MAX_PICTURE_BYTES / 1_048_576));
+        }
     }
 
     let files = walk(root);
@@ -459,7 +513,7 @@ fn picture_problem(error: &mut impl FnMut(&str, String), field: &str, p: &Pictur
         (Some(w), Some(h)) if w > max || h > max => error(field, format!("{label} is {w} × {h}; at most {max} px a side.")),
         (Some(w), Some(h)) if square && w != h => error(field, format!("{label} is {w} × {h}; it must be square.")),
         (Some(_), Some(_)) => {}
-        _ => error(field, format!("{label} is not a PNG.")),
+        _ => error(field, format!("{label} is not a {}.", if is_gif(&p.name) { "GIF" } else { "PNG" })),
     }
 }
 
@@ -778,6 +832,42 @@ mod tests {
         assert_eq!(pictures(root).gallery.iter().map(|p| (p.name.clone(), p.width.unwrap())).collect::<Vec<_>>(), vec![("1.png".into(), 100), ("2.png".into(), 200)]);
         assert!(put_picture(root, "../x.png", &png(1, 1)).is_err());
         assert!(put_picture(root, "new", b"not a png at all, no, not one bit").is_err());
+    }
+
+    fn gif(width: u16, height: u16) -> Vec<u8> {
+        let mut bytes = b"GIF89a".to_vec();
+
+        bytes.extend_from_slice(&width.to_le_bytes());
+        bytes.extend_from_slice(&height.to_le_bytes());
+        bytes.extend_from_slice(&[0, 0, 0, 0x3B]);
+        bytes
+    }
+
+    #[test]
+    fn the_gallery_takes_gifs() {
+        let dir = pack();
+        let root = dir.path();
+
+        assert!(put_picture(root, THUMBNAIL, &gif(512, 512)).is_err(), "the thumbnail stays a PNG");
+        put_picture(root, "new", &png(100, 100)).unwrap();
+        assert_eq!(put_picture(root, "new", &gif(200, 100)).unwrap(), "2.gif");
+        put_picture(root, "new", &png(300, 300)).unwrap();
+        assert_eq!(pictures(root).gallery.iter().map(|p| (p.name.clone(), p.width.unwrap())).collect::<Vec<_>>(),
+            vec![("1.png".into(), 100), ("2.gif".into(), 200), ("3.png".into(), 300)]);
+
+        order_pictures(root, &["2.gif".into(), "3.png".into(), "1.png".into()]).unwrap();
+        assert_eq!(pictures(root).gallery.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), vec!["1.gif", "2.png", "3.png"]);
+
+        assert_eq!(put_picture(root, "2.png", &gif(1500, 10)).unwrap(), "2.gif", "a GIF in place of a PNG takes its number");
+        assert!(!pictures_folder(root).join("2.png").exists());
+
+        let page = page();
+        let problems = problems(root, &page);
+
+        assert!(problems.iter().any(|p| p.field == "2.gif" && p.message.contains("at most 1280")), "{problems:?}");
+
+        remove_picture(root, "1.gif").unwrap();
+        assert_eq!(pictures(root).gallery.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), vec!["1.gif", "2.png"]);
     }
 
     #[test]

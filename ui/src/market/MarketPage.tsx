@@ -75,7 +75,7 @@ export function MarketPage({ onExport, onView }: { onExport: () => void; onView?
   const run = (work: Promise<MarketView>) => void work.then(next => show(next)).catch(error => notify(messageOf(error)));
 
   const choose = async (slot: string) => {
-    const path = await pickFile(slot === 'thumbnail.png' ? 'Choose the thumbnail' : 'Choose a picture for the gallery', ['png']);
+    const path = await pickFile(slot === 'thumbnail.png' ? 'Choose the thumbnail' : 'Choose a picture for the gallery', slot === 'thumbnail.png' ? ['png'] : ['png', 'gif']);
 
     if (path) run(market.putFile(slot, path));
   };
@@ -149,7 +149,7 @@ export function MarketPage({ onExport, onView }: { onExport: () => void; onView?
 
         <div class="market-col">
           <div class="form-card">
-            <div class="form-head"><h3>Pictures</h3><span class="hint" style="margin-left:auto">PNG. Drag to change the order</span></div>
+            <div class="form-head"><h3>Pictures</h3><span class="hint" style="margin-left:auto">PNG, or GIF in the gallery. Drag to change the order</span></div>
             <div class="market-pictures">
               <div class="market-thumb-slot">
                 {view.pictures.thumbnail
@@ -258,6 +258,7 @@ function Gallery({ view, urlOf, onAdd, onRemove, onOrder }: { view: MarketView; 
             title={`${p.width ?? '?'} × ${p.height ?? '?'}`}
           >
             <img src={urlOf(p.name)} draggable={false} />
+            {p.name.endsWith('.gif') && <span class="market-gif">GIF</span>}
             <button class="market-x" title="Take it off" onPointerDown={event => event.stopPropagation()} onClick={() => onRemove(p.name)}>×</button>
           </div>
         ))}

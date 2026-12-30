@@ -78,10 +78,12 @@ pub fn market_picture(app: State<App>, name: String) -> Reply<String> {
     let (root, _) = app.open()?;
     let bytes = marketplace::picture_bytes(&root, &name).map_err(text_of)?;
 
-    Ok(format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+    let mime = if name.ends_with(".gif") { "image/gif" } else { "image/png" };
+
+    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
-/// Puts a picture in, from a PNG on disk (`path`) or from one the page made smaller (`data`, base64). `slot` is `thumbnail.png`, a gallery picture's name, or
+/// Puts a picture in, from a PNG or GIF on disk (`path`) or from one the page made smaller (`data`, base64). `slot` is `thumbnail.png`, a gallery picture's name, or
 /// `new` for the end of the gallery.
 #[tauri::command(async)]
 pub fn market_put_picture(handle: tauri::AppHandle, app: State<App>, slot: String, path: Option<String>, data: Option<String>) -> Reply<MarketView> {

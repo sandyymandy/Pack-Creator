@@ -43,7 +43,7 @@ export function ExportDialog({ onClose, onShowPage }: { onClose: () => void; onS
 
   const of = (test: (p: Problem) => boolean) => view.problems.filter(p => p.error && test(p));
   const pageProblems = of(p => PAGE_FIELDS.includes(p.field) || p.field === 'dependencies');
-  const pictureProblems = of(p => p.field === 'thumbnail' || /^\d\.png$/.test(p.field));
+  const pictureProblems = of(p => p.field === 'thumbnail' || /^\d\.(png|gif)$/.test(p.field));
   const fileProblems = of(p => p.field === 'pack');
   const thumbnail = view.pictures.thumbnail;
   const gallery = view.pictures.gallery;
