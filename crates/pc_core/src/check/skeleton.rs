@@ -10,12 +10,14 @@ use crate::reference::{Reference, SkeletonRef};
 use std::collections::BTreeSet;
 
 /// The slots that hold clothing unless the skeleton says otherwise (`"clothing": false`).
-pub const CLOTHING_NAMES: [&str; 5] = ["top", "bottom", "underwear", "shoes", "accessory"];
+pub const CLOTHING_NAMES: [&str; 7] = ["underwear", "bottom", "top", "shoes", "headwear", "facewear", "accessory"];
 
 const SKELETON_KEYS: [&str; 10] = ["model", "base_layers", "base_variants", "base_colours", "sex", "hitbox_height", "body", "body_bones", "slots", "colours"];
-const SLOT_KEYS: [&str; 4] = ["id", "empty_chance", "default", "clothing"];
+const SLOT_KEYS: [&str; 5] = ["id", "empty_chance", "default", "clothing", "tab"];
 const COLOUR_KEYS: [&str; 5] = ["id", "main", "highlight", "accent", "weight"];
-const PART_KEYS: [&str; 9] = ["model", "layers", "variants", "abilities", "tags", "weight", "fits", "needs", "conflicts"];
+const PART_KEYS: [&str; 12] = ["model", "layers", "variants", "abilities", "tags", "weight", "fits", "needs", "conflicts", "fitted", "occupies", "hides"];
+const FITTED_KEYS: [&str; 3] = ["when", "model", "layers"];
+const HIDES_KEYS: [&str; 2] = ["slots", "bones"];
 const ABILITY_KEYS: [&str; 5] = ["colours", "follows_expressions", "generated", "customisable", "kept_on"];
 const LAYER_KEYS: [&str; 4] = ["main", "highlight", "accent", "detail"];
 const VARIANT_KEYS: [&str; 3] = ["id", "weight", "layers"];
@@ -189,6 +191,11 @@ fn slots(sink: &mut Sink, node: &Node) {
                 "empty_chance" => number(sink, &member.value, "empty_chance", 0.0, 1.0),
                 "default" => id(sink, &member.value, "default"),
                 "clothing" => boolean(sink, &member.value, "clothing"),
+                "tab" => match member.value.as_str() {
+                    Some(tab) if is_name(tab) => {}
+                    Some(tab) => sink.error("bad-name", format!("\"{tab}\" is not a tab name: use lower case letters, digits and _."), member.value.start, member.value.end),
+                    None => sink.error("wrong-type", "\"tab\" must be text: slots with the same tab share it on the customise screen.", member.value.start, member.value.end),
+                },
                 _ => unknown_key(sink, member, SLOT_KEYS, "a slot"),
             }
         }
@@ -279,7 +286,11 @@ pub fn check_part(sink: &mut Sink, root: &Node, rel: &str, reference: &Reference
             "layers" => tinted |= layers(sink, node, "layers", facts),
             "variants" => tinted |= variants(sink, node, "variants", facts),
             "abilities" => abilities(sink, node),
-            "tags" | "needs" | "conflicts" => strings(sink, node, &member.key),
+            "tags" => strings(sink, node, "tags"),
+            "needs" | "conflicts" => rules(sink, node, &member.key, slot, skeleton.as_ref().map(|(id, found)| (id.as_str(), *found))),
+            "fitted" => tinted |= fitted(sink, node, slot, skeleton.as_ref().map(|(id, found)| (id.as_str(), *found)), facts),
+            "occupies" => slot_list(sink, node, "occupies", slot, skeleton.as_ref().map(|(id, found)| (id.as_str(), *found))),
+            "hides" => hides(sink, node, slot, skeleton.as_ref().map(|(id, found)| (id.as_str(), *found))),
             "weight" => weight(sink, node),
             "fits" => {
                 for (name, range_node) in object_members(sink, node, "fits", "a range for each body number it is made for, such as { \"breasts\": [1.0, 1.3] }") {
@@ -296,8 +307,8 @@ pub fn check_part(sink: &mut Sink, root: &Node, rel: &str, reference: &Reference
         }
     }
 
-    if root.get("model").is_none() {
-        sink.error("missing-field", "A part needs a \"model\": the .strutmodel made on the skeleton that holds only this part.", root.start, root.start + 1);
+    if root.get("model").is_none() && root.get("fitted").is_none() {
+        sink.error("missing-field", "A part needs a \"model\": the .strutmodel made on the skeleton that holds only this part (or \"fitted\" models for the parts it is drawn over).", root.start, root.start + 1);
     }
 
     match (root.get("layers"), root.get("variants")) {
@@ -338,6 +349,128 @@ pub fn check_part(sink: &mut Sink, root: &Node, rel: &str, reference: &Reference
     if let (Some(member), Some((_, found))) = (ability("kept_on"), &skeleton) {
         if flag("kept_on", false) && found.slots.iter().any(|s| s == slot) && !found.clothing.contains(slot) {
             sink.warn("kept-on-not-clothing", format!("\"{slot}\" is not a clothing slot, so nothing in it comes off when she is stripped and \"kept_on\" does nothing."), member.key_start, member.key_end);
+        }
+    }
+}
+
+/// A list of rules: a tag (`long`), a slot and a tag (`breasts:shape_3`) or a slot and anything (`headwear:*`).
+fn rules(sink: &mut Sink, node: &Node, what: &str, own_slot: &str, skeleton: Option<(&str, &SkeletonRef)>) {
+    let Some(items) = node.as_array() else {
+        sink.error("wrong-type", format!("\"{what}\" must be a list of rules, such as [\"long\", \"breasts:shape_3\", \"headwear:*\"]."), node.start, node.end);
+        return;
+    };
+
+    for item in items {
+        let Some(text) = item.as_str() else {
+            sink.error("wrong-type", "A rule is text: a tag (long), a slot and a tag (breasts:shape_3) or a slot and * (headwear:*).", item.start, item.end);
+            continue;
+        };
+
+        let (slot, tag) = match text.split_once(':') {
+            Some((slot, tag)) => (Some(slot), tag),
+            None => (None, text),
+        };
+
+        if tag.is_empty() || (tag != "*" && tag.contains(':')) || slot.is_some_and(|s| !is_name(s)) {
+            sink.error("bad-rule", format!("\"{text}\" is not a rule. Write a tag (long), a slot and a tag (breasts:shape_3) or a slot and * (headwear:*)."), item.start, item.end);
+            continue;
+        }
+
+        if slot.is_none() && tag == "*" {
+            sink.error("bad-rule", "\"*\" alone means any part at all. Name the slot: headwear:*.", item.start, item.end);
+            continue;
+        }
+
+        if let (Some(slot), Some((id, found))) = (slot, skeleton) {
+            if !found.slots.iter().any(|s| s == slot) {
+                sink.warn("unknown-slot", format!("\"{text}\" names the slot \"{slot}\", which {id} does not have, so it never matches."), item.start, item.end);
+            } else if slot == own_slot {
+                sink.warn("own-slot", format!("\"{text}\" looks in the part's own slot, where the part itself is the only one."), item.start, item.end);
+            }
+        }
+    }
+}
+
+/// Models made to fit over her other parts: `[{ "when": ["breasts:shape_3"], "model": "..." }]`. Returns whether any has tinted layers of its own.
+fn fitted(sink: &mut Sink, node: &Node, own_slot: &str, skeleton: Option<(&str, &SkeletonRef)>, facts: &PackFacts) -> bool {
+    let Some(items) = node.as_array() else {
+        sink.error("wrong-type", "\"fitted\" must be a list, such as [{ \"when\": [\"breasts:shape_3\"], \"model\": \"...\" }].", node.start, node.end);
+        return false;
+    };
+
+    let mut tinted = false;
+
+    for item in items {
+        let Some(members) = item.as_object() else {
+            sink.error("wrong-type", format!("A fitted model must be an object with \"when\" and \"model\", not {}.", item.describe()), item.start, item.end);
+            continue;
+        };
+
+        for required in ["when", "model"] {
+            if item.get(required).is_none() {
+                sink.error("missing-field", format!("A fitted model needs \"{required}\"."), item.start, item.start + 1);
+            }
+        }
+
+        for member in members {
+            match member.key.as_str() {
+                "when" => {
+                    if member.value.as_array().is_some_and(<[Node]>::is_empty) {
+                        sink.error("no-rules", "A fitted model needs at least one rule, or it is the part's own model.", member.value.start, member.value.end);
+                    }
+
+                    rules(sink, &member.value, "when", own_slot, skeleton);
+                }
+                "model" => asset(sink, &member.value, "model", "strutmodel", facts),
+                "layers" => tinted |= layers(sink, &member.value, "layers", facts),
+                _ => unknown_key(sink, member, FITTED_KEYS, "a fitted model"),
+            }
+        }
+    }
+
+    tinted
+}
+
+/// A list of the skeleton's slots other than the part's own.
+fn slot_list(sink: &mut Sink, node: &Node, what: &str, own_slot: &str, skeleton: Option<(&str, &SkeletonRef)>) {
+    strings(sink, node, what);
+
+    for item in node.as_array().unwrap_or(&[]) {
+        let Some(slot) = item.as_str() else { continue };
+
+        if slot == own_slot {
+            match what {
+                "occupies" => sink.warn("own-slot", format!("A part always fills its own slot; \"{slot}\" need not be listed."), item.start, item.end),
+                _ => sink.error("own-slot", "A part cannot hide its own slot.", item.start, item.end),
+            }
+        } else if let Some((id, found)) = skeleton {
+            if !found.slots.iter().any(|s| s == slot) {
+                sink.error("unknown-slot", format!("The skeleton {id} has no slot \"{slot}\". Its slots are: {}.", list(&found.slots)), item.start, item.end);
+            }
+        }
+    }
+}
+
+/// What a part hides while it is on: `{ "slots": ["hair"], "bones": ["nippleL"] }`.
+fn hides(sink: &mut Sink, node: &Node, own_slot: &str, skeleton: Option<(&str, &SkeletonRef)>) {
+    let Some(members) = node.as_object() else {
+        sink.error("wrong-type", "\"hides\" must be an object, such as { \"slots\": [\"hair\"], \"bones\": [\"nippleL\"] }.", node.start, node.end);
+        return;
+    };
+
+    for member in members {
+        match member.key.as_str() {
+            "slots" => slot_list(sink, &member.value, "hides", own_slot, skeleton),
+            "bones" => {
+                strings(sink, &member.value, "bones");
+
+                for bone in member.value.as_array().unwrap_or(&[]) {
+                    if bone.as_str().is_some_and(|b| b.trim().is_empty()) {
+                        sink.error("empty-name", "A bone name must not be empty.", bone.start, bone.end);
+                    }
+                }
+            }
+            _ => unknown_key(sink, member, HIDES_KEYS, "what a part hides"),
         }
     }
 }
@@ -568,6 +701,20 @@ mod tests {
         assert!(codes("data/mypack/skeleton_parts/jenny/accessory/necklace.json", r#"{ "model": "pleasurehorizons:a.strutmodel", "layers": { "detail": "pleasurehorizons:a.png" }, "abilities": { "kept_on": true } }"#, &facts).is_empty());
         assert!(codes("data/mypack/skeleton_parts/fox/hair/a.json", r#"{ "model": "pleasurehorizons:a.strutmodel", "layers": { "detail": "pleasurehorizons:a.png" } }"#, &facts).contains(&"unknown-skeleton".to_string()));
         assert!(codes("data/mypack/skeleton_parts/jenny/a.json", r#"{ "model": "pleasurehorizons:a.strutmodel", "layers": { "detail": "pleasurehorizons:a.png" } }"#, &facts).contains(&"part-folder".to_string()));
+    }
+
+    #[test]
+    fn a_part_checks_its_rules_fitted_models_and_what_it_hides() {
+        let facts = PackFacts::default();
+        let top = "data/mypack/skeleton_parts/jenny/top/crop.json";
+        let detail = r#""layers": { "detail": "pleasurehorizons:a.png" }"#;
+
+        assert!(codes(top, &format!(r#"{{ "fitted": [{{ "when": ["breasts:shape_3"], "model": "pleasurehorizons:big.strutmodel" }}], {detail}, "needs": ["long"], "conflicts": ["headwear:*"], "occupies": ["bottom"], "hides": {{ "slots": ["hair"], "bones": ["nippleL"] }} }}"#), &facts).is_empty());
+        assert!(codes(top, &format!(r#"{{ "model": "pleasurehorizons:a.strutmodel", {detail}, "needs": ["*"] }}"#), &facts).contains(&"bad-rule".to_string()));
+        assert!(codes(top, &format!(r#"{{ "model": "pleasurehorizons:a.strutmodel", {detail}, "needs": ["wings:big"] }}"#), &facts).contains(&"unknown-slot".to_string()));
+        assert!(codes(top, &format!(r#"{{ "model": "pleasurehorizons:a.strutmodel", {detail}, "fitted": [{{ "when": [], "model": "pleasurehorizons:b.strutmodel" }}] }}"#), &facts).contains(&"no-rules".to_string()));
+        assert!(codes(top, &format!(r#"{{ "model": "pleasurehorizons:a.strutmodel", {detail}, "occupies": ["cape"] }}"#), &facts).contains(&"unknown-slot".to_string()));
+        assert!(codes(top, &format!(r#"{{ "model": "pleasurehorizons:a.strutmodel", {detail}, "hides": {{ "slots": ["top"] }} }}"#), &facts).contains(&"own-slot".to_string()));
     }
 
     #[test]

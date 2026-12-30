@@ -38,7 +38,7 @@ const MAX_UNPACKED: u64 = 1 << 30;
 const MAX_NAME: usize = 240;
 
 /// The slots of a skeleton that hold clothing; a part in any other slot is a body part (`ContentKind.CLOTHING_SLOTS` in the mod).
-const CLOTHING_SLOTS: [&str; 5] = ["top", "bottom", "underwear", "shoes", "accessory"];
+const CLOTHING_SLOTS: [&str; 7] = ["underwear", "bottom", "top", "shoes", "headwear", "facewear", "accessory"];
 
 /// The kinds of thing a pack can hold, in the order the game lists them, with the words for one and for many.
 pub const KINDS: [(&str, &str, &str); 6] = [
