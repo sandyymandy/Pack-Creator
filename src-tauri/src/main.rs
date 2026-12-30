@@ -9,6 +9,7 @@ mod app_update;
 mod blockbench;
 mod clipboard;
 mod examples;
+mod marketplace;
 mod scene_templates;
 mod wizard;
 
@@ -2570,6 +2571,15 @@ fn main() {
             convert_file,
             export_zip,
             install_pack,
+            marketplace::market_page,
+            marketplace::market_save,
+            marketplace::market_picture,
+            marketplace::market_put_picture,
+            marketplace::market_remove_picture,
+            marketplace::market_order_pictures,
+            marketplace::market_pack_errors,
+            marketplace::market_export,
+            marketplace::market_show_export,
             saves_dir,
             schema_for
         ])

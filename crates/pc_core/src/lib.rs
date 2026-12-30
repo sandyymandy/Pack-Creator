@@ -24,6 +24,7 @@ pub mod migrate;
 pub mod modview;
 pub mod layers;
 pub mod layout;
+pub mod marketplace;
 pub mod oldpack;
 pub mod pack_split;
 pub mod paths;

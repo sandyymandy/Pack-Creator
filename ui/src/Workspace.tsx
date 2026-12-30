@@ -28,6 +28,8 @@ import { Viewer } from './viewer/Viewer';
 import { messageOf, notify } from './notify';
 import { Problems } from './Problems';
 import { SimView } from './sim/SimView';
+import { MarketPage } from './market/MarketPage';
+import { ExportDialog } from './market/ExportDialog';
 import { IconButton, ToolIcon } from './toolicons';
 import { getSettings, onSettings } from './settings';
 import { SettingsDialog } from './SettingsDialog';
@@ -44,7 +46,7 @@ import { UndoHistoryDialog } from './UndoHistoryDialog';
 interface Tab {
   rel: string;
   kind: FileKind;
-  view: 'text' | 'image' | 'binary' | 'big' | 'viewer' | 'sim';
+  view: 'text' | 'image' | 'binary' | 'big' | 'viewer' | 'sim' | 'market';
   dirty: boolean;
   image?: string;
   size?: number;
@@ -374,6 +376,21 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     if (!tabsRef.current.some(t => t.rel === rel)) setTabs(previous => [...previous, { rel, kind: located(sceneRel), view: 'sim', dirty: false }]);
 
     setActive(rel);
+  };
+
+  /* The pack's marketplace page is a tab of its own, `marketplace:`, kept with the project rather than in a file of the pack. */
+  const MARKET = 'marketplace:';
+  const [exporting, setExporting] = useState(false);
+
+  const openMarket = () => {
+    if (!tabsRef.current.some(t => t.rel === MARKET)) setTabs(previous => [...previous, { rel: MARKET, kind: 'pack_meta', view: 'market', dirty: false }]);
+
+    setActive(MARKET);
+  };
+
+  const exportPhpack = async () => {
+    await saveAll();
+    setExporting(true);
   };
 
   /* Whether the editor takes the keyboard focus when a file opens. A single click on a file in the tree opens it but leaves the focus in the tree, so Ctrl+C still copies the file. */
@@ -937,9 +954,9 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     }
 
     /* A file the history took away is closed; the viewers of files it changed show them again. */
-    const now = await api.stamps(tabsRef.current.filter(t => t.view !== 'sim').map(t => t.rel)).catch(() => []);
+    const now = await api.stamps(tabsRef.current.filter(t => t.view !== 'sim' && t.view !== 'market').map(t => t.rel)).catch(() => []);
 
-    tabsRef.current.filter(t => t.view !== 'sim').forEach((t, i) => { if (now[i] === null) void closeTab(t.rel, true); });
+    tabsRef.current.filter(t => t.view !== 'sim' && t.view !== 'market').forEach((t, i) => { if (now[i] === null) void closeTab(t.rel, true); });
     setEpoch(e => e + 1);
     clearSelection();
     changedNow();
@@ -1418,7 +1435,9 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
     { id: 'blockbench', icon: 'cube', label: 'Blockbench', desc: 'Install it, or open it with the Strut Toolkit', group: 'Models and Blockbench', tour: 'blockbench', run: () => setDialog({ type: 'blockbench' }) },
     { id: 'log', icon: 'log', label: 'Game log', desc: 'What the game said about this pack on its last run', group: 'Help', tour: 'log', run: () => setDialog({ type: 'gamelog' }) },
     { id: 'docs', icon: 'docs', label: 'Documentation', desc: 'How girls, scenes, traits, dialogue and assets work (F1)', group: 'Help', tour: 'docs', run: () => setDialog({ type: 'docs' }) },
-    { id: 'tour', icon: 'help', label: 'Take the tour', desc: 'A short walk round this window', group: 'Help', tour: 'tour', run: () => setTouring(true) }
+    { id: 'tour', icon: 'help', label: 'Take the tour', desc: 'A short walk round this window', group: 'Help', tour: 'tour', run: () => setTouring(true) },
+    { id: 'market', icon: 'export', label: 'Marketplace page', desc: "The pack's page on the marketplace: words, pictures, the packs it needs", group: 'Pack', run: openMarket },
+    { id: 'phpack', icon: 'export', label: 'Export .phpack', desc: 'Check the pack and its page, and save one file to send to Mandy', group: 'Pack', run: () => void exportPhpack() }
   ];
   const pinnedItems = arrange(dockItems, dockPrefs).filter(item => dockPrefs.pinned.includes(item.id));
 
@@ -1433,6 +1452,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
         <IconButton primary tour="new" icon="plus" tip="New girl, scene, trait, dialogue... (Ctrl+N)" onClick={() => setDialog({ type: 'new', kind: 'girl' })} />
         <IconButton tour="quick" icon="search" tip="Open a file by name (Ctrl+P)" onClick={() => setDialog({ type: 'quick' })} />
         <IconButton tour="find" icon="find" tip="Find and replace in all files (Ctrl+Shift+F)" onClick={() => setDialog({ type: 'search' })} />
+        <button class="btn small primary" title="Check the pack and its marketplace page, and save it as one file to send to Mandy" onClick={() => void exportPhpack()}>Export .phpack</button>
         <span class="bar-sep" />
         <span class="bar-sep" />
         {pinnedItems.map(item => <IconButton key={item.id} icon={item.icon} tip={`${item.label}: ${item.desc}`} onClick={item.run} />)}
@@ -1451,6 +1471,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
             <button class="btn ghost small" title={selected ? `New file in ${parentFolder(selected) || 'the pack'}` : 'New file'} onClick={() => setDialog({ type: 'prompt-file', parent: parentFolder(selected) })}>＋ File</button>
             <button class="btn ghost small" title={selected ? `New folder in ${parentFolder(selected) || 'the pack'}` : 'New folder'} onClick={() => setDialog({ type: 'prompt-folder', parent: parentFolder(selected) })}>＋ Folder</button>
           </div>
+          <button class={'market-entry' + (active === MARKET ? ' on' : '')} title="The pack's page on the marketplace: its words and pictures" onClick={openMarket}><FileIcon kind="pack_meta" /><span>Marketplace page</span></button>
           <Tree version={version} collapseKey={collapseKey} active={active} selected={selected?.rel ?? null} selection={selection.map(e => e.rel)} problems={problems} onOpen={(rel, focusEditor) => void openFile(rel, undefined, !focusEditor)} onSelectMany={selectMany} onMove={(entries, folder) => void doMove(entries, folder)} onDropFiles={(transfer, folder) => void importFromOutside(transfer, folder)} onDropForeign={(record, folder) => void copyFromOtherWindow(record, folder)} onRename={(entry, name) => void doRename(entry, name)} renameAsk={renameAsk} revealAsk={revealAsk} onContext={(entry, x, y) => { setMenu({ entry, x, y }); }} />
         </aside>
 
@@ -1475,7 +1496,7 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
                 onPointerCancel={onTabUp}
                 onContextMenu={event => { event.preventDefault(); event.stopPropagation(); setTabMenu({ x: event.clientX, y: event.clientY, rel: t.rel }); }} onClick={() => { if (!justDragged.current) setActive(t.rel); }} onAuxClick={event => { if (event.button === 1) void closeTab(t.rel); }}>
                 <FileIcon kind={t.kind} />
-                <span>{t.view === 'sim' ? '▶ ' + nameOf(t.rel.slice(9)) : nameOf(t.rel)}</span>
+                <span>{t.view === 'sim' ? '▶ ' + nameOf(t.rel.slice(9)) : t.view === 'market' ? 'Marketplace page' : nameOf(t.rel)}</span>
                 {t.dirty ? <span class="dot" title="Saving soon" /> : null}
                 <button class="close" title="Close (Ctrl+W)" onClick={event => { event.stopPropagation(); void closeTab(t.rel); }}>×</button>
               </div>
@@ -1536,6 +1557,8 @@ export function Workspace({ opened, onHome, startImport }: { opened: Opened; onH
             )}
             {tab?.view === 'viewer' && <Viewer key={tab.rel + ':' + epoch} rel={tab.rel} />}
             {tab?.view === 'sim' && <SimView key={tab.rel} sceneRel={tab.kind === 'scene' || tab.kind === 'strut_scene' ? tab.rel.slice(9) : ''} girlRel={tab.kind === 'girl' ? tab.rel.slice(9) : ''} />}
+            {tab?.view === 'market' && <MarketPage key={MARKET} onExport={() => void exportPhpack()} />}
+            {exporting && <ExportDialog onClose={() => setExporting(false)} onShowPage={openMarket} />}
             {tab?.view === 'image' && tab.image && <ImageView key={tab.rel} src={tab.image} rel={tab.rel} size={tab.size} />}
             {(tab?.view === 'binary' || tab?.view === 'big') && (
               <div class="overlay">
