@@ -771,7 +771,7 @@
         "fields": []
       },
       "pleasurehorizons:set_random_look_target": {
-        "description": "Looks about at random.",
+        "description": "Glances at what is around her: another girl, an item on the ground, or ahead.",
         "for": "GirlSceneEntity",
         "fields": []
       },
