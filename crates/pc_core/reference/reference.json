@@ -766,7 +766,7 @@
         "fields": []
       },
       "pleasurehorizons:set_player_look_target": {
-        "description": "Looks at a player who is close.",
+        "description": "Glances at a player who is close, now and then.",
         "for": "GirlSceneEntity",
         "fields": []
       },
